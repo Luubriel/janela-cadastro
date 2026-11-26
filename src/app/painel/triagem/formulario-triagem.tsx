@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { OrigemInteresse, Programa } from "@/generated/prisma/enums";
 import { mascaraCep, mascaraTelefone } from "@/lib/mascaras";
 import { ROTULO_ORIGEM, ROTULO_PROGRAMA } from "@/lib/rotulos";
@@ -20,10 +20,14 @@ export type DadosTriagem = {
 export function FormularioTriagem({
   triagem,
   aoConcluir,
+  bairros = [],
 }: {
   triagem?: DadosTriagem;
   aoConcluir?: () => void;
+  /** Bairros ativos da área de atendimento, sugeridos no campo bairro. */
+  bairros?: string[];
 }) {
+  const listaId = useId();
   const editando = Boolean(triagem);
 
   const acaoComRetorno = async (estado: EstadoTriagem, formData: FormData) => {
@@ -77,7 +81,14 @@ export function FormularioTriagem({
 
       <label className="flex flex-col gap-1 text-sm font-medium">
         Bairro (opcional)
-        <input name="bairro" defaultValue={inicial.bairro} className="campo" />
+        <input name="bairro" list={listaId} defaultValue={inicial.bairro} className="campo" />
+        {bairros.length > 0 && (
+          <datalist id={listaId}>
+            {bairros.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+        )}
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-medium">

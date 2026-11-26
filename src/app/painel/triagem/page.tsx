@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusTriagem } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
+import { nomesAtivos } from "@/lib/listas";
+import { normalizarTexto } from "@/lib/mascaras";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { FormularioTriagem } from "./formulario-triagem";
@@ -29,7 +31,8 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
       ? "TODAS"
       : Object.values(StatusTriagem).find((s) => s === valor) ?? "PENDENTE";
 
-  const [triagens, contagens] = await Promise.all([
+  const [bairros, triagens, contagens] = await Promise.all([
+    nomesAtivos("BAIRRO_ATENDIDO"),
     prisma.triagem.findMany({
       where: filtro === "TODAS" ? undefined : { status: filtro },
       // Pendentes: as mais antigas primeiro (fila). Demais: as mais recentes primeiro.
@@ -43,6 +46,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
     prisma.triagem.groupBy({ by: ["status"], _count: true }),
   ]);
 
+  const bairrosNormalizados = new Set(bairros.map(normalizarTexto));
   const total = (s: StatusTriagem) => contagens.find((c) => c.status === s)?._count ?? 0;
   const abas: { valor: StatusTriagem | "TODAS"; rotulo: string; qtd: number }[] = [
     ...Object.values(StatusTriagem).map((s) => ({
@@ -62,7 +66,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Novo interessado</h2>
-        <FormularioTriagem />
+        <FormularioTriagem bairros={bairros} />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -93,6 +97,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
             {triagens.map((t) => (
               <ItemTriagemLinha
                 key={t.id}
+                bairros={bairros}
                 item={{
                   id: t.id,
                   nome: t.nome,
@@ -106,6 +111,8 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
                   criadoEm: formatarData(t.criadoEm),
                   avaliadoEm: t.avaliadoEm ? formatarData(t.avaliadoEm) : null,
                   avaliadoPor: t.avaliadoPor?.nome ?? null,
+                  bairroNaArea:
+                    t.bairro && bairros.length > 0 ? bairrosNormalizados.has(normalizarTexto(t.bairro)) : null,
                   convite: situacaoConvite(t.convites[0]),
                 }}
               />

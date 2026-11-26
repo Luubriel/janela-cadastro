@@ -20,6 +20,8 @@ export type ItemTriagem = {
   criadoEm: string; // já formatado no servidor
   avaliadoEm: string | null;
   avaliadoPor: string | null;
+  /** true/false: bairro está/não está na lista de bairros atendidos; null: sem bairro ou lista vazia. */
+  bairroNaArea: boolean | null;
   convite: { situacao: "ENVIADO" | "EXPIRADO" | "USADO"; validoAte: string } | null;
 };
 
@@ -39,7 +41,7 @@ const COR_STATUS: Record<StatusTriagem, string> = {
   RECUSADA: "bg-red-100 text-red-800",
 };
 
-export function ItemTriagemLinha({ item }: { item: ItemTriagem }) {
+export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros: string[] }) {
   const [modo, setModo] = useState<"nenhum" | "editar" | "avaliar">("nenhum");
   const fechar = () => setModo("nenhum");
   const local = [item.bairro, item.cep].filter(Boolean).join(" · ");
@@ -53,6 +55,15 @@ export function ItemTriagemLinha({ item }: { item: ItemTriagem }) {
             {item.telefone}
             {local && ` · ${local}`}
           </p>
+          {item.bairroNaArea !== null && (
+            <p>
+              <span
+                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${item.bairroNaArea ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}
+              >
+                {item.bairroNaArea ? "Bairro na área atendida" : "Bairro fora da lista"}
+              </span>
+            </p>
+          )}
           <p className="text-sm text-slate-600">
             {ROTULO_PROGRAMA[item.programa]} · origem: {ROTULO_ORIGEM[item.origem]} · cadastrado em{" "}
             {item.criadoEm}
@@ -92,7 +103,7 @@ export function ItemTriagemLinha({ item }: { item: ItemTriagem }) {
         </p>
       )}
 
-      {modo === "editar" && <FormularioTriagem triagem={item} aoConcluir={fechar} />}
+      {modo === "editar" && <FormularioTriagem triagem={item} aoConcluir={fechar} bairros={bairros} />}
       {modo === "avaliar" && <FormularioResultado item={item} aoConcluir={fechar} />}
     </li>
   );

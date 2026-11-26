@@ -51,6 +51,8 @@ type Props = {
   /** Modo edição: valores atuais da ficha e id da pessoa. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
+  /** Opções ativas das listas configuráveis (só nomes), usadas como sugestões. O texto livre continua valendo. */
+  sugestoes?: { cras: string[]; ubs: string[] };
   /** Token do convite, enviado junto com o formulário. */
   token?: string;
 };
@@ -60,7 +62,7 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais, pessoaId }: Props) {
+export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais, pessoaId, sugestoes }: Props) {
   const edicao = modo === "edicao";
   const escolherPrograma = modo === "painel";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
@@ -524,7 +526,13 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       {etapa === 3 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo rotulo="CRAS de referência" className="sm:col-span-2">
-            <input value={dados.crasReferencia} onChange={(e) => set("crasReferencia", e.target.value)} className="campo" />
+            <input
+              list="sugestoes-cras"
+              value={dados.crasReferencia}
+              onChange={(e) => set("crasReferencia", e.target.value)}
+              className="campo"
+            />
+            <Sugestoes id="sugestoes-cras" nomes={sugestoes?.cras} />
           </Campo>
 
           <Grupo rotulo="Recebe algum benefício?" className="sm:col-span-2">
@@ -692,7 +700,13 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
           )}
 
           <Campo rotulo="UBS de referência" className="sm:col-span-2">
-            <input value={dados.ubsReferencia} onChange={(e) => set("ubsReferencia", e.target.value)} className="campo" />
+            <input
+              list="sugestoes-ubs"
+              value={dados.ubsReferencia}
+              onChange={(e) => set("ubsReferencia", e.target.value)}
+              className="campo"
+            />
+            <Sugestoes id="sugestoes-ubs" nomes={sugestoes?.ubs} />
           </Campo>
         </div>
       )}
@@ -971,6 +985,17 @@ function Campo({
       {rotulo}
       {children}
     </label>
+  );
+}
+
+function Sugestoes({ id, nomes }: { id: string; nomes?: string[] }) {
+  if (!nomes?.length) return null;
+  return (
+    <datalist id={id}>
+      {nomes.map((n) => (
+        <option key={n} value={n} />
+      ))}
+    </datalist>
   );
 }
 

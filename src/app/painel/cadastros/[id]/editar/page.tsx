@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
 import { pessoaParaDados } from "@/lib/cadastro-ficha";
 import { exigirUsuario } from "@/lib/dal";
+import { sugestoesDoFormulario } from "@/lib/listas";
 import { prisma } from "@/lib/prisma";
 import { editarCadastro } from "./actions";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Editar ficha" };
 export default async function PaginaEditarFicha({ params }: PageProps<"/painel/cadastros/[id]/editar">) {
   await exigirUsuario();
   const { id } = await params;
+  const sugestoes = await sugestoesDoFormulario();
 
   const pessoa = await prisma.pessoa.findUnique({
     where: { id },
@@ -44,6 +46,7 @@ export default async function PaginaEditarFicha({ params }: PageProps<"/painel/c
           programa={programa}
           dadosIniciais={dados}
           pessoaId={pessoa.id}
+          sugestoes={sugestoes}
         />
       </div>
     </div>

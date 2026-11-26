@@ -9,7 +9,10 @@ const MENU = [
   { href: "/painel/cadastros", rotulo: "Cadastros" },
 ];
 
-const MENU_ADMIN = [{ href: "/painel/usuarios", rotulo: "Usuários" }];
+const MENU_ADMIN = [
+  { href: "/painel/usuarios", rotulo: "Usuários" },
+  { href: "/painel/listas", rotulo: "Listas" },
+];
 
 export default async function LayoutPainel({ children }: LayoutProps<"/painel">) {
   // O layout só busca o usuário para o cabeçalho; cada página e Server Action

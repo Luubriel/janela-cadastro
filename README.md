@@ -73,6 +73,15 @@ src/
     prisma.ts          conexão com o banco
 ```
 
+## Listas configuráveis (CRAS, UBS e bairros)
+
+O administrador cadastra as opções em **Painel → Listas** (`/painel/listas`), que só o papel ADMIN acessa:
+
+- **CRAS** e **UBS**: viram sugestões nos campos "CRAS de referência" e "UBS de referência" do cadastro. Quem preenche pode digitar outro valor, porque a lista pode estar incompleta; o banco guarda o texto.
+- **Bairros da área de atendimento**: viram sugestões no campo bairro da triagem, e cada interessado ganha o selo "Bairro na área atendida" ou "Bairro fora da lista" (comparação sem acentos e sem diferenciar maiúsculas). É só um apoio à decisão da equipe.
+
+Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadastros antigos não mudam) e "Reativar" para devolvê-la. As listas começam vazias; não há seed.
+
 ## Segurança e LGPD
 
 - Senhas com hash **scrypt**; sessões e convites guardam só o **hash** do token no banco.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
+import { sugestoesDoFormulario } from "@/lib/listas";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_PROGRAMA } from "@/lib/rotulos";
 import { hashToken } from "@/lib/token";
@@ -23,6 +24,8 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
     select: { programa: true, expiraEm: true, usadoEm: true },
   });
   const valido = convite && !convite.usadoEm && convite.expiraEm > new Date();
+  // Só os nomes das opções ativas vão para esta página pública.
+  const sugestoes = valido ? await sugestoesDoFormulario() : undefined;
 
   return (
     <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
@@ -39,6 +42,7 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
               acao={enviarCadastroConvite}
               programa={convite.programa}
               token={token}
+              sugestoes={sugestoes}
             />
           </>
         ) : (
