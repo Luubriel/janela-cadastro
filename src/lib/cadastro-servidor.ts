@@ -220,7 +220,12 @@ export type ResultadoValidacao =
   | { ok: false; erro: string; etapa: number };
 
 /** Lê o JSON enviado pelo formulário e valida. Em caso de erro, informa a mensagem e a etapa do campo. */
-export function validarCadastro(json: FormDataEntryValue | null, programa: Programa): ResultadoValidacao {
+export function validarCadastro(
+  json: FormDataEntryValue | null,
+  programa: Programa,
+  /** Edição de ficha: os termos não vêm do navegador; vale o consentimento de dados sensíveis já gravado. */
+  edicao?: { dadosSensiveis: boolean },
+): ResultadoValidacao {
   let bruto: unknown;
   try {
     bruto = JSON.parse(String(json ?? ""));
@@ -231,8 +236,15 @@ export function validarCadastro(json: FormDataEntryValue | null, programa: Progr
     return { ok: false, erro: "Formulário inválido.", etapa: 1 };
   }
 
-  // Linhas de família totalmente em branco são ignoradas.
   const obj = bruto as Record<string, unknown>;
+  if (edicao) {
+    obj.aceiteCondicionalidades = true;
+    obj.consentimentoDadosSensiveis = edicao.dadosSensiveis ? "SIM" : "NAO";
+    obj.autorizacaoImagem = "NAO";
+    obj.nomeResponsavel = "edição";
+  }
+
+  // Linhas de família totalmente em branco são ignoradas.
   if (Array.isArray(obj.membros)) {
     obj.membros = obj.membros.filter(
       (m) => m && typeof m === "object" && Object.values(m).some((v) => String(v ?? "").trim() !== ""),
@@ -311,4 +323,23 @@ export async function criarPessoaComInscricao(
     },
   });
   return criada.id;
+}
+
+/** Atualiza a ficha (sem mexer em consentimentos nem inscrições). Deve rodar dentro de uma transação. */
+export async function atualizarPessoa(tx: Prisma.TransactionClient, id: string, dados: CadastroValidado) {
+  const {
+    membros,
+    aceiteCondicionalidades,
+    consentimentoDadosSensiveis,
+    autorizacaoImagem,
+    nomeResponsavel,
+    ...pessoa
+  } = dados;
+  void aceiteCondicionalidades;
+  void consentimentoDadosSensiveis;
+  void autorizacaoImagem;
+  void nomeResponsavel;
+  await tx.pessoa.update({ where: { id }, data: pessoa });
+  await tx.membroFamiliar.deleteMany({ where: { pessoaId: id } });
+  await tx.membroFamiliar.createMany({ data: membros.map((m) => ({ ...m, pessoaId: id })) });
 }

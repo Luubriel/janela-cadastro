@@ -42,9 +42,15 @@ type Acao = (estado: EstadoCadastro, formData: FormData) => Promise<EstadoCadast
 
 type Props = {
   acao: Acao;
-  /** "convite": página pública (programa vem do convite). "painel": modo entrevista (escolhe o programa). */
-  modo: "convite" | "painel";
+  /**
+   * "convite": página pública (programa vem do convite). "painel": modo entrevista (escolhe o programa).
+   * "edicao": ajuste de uma ficha já salva (sem termos: os consentimentos não são recriados).
+   */
+  modo: "convite" | "painel" | "edicao";
   programa?: Programa;
+  /** Modo edição: valores atuais da ficha e id da pessoa. */
+  dadosIniciais?: DadosCadastro;
+  pessoaId?: string;
   /** Token do convite, enviado junto com o formulário. */
   token?: string;
 };
@@ -54,10 +60,11 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, programa, token }: Props) {
+export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais, pessoaId }: Props) {
+  const edicao = modo === "edicao";
   const escolherPrograma = modo === "painel";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
-  const [dados, setDados] = useState<DadosCadastro>({ ...DADOS_INICIAIS, programa: programa ?? "" });
+  const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? { ...DADOS_INICIAIS, programa: programa ?? "" });
   const [etapa, setEtapa] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
@@ -90,7 +97,7 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
   function mudarEtapa(nova: number) {
     setErro(null);
     // Adultos costumam aceitar por conta própria: sugere o próprio nome (editável).
-    if (nova === TOTAL_ETAPAS && !dados.nomeResponsavel && programaAtual !== "FAMILIAS") {
+    if (!edicao && nova === TOTAL_ETAPAS && !dados.nomeResponsavel && programaAtual !== "FAMILIAS") {
       set("nomeResponsavel", dados.nomeCompleto);
     }
     setEtapa(nova);
@@ -110,6 +117,7 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
     e.preventDefault();
     if (etapa < TOTAL_ETAPAS) return avancar();
     for (let i = 1; i <= TOTAL_ETAPAS; i++) {
+      if (edicao && i === TOTAL_ETAPAS) continue; // os termos não são alterados na edição
       const problema = validarEtapa(i, dados, escolherPrograma);
       if (problema) {
         setErro(problema);
@@ -121,6 +129,7 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
     const fd = new FormData();
     fd.set("dados", JSON.stringify(dados));
     if (token) fd.set("token", token);
+    if (pessoaId) fd.set("pessoaId", pessoaId);
     if (escolherPrograma) fd.set("programa", dados.programa);
     startTransition(() => enviar(fd));
   }
@@ -691,7 +700,14 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
       {etapa === 6 && (
         <>
           <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />
-          <Termos dados={dados} set={set} familias={familias} />
+          {edicao ? (
+            <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              Os termos e consentimentos assinados não mudam por aqui. Para revogar a autorização de imagem, use a
+              ficha.
+            </p>
+          ) : (
+            <Termos dados={dados} set={set} familias={familias} />
+          )}
         </>
       )}
 
@@ -713,7 +729,13 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
           </button>
         )}
         <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
-          {etapa < TOTAL_ETAPAS ? "Próximo" : enviando ? "Enviando..." : "Enviar cadastro"}
+          {etapa < TOTAL_ETAPAS
+            ? "Próximo"
+            : enviando
+              ? "Enviando..."
+              : edicao
+                ? "Salvar alterações"
+                : "Enviar cadastro"}
         </button>
       </div>
     </form>

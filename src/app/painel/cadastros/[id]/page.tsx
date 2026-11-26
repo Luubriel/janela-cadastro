@@ -1,0 +1,394 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { hojeISO } from "@/lib/cadastro";
+import { exigirUsuario } from "@/lib/dal";
+import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
+import { prisma } from "@/lib/prisma";
+import {
+  DOCUMENTOS,
+  ROTULO_BENEFICIO,
+  ROTULO_ESCOLARIDADE,
+  ROTULO_ESTADO_CIVIL,
+  ROTULO_ETNIA,
+  ROTULO_GRUPO,
+  ROTULO_IDENTIDADE_GENERO,
+  ROTULO_INSTALACAO,
+  ROTULO_MORADIA,
+  ROTULO_PROGRAMA,
+  ROTULO_REDE_APOIO,
+  ROTULO_SIM_NAO,
+  ROTULO_STATUS_INSCRICAO,
+  ROTULO_TIPO_CONSENTIMENTO,
+  ROTULO_TRANSPORTE,
+  ROTULO_TURNO,
+  ROTULO_VINCULOS,
+  VAGAS_POR_TURNO,
+} from "@/lib/rotulos";
+import type { Turno } from "@/generated/prisma/enums";
+import {
+  ativarInscricao,
+  colocarEmListaEspera,
+  criarInscricao,
+  desligarInscricao,
+  marcarGerandoFalcoes,
+  revogarUsoImagem,
+  trocarTurno,
+} from "./actions";
+import {
+  FormAcao,
+  FormAtivar,
+  FormGerandoFalcoes,
+  FormNovaInscricao,
+  FormTrocarTurno,
+  type Vagas,
+} from "./controles";
+
+export const metadata: Metadata = { title: "Ficha" };
+
+const moeda = (v: { toNumber: () => number } | null) =>
+  v === null ? null : v.toNumber().toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const simNao = (v: boolean | null) => (v === null ? null : v ? "Sim" : "Não");
+const lista = (valores: string[], rotulos: Record<string, string>, outros?: string | null) =>
+  valores.length === 0
+    ? null
+    : valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : (rotulos[c] ?? c))).join(", ");
+
+export default async function PaginaFicha({ params, searchParams }: PageProps<"/painel/cadastros/[id]">) {
+  await exigirUsuario();
+  const { id } = await params;
+  const { editado } = await searchParams;
+
+  const pessoa = await prisma.pessoa.findUnique({
+    where: { id },
+    include: {
+      membrosFamilia: { orderBy: { nome: "asc" } },
+      inscricoes: { orderBy: [{ ano: "desc" }, { criadoEm: "desc" }], include: { aprovadoPor: { select: { nome: true } } } },
+      consentimentos: { orderBy: { aceitoEm: "desc" } },
+    },
+  });
+  if (!pessoa) notFound();
+
+  // Vagas restantes por turno em cada ano em que a pessoa tem inscrição em Famílias.
+  const anosFamilias = [...new Set(pessoa.inscricoes.filter((i) => i.programa === "FAMILIAS").map((i) => i.ano))];
+  const ocupacao = anosFamilias.length
+    ? await prisma.inscricao.groupBy({
+        by: ["ano", "turno"],
+        where: { programa: "FAMILIAS", status: "ATIVA", ano: { in: anosFamilias } },
+        _count: true,
+      })
+    : [];
+  const vagasDoAno = (ano: number): Vagas => {
+    const usadas = (t: Turno) => ocupacao.find((o) => o.ano === ano && o.turno === t)?._count ?? 0;
+    return { MANHA: VAGAS_POR_TURNO - usadas("MANHA"), TARDE: VAGAS_POR_TURNO - usadas("TARDE") };
+  };
+
+  const hoje = hojeISO();
+  const anoAtual = new Date().getFullYear();
+  const imagemAtual = pessoa.consentimentos.find((c) => c.tipo === "USO_IMAGEM");
+  const imagemVigente = imagemAtual && imagemAtual.aceito && !imagemAtual.revogadoEm;
+  const sensiveis = pessoa.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
+  const mostraSensiveis = sensiveis?.aceito && !sensiveis.revogadoEm;
+
+  const endereco = [
+    [pessoa.logradouro, pessoa.numero].filter(Boolean).join(", "),
+    pessoa.complemento,
+    pessoa.bairro,
+    [pessoa.cidade, pessoa.uf].filter(Boolean).join("/"),
+    pessoa.cep,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <div>
+        <Link href="/painel/cadastros" className="text-sm text-emerald-800 underline">
+          ← Cadastros
+        </Link>
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">{pessoa.nomeSocial ?? pessoa.nomeCompleto}</h1>
+            {pessoa.nomeSocial && <p className="text-slate-600">Nome completo: {pessoa.nomeCompleto}</p>}
+            <p className="text-slate-600">
+              {idadeDe(pessoa.dataNascimento)} anos · cadastrada em {formatarData(pessoa.criadoEm)} (
+              {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
+            </p>
+          </div>
+          <Link href={`/painel/cadastros/${pessoa.id}/editar`} className="botao-primario inline-block">
+            Editar ficha
+          </Link>
+        </div>
+        {editado && (
+          <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            Ficha atualizada.
+          </p>
+        )}
+      </div>
+
+      <Secao titulo="Inscrições">
+        {pessoa.inscricoes.length === 0 && <p className="text-sm text-slate-600">Nenhuma inscrição.</p>}
+        <ul className="flex flex-col gap-3">
+          {pessoa.inscricoes.map((i) => {
+            const vagas = vagasDoAno(i.ano);
+            const gf = i.cadastradaGerandoFalcoesEm;
+            return (
+              <li key={i.id} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">
+                    {ROTULO_PROGRAMA[i.programa]} · {i.ano}
+                  </span>
+                  <span className="rounded bg-slate-100 px-2 py-0.5 text-sm font-medium">
+                    {ROTULO_STATUS_INSCRICAO[i.status]}
+                  </span>
+                  {i.turno && <span className="text-sm text-slate-600">Turno: {ROTULO_TURNO[i.turno]}</span>}
+                </div>
+                {i.aprovadoEm && (
+                  <p className="text-sm text-slate-600">
+                    Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
+                  </p>
+                )}
+                {i.programa === "FAMILIAS" && (
+                  <p className="text-sm text-slate-600">
+                    Vagas restantes em {i.ano}: manhã {vagas.MANHA} de {VAGAS_POR_TURNO}, tarde {vagas.TARDE} de{" "}
+                    {VAGAS_POR_TURNO}
+                  </p>
+                )}
+
+                {i.status !== "ATIVA" && (
+                  <div className="flex flex-col gap-2">
+                    <FormAtivar
+                      key={i.status}
+                      inscricaoId={i.id}
+                      programa={i.programa}
+                      vagas={vagas}
+                      reativar={i.status === "DESLIGADA"}
+                      acao={ativarInscricao}
+                      rotulo={i.status === "DESLIGADA" ? "Reativar" : i.status === "LISTA_ESPERA" ? "Ativar" : "Aprovar"}
+                    />
+                    {(i.status === "PRE_INSCRITA") && (
+                      <FormAcao acao={colocarEmListaEspera} rotulo="Colocar em lista de espera">
+                        <input type="hidden" name="inscricaoId" value={i.id} />
+                      </FormAcao>
+                    )}
+                  </div>
+                )}
+                {i.status === "ATIVA" && i.programa === "FAMILIAS" && (
+                  <FormTrocarTurno inscricaoId={i.id} turnoAtual={i.turno} vagas={vagas} acao={trocarTurno} />
+                )}
+                {i.status !== "DESLIGADA" && (
+                  <FormAcao
+                    acao={desligarInscricao}
+                    rotulo="Desligar inscrição"
+                    tipo="perigo"
+                    confirmar="Desligar esta inscrição? A vaga será liberada."
+                  >
+                    <input type="hidden" name="inscricaoId" value={i.id} />
+                  </FormAcao>
+                )}
+
+                {i.programa === "MULHERES" && (
+                  <div className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+                    <p className="text-sm">
+                      Gerando Falcões:{" "}
+                      {gf ? (
+                        <strong>lançada em {formatarData(gf)}</strong>
+                      ) : (
+                        <span className="text-slate-600">ainda não lançada</span>
+                      )}
+                    </p>
+                    <FormGerandoFalcoes
+                      inscricaoId={i.id}
+                      dataAtual={gf ? gf.toISOString().slice(0, 10) : null}
+                      hoje={hoje}
+                      acao={marcarGerandoFalcoes}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-2 border-t border-slate-100 pt-3">
+          <h3 className="mb-2 text-sm font-semibold">Inscrever em outro programa ou ano</h3>
+          <FormNovaInscricao pessoaId={pessoa.id} anos={[anoAtual, anoAtual + 1]} acao={criarInscricao} />
+        </div>
+      </Secao>
+
+      <Secao titulo="Identificação">
+        <Dados>
+          <Item rotulo="Telefone">
+            {pessoa.telefonePrincipal}
+            {pessoa.principalWhatsapp ? " (WhatsApp)" : ""}
+            {pessoa.telefoneSecundario ? ` · ${pessoa.telefoneSecundario}` : ""}
+          </Item>
+          <Item rotulo="E-mail">{pessoa.email}</Item>
+          <Item rotulo="Endereço" largo>
+            {endereco}
+          </Item>
+          <Item rotulo="Data de nascimento">{formatarDataUtc(pessoa.dataNascimento)}</Item>
+          <Item rotulo="Cidade onde nasceu">{pessoa.cidadeNascimento}</Item>
+          <Item rotulo="CPF">{pessoa.cpf}</Item>
+          <Item rotulo="RG">{pessoa.rg}</Item>
+          <Item rotulo="Escolaridade">{pessoa.escolaridade && ROTULO_ESCOLARIDADE[pessoa.escolaridade]}</Item>
+          <Item rotulo="Estado civil">{pessoa.estadoCivil && ROTULO_ESTADO_CIVIL[pessoa.estadoCivil]}</Item>
+          <Item rotulo="Identidade de gênero">
+            {pessoa.identidadeGenero && ROTULO_IDENTIDADE_GENERO[pessoa.identidadeGenero]}
+          </Item>
+          <Item rotulo="Etnia">{pessoa.etnia && ROTULO_ETNIA[pessoa.etnia]}</Item>
+          <Item rotulo="Trabalha">
+            {[simNao(pessoa.trabalha), pessoa.ocupacao].filter(Boolean).join(" · ")}
+          </Item>
+          <Item rotulo="Escola">{[pessoa.escola, pessoa.serie].filter(Boolean).join(" · ")}</Item>
+        </Dados>
+      </Secao>
+
+      <Secao titulo="Família e rede de apoio">
+        {pessoa.membrosFamilia.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-slate-600">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">Nome</th>
+                  <th className="py-1 pr-3 font-medium">Parentesco</th>
+                  <th className="py-1 pr-3 font-medium">Idade</th>
+                  <th className="py-1 pr-3 font-medium">Trabalha</th>
+                  <th className="py-1 font-medium">Renda</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pessoa.membrosFamilia.map((m) => (
+                  <tr key={m.id}>
+                    <td className="py-1 pr-3">{m.nome}</td>
+                    <td className="py-1 pr-3">{m.parentesco}</td>
+                    <td className="py-1 pr-3">{m.dataNascimento ? idadeDe(m.dataNascimento) : "—"}</td>
+                    <td className="py-1 pr-3">{simNao(m.trabalha) ?? "—"}</td>
+                    <td className="py-1">{moeda(m.renda) ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-600">Nenhuma pessoa informada.</p>
+        )}
+        <Dados>
+          <Item rotulo="Vínculos familiares">
+            {pessoa.vinculosFamiliares && ROTULO_VINCULOS[pessoa.vinculosFamiliares]}
+          </Item>
+          <Item rotulo="Rede de apoio">{lista(pessoa.redeApoio, ROTULO_REDE_APOIO, pessoa.redeApoioOutros)}</Item>
+        </Dados>
+      </Secao>
+
+      <Secao titulo="Situação socioeconômica">
+        <Dados>
+          <Item rotulo="CRAS de referência">{pessoa.crasReferencia}</Item>
+          <Item rotulo="Recebe benefício">{simNao(pessoa.recebeBeneficio)}</Item>
+          <Item rotulo="Benefícios">{lista(pessoa.beneficios, ROTULO_BENEFICIO, pessoa.beneficiosOutros)}</Item>
+          <Item rotulo="Renda familiar total">{moeda(pessoa.rendaFamiliarTotal)}</Item>
+          <Item rotulo="Moradia">
+            {pessoa.moradia &&
+              (pessoa.moradia === "OUTRO" && pessoa.moradiaOutro
+                ? `Outro: ${pessoa.moradiaOutro}`
+                : ROTULO_MORADIA[pessoa.moradia])}
+          </Item>
+          <Item rotulo="A moradia tem">{lista(pessoa.instalacoes, ROTULO_INSTALACAO)}</Item>
+          <Item rotulo="Meio de transporte">{lista(pessoa.meioTransporte, ROTULO_TRANSPORTE)}</Item>
+          <Item rotulo="Gasto com transporte">{moeda(pessoa.gastoTransporte)}</Item>
+          <Item rotulo="Despesas mensais">{moeda(pessoa.despesasMensais)}</Item>
+        </Dados>
+      </Secao>
+
+      <Secao titulo="Documentos">
+        <Dados>
+          {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => {
+            const v = (pessoa as unknown as Record<string, string | null>)[campo];
+            return (
+              <Item key={campo} rotulo={rotulo}>
+                {v && ROTULO_SIM_NAO[v]}
+              </Item>
+            );
+          })}
+        </Dados>
+      </Secao>
+
+      <Secao titulo="Convivência e saúde">
+        <Dados>
+          <Item rotulo="Lazer">{pessoa.lazer}</Item>
+          <Item rotulo="Grupos de que participa">{lista(pessoa.gruposParticipa, ROTULO_GRUPO, pessoa.gruposOutros)}</Item>
+          <Item rotulo="UBS de referência">{pessoa.ubsReferencia}</Item>
+          {mostraSensiveis ? (
+            <>
+              <Item rotulo="Problema de saúde">
+                {[simNao(pessoa.problemaSaude), pessoa.problemaSaudeQual].filter(Boolean).join(" · ")}
+              </Item>
+              <Item rotulo="Deficiência">
+                {[simNao(pessoa.deficiencia), pessoa.deficienciaQual].filter(Boolean).join(" · ")}
+              </Item>
+            </>
+          ) : (
+            <Item rotulo="Dados de saúde" largo>
+              Não registrados (sem consentimento para dados sensíveis).
+            </Item>
+          )}
+        </Dados>
+      </Secao>
+
+      <Secao titulo="Consentimentos">
+        <ul className="flex flex-col gap-2">
+          {pessoa.consentimentos.map((c) => (
+            <li key={c.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{ROTULO_TIPO_CONSENTIMENTO[c.tipo]}</span>
+                <span
+                  className={`rounded px-2 py-0.5 text-xs font-medium ${
+                    c.aceito && !c.revogadoEm ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  {c.revogadoEm ? "Revogado" : c.aceito ? "Aceito" : "Não aceito"}
+                </span>
+              </div>
+              <p className="text-slate-600">
+                Termo versão {c.versaoTermo} · {formatarDataHora(c.aceitoEm)} · por {c.nomeResponsavel}
+                {c.revogadoEm ? ` · revogado em ${formatarDataHora(c.revogadoEm)}` : ""}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {imagemVigente && (
+          <FormAcao
+            acao={revogarUsoImagem}
+            rotulo="Revogar autorização de uso de imagem"
+            tipo="perigo"
+            confirmar="Revogar a autorização de uso de imagem desta pessoa? O aceite anterior fica registrado."
+          >
+            <input type="hidden" name="pessoaId" value={pessoa.id} />
+          </FormAcao>
+        )}
+      </Secao>
+    </div>
+  );
+}
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <h2 className="text-lg font-semibold">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Dados({ children }: { children: React.ReactNode }) {
+  return <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">{children}</dl>;
+}
+
+function Item({ rotulo, children, largo }: { rotulo: string; children?: React.ReactNode; largo?: boolean }) {
+  const vazio = children === null || children === undefined || children === false || children === "";
+  return (
+    <div className={largo ? "sm:col-span-2" : undefined}>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</dt>
+      <dd className="text-sm">{vazio ? "—" : children}</dd>
+    </div>
+  );
+}

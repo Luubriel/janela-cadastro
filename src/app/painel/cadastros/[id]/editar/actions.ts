@@ -1,0 +1,67 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { registrarLog } from "@/lib/auditoria";
+import {
+  atualizarPessoa,
+  erroDeCpfDuplicado,
+  MENSAGEM_CPF_DUPLICADO,
+  validarCadastro,
+  type EstadoCadastro,
+} from "@/lib/cadastro-servidor";
+import { exigirUsuario } from "@/lib/dal";
+import { prisma } from "@/lib/prisma";
+
+/** Edita a ficha de quem já está cadastrado. Consentimentos e inscrições não são tocados. */
+export async function editarCadastro(_estado: EstadoCadastro, formData: FormData): Promise<EstadoCadastro> {
+  const usuario = await exigirUsuario();
+
+  const pessoaId = String(formData.get("pessoaId") ?? "");
+  const pessoa = pessoaId
+    ? await prisma.pessoa.findUnique({
+        where: { id: pessoaId },
+        select: {
+          id: true,
+          inscricoes: { select: { programa: true } },
+          consentimentos: {
+            where: { tipo: "DADOS_SENSIVEIS" },
+            orderBy: { aceitoEm: "desc" },
+            take: 1,
+            select: { aceito: true, revogadoEm: true },
+          },
+        },
+      })
+    : null;
+  if (!pessoa) return { erro: "Cadastro não encontrado." };
+
+  const programa = pessoa.inscricoes.find((i) => i.programa === "FAMILIAS")?.programa ??
+    pessoa.inscricoes[0]?.programa ?? "MULHERES";
+  const consentimento = pessoa.consentimentos[0];
+  const validado = validarCadastro(formData.get("dados"), programa, {
+    dadosSensiveis: Boolean(consentimento?.aceito && !consentimento.revogadoEm),
+  });
+  if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
+  const { dados } = validado;
+
+  if (dados.cpf) {
+    const outra = await prisma.pessoa.findFirst({
+      where: { cpf: dados.cpf, id: { not: pessoa.id } },
+      select: { id: true },
+    });
+    if (outra) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
+  }
+
+  try {
+    await prisma.$transaction((tx) => atualizarPessoa(tx, pessoa.id, dados));
+    await registrarLog(usuario.id, "EDITAR_PESSOA", "Pessoa", pessoa.id);
+  } catch (e) {
+    if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
+    console.error("Falha ao editar cadastro", e);
+    return { erro: "Não foi possível salvar as alterações agora. Tente de novo em instantes." };
+  }
+
+  revalidatePath(`/painel/cadastros/${pessoa.id}`);
+  revalidatePath("/painel/cadastros");
+  redirect(`/painel/cadastros/${pessoa.id}?editado=1`);
+}
