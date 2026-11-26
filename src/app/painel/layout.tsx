@@ -13,6 +13,7 @@ const MENU = [
 const MENU_ADMIN = [
   { href: "/painel/usuarios", rotulo: "Usuários" },
   { href: "/painel/listas", rotulo: "Listas" },
+  { href: "/painel/configuracoes/vagas", rotulo: "Configurações" },
 ];
 
 export default async function LayoutPainel({ children }: LayoutProps<"/painel">) {

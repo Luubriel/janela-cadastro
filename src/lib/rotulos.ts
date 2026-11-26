@@ -20,8 +20,6 @@ export const ROTULO_PAPEL: Record<Papel, string> = {
   EQUIPE: "Equipe",
 };
 
-export const VAGAS_POR_TURNO = 15;
-
 export const ROTULO_STATUS_TRIAGEM: Record<StatusTriagem, string> = {
   PENDENTE: "Pendente",
   APROVADA: "Aprovada",

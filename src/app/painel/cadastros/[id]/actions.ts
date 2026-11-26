@@ -9,7 +9,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
 import { foraDaFaixaFamilias, hojeSaoPaulo, idadeNaData, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_TURNO } from "@/lib/rotulos";
+import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
 import { VERSAO_TERMOS } from "@/lib/termos";
 import { travarVagas, vagasRestantes } from "@/lib/vagas";
 
@@ -51,12 +51,17 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
         if (foraDaFaixaFamilias(nasc, hoje)) {
           return { erro: `${mensagemForaDaFaixa(idadeNaData(nasc, hoje))} Confira a data de nascimento na ficha antes de aprovar.` };
         }
-        await travarVagas(tx, insc.ano, turno);
-        if ((await vagasRestantes(tx, insc.ano, turno)) <= 0) {
-          return {
-            erro: `O turno da ${ROTULO_TURNO[turno].toLowerCase()} está cheio. Escolha o outro turno ou coloque em lista de espera.`,
-          };
-        }
+      }
+
+      // Limite configurado em Configurações > Vagas (sem limite cadastrado = sem trava).
+      await travarVagas(tx, insc.programa, insc.ano, turno);
+      const restantes = await vagasRestantes(tx, insc.programa, insc.ano, turno);
+      if (restantes !== null && restantes <= 0) {
+        return {
+          erro: turno
+            ? `O turno da ${ROTULO_TURNO[turno].toLowerCase()} está cheio. Escolha o outro turno ou coloque em lista de espera.`
+            : `As vagas de ${ROTULO_PROGRAMA[insc.programa]} em ${insc.ano} estão esgotadas. Coloque em lista de espera.`,
+        };
       }
 
       await tx.inscricao.update({
@@ -108,8 +113,9 @@ export async function trocarTurno(_e: EstadoAcao, formData: FormData): Promise<E
         return { erro: "Só é possível trocar o turno de uma inscrição ativa em Famílias." };
       }
       if (insc.turno === t.data) return { erro: "A criança já está neste turno." };
-      await travarVagas(tx, insc.ano, t.data);
-      if ((await vagasRestantes(tx, insc.ano, t.data, insc.id)) <= 0) {
+      await travarVagas(tx, insc.programa, insc.ano, t.data);
+      const restantes = await vagasRestantes(tx, insc.programa, insc.ano, t.data, insc.id);
+      if (restantes !== null && restantes <= 0) {
         return { erro: `O turno da ${ROTULO_TURNO[t.data].toLowerCase()} está cheio.` };
       }
       await tx.inscricao.update({ where: { id: insc.id }, data: { turno: t.data } });

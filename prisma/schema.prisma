@@ -38,6 +38,7 @@ model Usuario {
   inscricoesAprovadas Inscricao[]
   observacoes         ObservacaoTecnica[]
   logs                LogAuditoria[]
+  limitesVagas        LimiteVagas[]
 
   @@map("usuario")
 }
@@ -309,7 +310,7 @@ model Inscricao {
   pessoa                     Pessoa          @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
   programa                   Programa
   ano                        Int
-  turno                      Turno? // usado no programa FAMILIAS (15 vagas por turno)
+  turno                      Turno? // usado no programa FAMILIAS (o limite de vagas é por turno)
   status                     StatusInscricao @default(PRE_INSCRITA)
   // Data em que a equipe também lançou a pessoa no sistema da Gerando Falcões.
   cadastradaGerandoFalcoesEm DateTime?
@@ -321,6 +322,24 @@ model Inscricao {
   @@unique([pessoaId, programa, ano])
   @@index([programa, ano, status])
   @@map("inscricao")
+}
+
+// Limite de vagas ativas por programa + ano (+ turno, em Famílias). Sem linha = sem limite.
+// Atenção: no PostgreSQL NULL é distinto em UNIQUE, então o @@unique abaixo só protege quando
+// `turno` é preenchido. A unicidade de (programa, ano) com turno NULL (Mulheres, 50+) vem de um
+// índice parcial criado na migração SQL (limite_vagas_programa_ano_sem_turno_key).
+model LimiteVagas {
+  id              String   @id @default(uuid())
+  programa        Programa
+  ano             Int
+  turno           Turno?
+  vagas           Int
+  atualizadoPorId String?
+  atualizadoPor   Usuario? @relation(fields: [atualizadoPorId], references: [id])
+  atualizadoEm    DateTime @updatedAt
+
+  @@unique([programa, ano, turno])
+  @@map("limite_vagas")
 }
 
 enum TipoConsentimento {

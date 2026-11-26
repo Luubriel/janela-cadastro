@@ -56,7 +56,8 @@ export function FormAcao({
   );
 }
 
-export type Vagas = Record<Turno, number>;
+/** Vagas restantes por turno; null = sem limite definido. */
+export type Vagas = Record<Turno, number | null>;
 
 function SeletorTurno({ vagas, valor, excluir }: { vagas: Vagas; valor?: string; excluir?: Turno | null }) {
   const turnos = (Object.keys(ROTULO_TURNO) as Turno[]).filter((t) => t !== excluir);
@@ -69,7 +70,8 @@ function SeletorTurno({ vagas, valor, excluir }: { vagas: Vagas; valor?: string;
         </option>
         {turnos.map((t) => (
           <option key={t} value={t}>
-            {ROTULO_TURNO[t]} — {vagas[t] > 0 ? `${vagas[t]} ${vagas[t] === 1 ? "vaga" : "vagas"}` : "cheio"}
+            {ROTULO_TURNO[t]} —{" "}
+            {vagas[t] === null ? "sem limite" : vagas[t] > 0 ? `${vagas[t]} ${vagas[t] === 1 ? "vaga" : "vagas"}` : "cheio"}
           </option>
         ))}
       </select>

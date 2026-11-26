@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Programa } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_PROGRAMA, VAGAS_POR_TURNO } from "@/lib/rotulos";
+import { ROTULO_PROGRAMA } from "@/lib/rotulos";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -11,7 +11,7 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   const { erro } = await searchParams;
   const ano = new Date().getFullYear();
 
-  const [triagensPendentes, totalPessoas, ativasPorPrograma, criancasPorTurno] = await Promise.all([
+  const [triagensPendentes, totalPessoas, ativasPorPrograma, criancasPorTurno, limites] = await Promise.all([
     prisma.triagem.count({ where: { status: "PENDENTE" } }),
     prisma.pessoa.count(),
     prisma.inscricao.groupBy({
@@ -24,10 +24,13 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
       where: { ano, programa: "FAMILIAS", status: "ATIVA" },
       _count: true,
     }),
+    prisma.limiteVagas.findMany({ where: { ano } }),
   ]);
 
   const ativas = (p: Programa) => ativasPorPrograma.find((g) => g.programa === p)?._count ?? 0;
   const turno = (t: "MANHA" | "TARDE") => criancasPorTurno.find((g) => g.turno === t)?._count ?? 0;
+  const limite = (p: Programa, t: "MANHA" | "TARDE" | null = null) =>
+    limites.find((l) => l.programa === p && l.turno === t)?.vagas ?? null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -47,11 +50,13 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
         <Indicador titulo="Pessoas cadastradas" valor={totalPessoas} />
         <Indicador
           titulo="Crianças · manhã"
-          valor={`${turno("MANHA")} / ${VAGAS_POR_TURNO}`}
+          valor={turno("MANHA")}
+          limite={limite("FAMILIAS", "MANHA")}
         />
         <Indicador
           titulo="Crianças · tarde"
-          valor={`${turno("TARDE")} / ${VAGAS_POR_TURNO}`}
+          valor={turno("TARDE")}
+          limite={limite("FAMILIAS", "TARDE")}
         />
       </section>
 
@@ -61,7 +66,14 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
           {Object.values(Programa).map((p) => (
             <li key={p} className="flex justify-between px-4 py-3">
               <span>{ROTULO_PROGRAMA[p]}</span>
-              <span className="font-semibold">{ativas(p)}</span>
+              <span>
+                <span className="font-semibold">{ativas(p)}</span>
+                {p !== "FAMILIAS" && (
+                  <span className="text-sm text-gray-600">
+                    {limite(p) !== null ? ` / ${limite(p)}` : " · sem limite definido"}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
@@ -70,11 +82,15 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   );
 }
 
-function Indicador({ titulo, valor }: { titulo: string; valor: number | string }) {
+function Indicador({ titulo, valor, limite }: { titulo: string; valor: number | string; limite?: number | null }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4">
       <p className="text-sm text-gray-600">{titulo}</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
+      <p className="mt-1 text-3xl font-semibold tabular-nums">
+        {valor}
+        {limite !== undefined &&
+          (limite !== null ? ` / ${limite}` : <span className="ml-1 text-sm font-normal text-gray-600">· sem limite definido</span>)}
+      </p>
     </div>
   );
 }

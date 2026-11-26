@@ -27,9 +27,8 @@ import {
   ROTULO_TRANSPORTE,
   ROTULO_TURNO,
   ROTULO_VINCULOS,
-  VAGAS_POR_TURNO,
 } from "@/lib/rotulos";
-import type { Turno } from "@/generated/prisma/enums";
+import type { Programa, Turno } from "@/generated/prisma/enums";
 import {
   ativarInscricao,
   colocarEmListaEspera,
@@ -95,18 +94,36 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     ? await Promise.all([buscarPossiveisDuplicados(pessoa.id), cpfFoiEmConflito(pessoa.id)])
     : [[], false];
 
-  // Vagas restantes por turno em cada ano em que a pessoa tem inscrição em Famílias.
-  const anosFamilias = [...new Set(pessoa.inscricoes.filter((i) => i.programa === "FAMILIAS").map((i) => i.ano))];
-  const ocupacao = anosFamilias.length
-    ? await prisma.inscricao.groupBy({
-        by: ["ano", "turno"],
-        where: { programa: "FAMILIAS", status: "ATIVA", ano: { in: anosFamilias } },
-        _count: true,
-      })
-    : [];
+  // Vagas por programa/ano das inscrições da pessoa: limites cadastrados e inscrições ativas.
+  const anosInscricoes = [...new Set(pessoa.inscricoes.map((i) => i.ano))];
+  const [limitesVagas, ocupacao] = anosInscricoes.length
+    ? await Promise.all([
+        prisma.limiteVagas.findMany({ where: { ano: { in: anosInscricoes } } }),
+        prisma.inscricao.groupBy({
+          by: ["programa", "ano", "turno"],
+          where: { status: "ATIVA", ano: { in: anosInscricoes } },
+          _count: true,
+        }),
+      ])
+    : [[], []];
+  const limiteDe = (programa: Programa, ano: number, turno: Turno | null) =>
+    limitesVagas.find((l) => l.programa === programa && l.ano === ano && l.turno === turno)?.vagas ?? null;
+  const ocupadasDe = (programa: Programa, ano: number, turno: Turno | null) =>
+    ocupacao
+      .filter((o) => o.programa === programa && o.ano === ano && (turno === null || o.turno === turno))
+      .reduce((n, o) => n + o._count, 0);
+  /** Vagas restantes por turno (null = sem limite definido). */
   const vagasDoAno = (ano: number): Vagas => {
-    const usadas = (t: Turno) => ocupacao.find((o) => o.ano === ano && o.turno === t)?._count ?? 0;
-    return { MANHA: VAGAS_POR_TURNO - usadas("MANHA"), TARDE: VAGAS_POR_TURNO - usadas("TARDE") };
+    const restantes = (t: Turno) => {
+      const limite = limiteDe("FAMILIAS", ano, t);
+      return limite === null ? null : limite - ocupadasDe("FAMILIAS", ano, t);
+    };
+    return { MANHA: restantes("MANHA"), TARDE: restantes("TARDE") };
+  };
+  const textoVagas = (programa: Programa, ano: number, turno: Turno | null) => {
+    const limite = limiteDe(programa, ano, turno);
+    const usadas = ocupadasDe(programa, ano, turno);
+    return limite === null ? `${usadas} · sem limite definido` : `${usadas} / ${limite}`;
   };
 
   const anonimizada = pessoa.anonimizadaEm !== null;
@@ -205,10 +222,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                     Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
                   </p>
                 )}
-                {i.programa === "FAMILIAS" && (
+                {i.programa === "FAMILIAS" ? (
                   <p className="text-sm text-gray-600">
-                    Vagas restantes em {i.ano}: manhã {vagas.MANHA} de {VAGAS_POR_TURNO}, tarde {vagas.TARDE} de{" "}
-                    {VAGAS_POR_TURNO}
+                    Vagas ocupadas em {i.ano}: manhã {textoVagas("FAMILIAS", i.ano, "MANHA")}, tarde{" "}
+                    {textoVagas("FAMILIAS", i.ano, "TARDE")}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-600">
+                    Vagas ocupadas em {ROTULO_PROGRAMA[i.programa]} {i.ano}: {textoVagas(i.programa, i.ano, null)}
                   </p>
                 )}
 
