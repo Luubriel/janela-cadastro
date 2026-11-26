@@ -133,6 +133,7 @@ erDiagram
 | `inscricao` | Participação da pessoa em um programa em um ano: status, turno (Famílias), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Mulheres). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
 | `observacao_tecnica` | Texto livre da equipe técnica sobre vulnerabilidades sociofamiliares, com autor e data. Visível só para `TECNICO` e `ADMIN`. |
+| `limite_vagas` | Limite de inscrições ativas por programa, ano e (em Famílias) turno, editado pelo Administrador. Sem linha = sem limite. |
 | `opcao_lista` | Listas mantidas pela ONG: CRAS, UBS e bairros da área de atendimento. Opções são desativadas, não apagadas. |
 | `log_auditoria` | Registro de quem fez o quê (ação, entidade, id e data). Ver [seguranca-e-lgpd.md](seguranca-e-lgpd.md). |
 
@@ -141,6 +142,7 @@ erDiagram
 - `usuario.email`, `sessao.tokenHash`, `convite.tokenHash` e `pessoa.cpf` são **únicos**.
 - `inscricao`: única por `(pessoaId, programa, ano)`.
 - `opcao_lista`: única por `(tipo, nome)`.
+- `limite_vagas`: único por `(programa, ano, turno)`; como NULL é distinto em UNIQUE no PostgreSQL, um índice parcial (`WHERE turno IS NULL`) garante um só limite por programa e ano nos programas sem turno. Vagas não podem ser negativas (`CHECK`).
 - Apagar uma `pessoa` apaga em cascata seus membros familiares, inscrições, consentimentos e observações; apagar um `usuario` apaga suas sessões.
 - A extensão `unaccent` (migração `extensao_unaccent`) permite buscar nomes sem diferenciar acentos.
 

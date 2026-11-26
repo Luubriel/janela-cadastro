@@ -1,0 +1,50 @@
+# Ambiente de demonstração
+
+Uma cópia separada do sistema, com **dados 100% fictícios**, para entender o sistema, apresentar à professora e treinar a equipe da ONG sem misturar nada com os cadastros reais.
+
+| | Produção | Demonstração |
+|---|---|---|
+| Endereço | https://janela-cadastro.vercel.app | https://janela-cadastro-demo.vercel.app (ou o endereço que a Vercel mostrar) |
+| Projeto na Vercel | `janela-cadastro` | `janela-cadastro-demo` (mesmo repositório, mesma branch `main`) |
+| Banco (Neon) | branch `production` | branch `demo` (criada a partir da `production`) |
+| Faixa no topo | não aparece | "Ambiente de demonstração · dados fictícios" |
+
+Todo push na `main` publica nos **dois** projetos. Os dois usam o mesmo código; o que muda são as variáveis de ambiente e o banco.
+
+## O que a demonstração contém
+
+- 3 usuários, um por papel, todos com a senha de `DEMO_SENHA`: `admin.demo@exemplo.org` (Administrador), `tecnico.demo@exemplo.org` (Técnico) e `equipe.demo@exemplo.org` (Equipe).
+- Listas de CRAS, UBS e bairros; limites de vagas do ano: Famílias manhã e tarde = 15, Mulheres = 25.
+- 21 cadastros: 10 crianças em Famílias (6 de manhã, 3 à tarde, 1 pré-inscrita), 9 mulheres (algumas já lançadas na Gerando Falcões, uma em lista de espera, uma desligada e uma possível duplicidade), 1 pessoa do 50+ e 1 cadastro anonimizado.
+- Triagens em todos os status, com convites válido, usado e expirado; consentimentos aceitos e recusados (inclusive sem autorização de imagem); observações técnicas; registros de auditoria coerentes.
+- Todos os nomes têm sobrenome "Exemplo", CPFs são gerados (válidos, mas inventados), telefones são `(11) 90000-XXXX` e e-mails `@exemplo.org`.
+
+## Como foi montado (uma vez)
+
+1. **Neon:** no projeto `janela-cadastro`, Branches → Create branch, nome `demo`, a partir de `production`. Copie as duas connection strings da branch `demo`: com pooling (`DATABASE_URL`) e sem pooling (`DIRECT_URL`).
+2. **Arquivo local `.env.demo.local`** (não é versionado; o modelo está no próprio arquivo): preencha `DATABASE_URL`, `DIRECT_URL`, `DEMO_SENHA`, `CONFIRMO_BANCO_DEMO=sim` e `HOST_PRODUCAO` (só o host do banco de produção).
+3. `npm run db:deploy:demo` aplica as migrações e `npm run db:seed:demo` popula o banco de demonstração.
+4. **Vercel:** Add New → Project → importar `Luubriel/janela-cadastro` com o nome `janela-cadastro-demo`. Variáveis, só em Production: `DATABASE_URL` (a da demo, com pooling), `NEXT_PUBLIC_APP_URL` (endereço do projeto de demo) e `NEXT_PUBLIC_AMBIENTE=demo`. Sem integração Prisma Postgres.
+
+## Proteções contra acidente
+
+Os dois scripts passam antes por `prisma/guarda-demo.mjs`, que **recusa** rodar se:
+
+- `CONFIRMO_BANCO_DEMO` não for exatamente `sim`;
+- `HOST_PRODUCAO` estiver vazio;
+- o host de `DATABASE_URL` ou de `DIRECT_URL` for o de produção (compara o endpoint do Neon, com ou sem `-pooler`).
+
+A guarda mostra só o host do banco, nunca a URL. O seed também recusa um banco que já tenha cadastros ou triagens.
+
+## Repopular (voltar ao estado inicial)
+
+Para apagar o que foi mexido durante uma apresentação e recriar os dados: coloque `DEMO_REPOPULAR=sim` no `.env.demo.local`, rode `npm run db:seed:demo` e depois tire a linha de novo. Isso apaga cadastros, triagens, convites, listas e logs **do banco de demo** e cria tudo de novo.
+
+A branch `demo` herda o administrador real da produção. Por padrão ele é mantido. Para removê-lo da demonstração, use `DEMO_REMOVER_USUARIOS_REAIS=sim` na mesma execução.
+
+Quando o código ganhar migrações novas, rode `npm run db:deploy:demo` (a Vercel não roda migrações).
+
+## O que nunca fazer
+
+- Nunca cadastrar dados reais na demonstração.
+- Nunca colocar a connection string de produção no `.env.demo.local` nem no projeto `janela-cadastro-demo` da Vercel.

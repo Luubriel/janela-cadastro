@@ -85,7 +85,7 @@ Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencia
 Na ficha, na seção **Inscrições**:
 
 1. Clique em **Aprovar** para ativar a inscrição.
-2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Cada turno tem **15 vagas** e a tela mostra quantas ainda restam. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
+2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Cada turno tem o limite de vagas definido pelo Administrador (hoje 15) e a tela mostra quantas ainda restam. Mulheres e 50+ também respeitam o limite, quando houver um cadastrado para o programa e o ano. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
 3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
 4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano** e clique em **Criar inscrição**.
 

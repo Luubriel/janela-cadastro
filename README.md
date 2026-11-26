@@ -55,6 +55,8 @@ Acesse `http://localhost:3000/login` com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.
 | `npm run db:seed` | Cria o primeiro administrador |
 | `npm run db:deploy:prod` | Aplica as migrações no banco de produção (lê `.env.production.local`) |
 | `npm run db:seed:prod` | Cria o primeiro administrador no banco de produção (lê `.env.production.local`) |
+| `npm run db:deploy:demo` | Aplica as migrações no banco de demonstração (lê `.env.demo.local`; recusa rodar em produção) |
+| `npm run db:seed:demo` | Popula o banco de demonstração com dados fictícios (lê `.env.demo.local`) |
 | `npm run db:studio` | Interface visual para ver os dados do banco |
 
 ## Deploy (Vercel + Neon)
@@ -82,6 +84,10 @@ O `.env.production.local` fica só na sua máquina (o `.gitignore` já o ignora)
 ### Migrações em produção
 
 Depois de criar uma migração (`npm run db:migrate`) e fazer o push, aplique-a no Neon com `npm run db:deploy:prod`. O build da Vercel não roda migrações.
+
+## Ambiente de demonstração
+
+Existe uma cópia separada, com dados fictícios, para apresentar e treinar a equipe: projeto `janela-cadastro-demo` na Vercel + branch `demo` no Neon, com a faixa "Ambiente de demonstração · dados fictícios" no topo (`NEXT_PUBLIC_AMBIENTE=demo`). Como montar, repopular e quais são as proteções: [docs/ambiente-de-demonstracao.md](docs/ambiente-de-demonstracao.md).
 
 ## Estrutura
 

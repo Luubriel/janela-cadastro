@@ -10,6 +10,7 @@ Documentação técnica e de uso do sistema de cadastro da **Associação Janela
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | Dados tratados, bases legais, papéis, proteções, auditoria e pendências com a ONG |
 | [guia-de-uso.md](guia-de-uso.md) | Passo a passo para a equipe da ONG (linguagem simples, com espaços para prints) |
 | [decisoes.md](decisoes.md) | Registro das principais decisões técnicas e de processo |
+| [ambiente-de-demonstracao.md](ambiente-de-demonstracao.md) | Cópia do sistema com dados fictícios para apresentar e treinar: como montar, repopular e proteções |
 
 Para instalar e rodar o sistema, veja o [README da raiz](../README.md).
 

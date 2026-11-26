@@ -113,7 +113,7 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 
 ## Controle de vagas
 
-O programa Famílias tem **15 vagas por turno** (`VAGAS_POR_TURNO`). Ao aprovar ou trocar o turno, o sistema usa uma transação com `pg_advisory_xact_lock` por ano e turno (`src/lib/vagas.ts`) e só então conta as inscrições ativas. Assim, duas aprovações ao mesmo tempo não passam do limite.
+Os limites de vagas ficam na tabela `limite_vagas` (programa, ano e, em Famílias, turno), editável pelo Administrador em **Configurações** (`/painel/configuracoes/vagas`, com log `ALTERAR_LIMITE_VAGAS`). Programa e ano sem limite cadastrado não têm trava. Ao aprovar ou trocar o turno, o sistema usa uma transação com `pg_advisory_xact_lock` por programa, ano e turno (`src/lib/vagas.ts`), lê o limite do banco e só então conta as inscrições ativas; a edição do limite usa a mesma trava. Assim, duas aprovações ao mesmo tempo não passam do limite, e o limite nunca fica abaixo das vagas já ocupadas. Como o PostgreSQL trata NULL como distinto em UNIQUE, a unicidade de programa+ano sem turno (Mulheres e 50+) vem de um índice parcial na migração.
 
 ## Hospedagem
 
