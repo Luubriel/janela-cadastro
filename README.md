@@ -53,7 +53,35 @@ Acesse `http://localhost:3000/login` com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.
 | `npm run db:migrate` | Cria/aplica migrações após mudar `prisma/schema.prisma` |
 | `npm run db:deploy` | Aplica migrações em produção |
 | `npm run db:seed` | Cria o primeiro administrador |
+| `npm run db:deploy:prod` | Aplica as migrações no banco de produção (lê `.env.production.local`) |
+| `npm run db:seed:prod` | Cria o primeiro administrador no banco de produção (lê `.env.production.local`) |
 | `npm run db:studio` | Interface visual para ver os dados do banco |
+
+## Deploy (Vercel + Neon)
+
+O sistema roda na Vercel (região São Paulo, `vercel.json`) com PostgreSQL no Neon (AWS São Paulo). Endereço atual: https://janela-cadastro.vercel.app
+
+### Variáveis de ambiente
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `DATABASE_URL` | Vercel e `.env.production.local` | String do Neon **com pooling** (host com `-pooler`, `sslmode=require`). Usada pelo app. |
+| `DIRECT_URL` | só `.env.production.local` | String do Neon **sem pooling**. Usada pelo CLI do Prisma nas migrações. |
+| `NEXT_PUBLIC_APP_URL` | Vercel | Endereço público, sem barra no final (monta o link dos convites). É fixada no build: ao mudar, faça Redeploy. |
+| `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_SENHA` | só `.env.production.local` | Primeiro administrador, lidos apenas pelo seed. Depois do seed pode apagar `ADMIN_SENHA` do arquivo. |
+
+O `.env.production.local` fica só na sua máquina (o `.gitignore` já o ignora). Nunca coloque connection strings ou senhas no Git.
+
+### Como publicar
+
+1. No Neon, crie o projeto (região São Paulo) e copie as duas strings em Connect (com e sem pooling).
+2. Preencha o `.env.production.local` (modelo em `.env.example`) e rode `npm run db:deploy:prod` e `npm run db:seed:prod`.
+3. Na Vercel, **Add New > Project**, importe o repositório, framework Next.js, e cadastre `DATABASE_URL` e `NEXT_PUBLIC_APP_URL` em Environment Variables. Clique em **Deploy**.
+4. Cada push na `main` gera um novo deploy automaticamente.
+
+### Migrações em produção
+
+Depois de criar uma migração (`npm run db:migrate`) e fazer o push, aplique-a no Neon com `npm run db:deploy:prod`. O build da Vercel não roda migrações.
 
 ## Estrutura
 
@@ -111,7 +139,8 @@ Entregue (issues fechadas):
 Em andamento ou pendente:
 
 - [ ] Documentação e relatório (#16): a documentação técnica está em [`docs/`](docs/); falta o relatório acadêmico
-- [ ] Publicação (Vercel + Neon) (#2), subdomínio (#17) e validação com a ONG (#11)
+- [x] Publicação na Vercel com Neon (#2)
+- [ ] Subdomínio (#17) e validação com a ONG (#11)
 - [ ] Dúvidas da ficha para a ONG confirmar (#1)
 - [ ] Trabalhos futuros: formulário de interesse no site (#18), criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
 
