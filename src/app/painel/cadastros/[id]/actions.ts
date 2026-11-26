@@ -6,6 +6,7 @@ import { Programa, Turno } from "@/generated/prisma/enums";
 import { registrarLog } from "@/lib/auditoria";
 import { dataValida } from "@/lib/cadastro";
 import { exigirUsuario } from "@/lib/dal";
+import { foraDaFaixaFamilias, hojeSaoPaulo, idadeNaData, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_TURNO } from "@/lib/rotulos";
 import { travarVagas, vagasRestantes } from "@/lib/vagas";
@@ -40,6 +41,14 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
         const t = TurnoSchema.safeParse(formData.get("turno"));
         if (!t.success) return { erro: t.error.issues[0].message };
         turno = t.data;
+        // Data de referência: a da aprovação (hoje). TODO(#1): exceção justificada do técnico, se a ONG quiser.
+        const pessoa = await tx.pessoa.findUnique({ where: { id: insc.pessoaId }, select: { dataNascimento: true } });
+        if (!pessoa) return { erro: "Cadastro não encontrado." };
+        const nasc = isoDeDataUtc(pessoa.dataNascimento);
+        const hoje = hojeSaoPaulo();
+        if (foraDaFaixaFamilias(nasc, hoje)) {
+          return { erro: `${mensagemForaDaFaixa(idadeNaData(nasc, hoje))} Confira a data de nascimento na ficha antes de aprovar.` };
+        }
         await travarVagas(tx, insc.ano, turno);
         if ((await vagasRestantes(tx, insc.ano, turno)) <= 0) {
           return {

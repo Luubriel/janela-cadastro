@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { Programa } from "@/generated/prisma/enums";
+import { foraDaFaixaFamilias, TEXTO_FAIXA_FAMILIAS } from "@/lib/faixa-etaria";
 import {
   calcularIdade,
   DADOS_INICIAIS,
@@ -278,6 +279,12 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               className="campo"
             />
             {idade !== null && <Dica>Idade: {idade} {idade === 1 ? "ano" : "anos"}</Dica>}
+            {familias && foraDaFaixaFamilias(dados.dataNascimento) && (
+              <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Atenção: no programa Famílias, os dados desta ficha são da <strong>criança</strong> (de {TEXTO_FAIXA_FAMILIAS}).
+                Confira se a data de nascimento é da criança. Você pode continuar; a equipe vai conferir.
+              </p>
+            )}
           </Campo>
 
           <Campo rotulo="CPF (opcional)">

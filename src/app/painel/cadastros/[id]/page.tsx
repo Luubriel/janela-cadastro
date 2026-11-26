@@ -5,6 +5,7 @@ import { hojeISO } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
+import { foraDaFaixaFamilias, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
 import {
@@ -176,6 +177,13 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                   <p className="text-sm text-slate-600">
                     Vagas restantes em {i.ano}: manhã {vagas.MANHA} de {VAGAS_POR_TURNO}, tarde {vagas.TARDE} de{" "}
                     {VAGAS_POR_TURNO}
+                  </p>
+                )}
+
+                {i.programa === "FAMILIAS" && i.status !== "ATIVA" && foraDaFaixaFamilias(isoDeDataUtc(pessoa.dataNascimento)) && (
+                  <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    {mensagemForaDaFaixa(idadeDe(pessoa.dataNascimento))} A aprovação fica bloqueada: confira se a data de
+                    nascimento é da criança e corrija a ficha, se for o caso.
                   </p>
                 )}
 
