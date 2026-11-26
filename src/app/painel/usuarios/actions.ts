@@ -101,3 +101,43 @@ export async function alterarAtivo(
   revalidatePath("/painel/usuarios");
   return undefined;
 }
+
+const RedefinirSenhaSchema = z.object({
+  id: z.string().min(1),
+  senha: z.string().min(10, { error: "A senha temporária precisa ter no mínimo 10 caracteres." }).max(200),
+});
+
+export type EstadoRedefinirSenha = { erro?: string; sucesso?: string } | undefined;
+
+/** O Admin define uma senha temporária; o usuário é obrigado a trocá-la no próximo acesso. */
+export async function redefinirSenha(
+  _estado: EstadoRedefinirSenha,
+  formData: FormData,
+): Promise<EstadoRedefinirSenha> {
+  const admin = await exigirUsuario(["ADMIN"]);
+
+  const dados = RedefinirSenhaSchema.safeParse({
+    id: formData.get("id"),
+    senha: formData.get("senha"),
+  });
+  if (!dados.success) return { erro: dados.error.issues[0]?.message };
+
+  const { id, senha } = dados.data;
+  if (id === admin.id) {
+    return { erro: "Para trocar a sua própria senha, use a página Minha conta." };
+  }
+
+  const alvo = await prisma.usuario.findUnique({ where: { id }, select: { id: true, nome: true } });
+  if (!alvo) return { erro: "Usuário não encontrado." };
+
+  const senhaHash = await gerarHashSenha(senha);
+  await prisma.$transaction([
+    prisma.usuario.update({ where: { id }, data: { senhaHash, trocarSenha: true } }),
+    prisma.sessao.deleteMany({ where: { usuarioId: id } }),
+  ]);
+  await registrarLog(admin.id, "REDEFINIR_SENHA", "Usuario", id);
+
+  return {
+    sucesso: `Senha de ${alvo.nome} redefinida. Repasse a senha temporária; ela será obrigada a trocá-la ao entrar.`,
+  };
+}

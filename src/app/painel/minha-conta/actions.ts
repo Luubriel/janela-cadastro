@@ -26,7 +26,7 @@ export async function trocarSenha(
   _estado: EstadoTrocaSenha,
   formData: FormData,
 ): Promise<EstadoTrocaSenha> {
-  const atual = await exigirUsuario();
+  const atual = await exigirUsuario(undefined, { permitirTrocaPendente: true });
 
   const dados = TrocaSenhaSchema.safeParse({
     senhaAtual: formData.get("senhaAtual"),
@@ -48,7 +48,7 @@ export async function trocarSenha(
 
   // Encerra as outras sessões deste usuário (outros computadores); mantém a atual.
   await prisma.$transaction([
-    prisma.usuario.update({ where: { id: usuario.id }, data: { senhaHash } }),
+    prisma.usuario.update({ where: { id: usuario.id }, data: { senhaHash, trocarSenha: false } }),
     prisma.sessao.deleteMany({
       where: {
         usuarioId: usuario.id,

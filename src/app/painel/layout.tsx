@@ -15,9 +15,10 @@ const MENU_ADMIN = [
 ];
 
 export default async function LayoutPainel({ children }: LayoutProps<"/painel">) {
-  // O layout só busca o usuário para o cabeçalho; cada página e Server Action
+  // O layout só busca o usuário para o cabeçalho (e precisa deixar passar quem tem troca de
+  // senha pendente, senão "Minha conta" nunca abriria); cada página e Server Action
   // também chama exigirUsuario(), porque layouts não re-renderizam ao navegar.
-  const usuario = await exigirUsuario();
+  const usuario = await exigirUsuario(undefined, { permitirTrocaPendente: true });
 
   return (
     <div className="flex flex-1 flex-col">

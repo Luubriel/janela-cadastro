@@ -3,6 +3,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_PAPEL } from "@/lib/rotulos";
 import { BotaoAtivo } from "./botao-ativo";
+import { BotaoRedefinirSenha } from "./botao-redefinir-senha";
 import { FormularioNovoUsuario } from "./formulario-novo-usuario";
 
 export const metadata: Metadata = { title: "Usuários" };
@@ -39,9 +40,13 @@ export default async function PaginaUsuarios() {
                 <td className="px-4 py-3">{u.nome}</td>
                 <td className="px-4 py-3">{u.email}</td>
                 <td className="px-4 py-3">{ROTULO_PAPEL[u.papel]}</td>
-                <td className="px-4 py-3">{u.ativo ? "Ativo" : "Desativado"}</td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end">
+                  {u.ativo ? "Ativo" : "Desativado"}
+                  {u.trocarSenha && <span className="block text-xs text-amber-700">Troca de senha pendente</span>}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-col items-end gap-2">
+                    {u.id !== admin.id && <BotaoRedefinirSenha id={u.id} nome={u.nome} />}
                     <BotaoAtivo id={u.id} ativo={u.ativo} desabilitado={u.id === admin.id} />
                   </div>
                 </td>

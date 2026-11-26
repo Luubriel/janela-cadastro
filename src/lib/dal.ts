@@ -14,6 +14,7 @@ export type UsuarioLogado = {
   nome: string;
   email: string;
   papel: Papel;
+  trocarSenha: boolean;
 };
 
 export const getUsuarioAtual = cache(async (): Promise<UsuarioLogado | null> => {
@@ -27,14 +28,24 @@ export const getUsuarioAtual = cache(async (): Promise<UsuarioLogado | null> => 
 
   if (!sessao || sessao.expiraEm < new Date() || !sessao.usuario.ativo) return null;
 
-  const { id, nome, email, papel } = sessao.usuario;
-  return { id, nome, email, papel };
+  const { id, nome, email, papel, trocarSenha } = sessao.usuario;
+  return { id, nome, email, papel, trocarSenha };
 });
 
-/** Exige login (e, opcionalmente, um dos papéis informados). Use em páginas e Server Actions. */
-export async function exigirUsuario(papeis?: Papel[]): Promise<UsuarioLogado> {
+/**
+ * Exige login (e, opcionalmente, um dos papéis informados). Use em páginas e Server Actions.
+ * Se o Admin redefiniu a senha do usuário, tudo no painel redireciona para "Minha conta"
+ * até a troca; só a própria tela de troca passa `{ permitirTrocaPendente: true }`.
+ */
+export async function exigirUsuario(
+  papeis?: Papel[],
+  opcoes?: { permitirTrocaPendente?: boolean },
+): Promise<UsuarioLogado> {
   const usuario = await getUsuarioAtual();
   if (!usuario) redirect("/login");
+  if (usuario.trocarSenha && !opcoes?.permitirTrocaPendente) {
+    redirect("/painel/minha-conta?aviso=trocar-senha");
+  }
   if (papeis && !papeis.includes(usuario.papel)) redirect("/painel?erro=sem-permissao");
   return usuario;
 }

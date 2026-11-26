@@ -22,13 +22,15 @@ enum Papel {
 }
 
 model Usuario {
-  id        String   @id @default(uuid())
-  nome      String
-  email     String   @unique
-  senhaHash String
-  papel     Papel    @default(EQUIPE)
-  ativo     Boolean  @default(true)
-  criadoEm  DateTime @default(now())
+  id          String   @id @default(uuid())
+  nome        String
+  email       String   @unique
+  senhaHash   String
+  papel       Papel    @default(EQUIPE)
+  ativo       Boolean  @default(true)
+  // true depois que o Admin redefine a senha: o usuário precisa trocá-la no próximo acesso.
+  trocarSenha Boolean  @default(false)
+  criadoEm    DateTime @default(now())
 
   sessoes             Sessao[]
   triagensAvaliadas   Triagem[]           @relation("TriagemAvaliador")
