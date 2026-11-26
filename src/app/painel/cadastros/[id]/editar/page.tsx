@@ -34,13 +34,13 @@ export default async function PaginaEditarFicha({ params }: PageProps<"/painel/c
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <Link href={`/painel/cadastros/${pessoa.id}`} className="text-sm text-emerald-800 underline">
+        <Link href={`/painel/cadastros/${pessoa.id}`} className="text-sm text-marca-700 underline">
           ← Voltar para a ficha
         </Link>
         <h1 className="mt-1 text-2xl font-semibold">Editar ficha</h1>
-        <p className="text-sm text-slate-600">{pessoa.nomeSocial ?? pessoa.nomeCompleto}</p>
+        <p className="text-sm text-gray-600">{pessoa.nomeSocial ?? pessoa.nomeCompleto}</p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
         <FormularioCadastro
           modo="edicao"
           acao={editarCadastro}

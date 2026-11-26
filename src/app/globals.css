@@ -1,20 +1,69 @@
 @import "tailwindcss";
 
+/*
+ * Identidade visual da Associação Janela para o Futuro.
+ * Origem: cores computadas em janelaparaofuturo.org.br (azul #2b7fff e #51a2ff, rosa #e60076,
+ * cinzas #101828/#364153/#4a5565/#e5e7eb) e logo oficial.
+ * Os tons marcados como "derivado" não existem no site: foram calculados para dar contraste AA.
+ */
 @theme inline {
   --font-sans: var(--font-geist-sans);
 }
 
+@theme {
+  /* Azul da marca */
+  --color-marca-50: #eff6ff; /* derivado: fundo de destaque suave */
+  --color-marca-100: #dbeafe; /* derivado: selos, item selecionado */
+  --color-marca-200: #bfdbfe; /* derivado: bordas suaves */
+  --color-marca-400: #51a2ff; /* site: botão "Contato" (só decorativo: 2,6:1 no branco) */
+  --color-marca-500: #2b7fff; /* site: botão principal (anel de foco e bordas: 3,8:1 no branco) */
+  --color-marca-600: #155dfc; /* derivado: fundo de botão (5,3:1 com texto branco) */
+  --color-marca-700: #1447e6; /* derivado: links e texto de marca (6,8:1 no branco) */
+  --color-marca-800: #193cb8; /* derivado: hover de botão, texto sobre marca-100 */
+
+  /* Destaque rosa (usado só como detalhe decorativo) */
+  --color-destaque-600: #e60076; /* site: projeto Asmara */
+
+  /* Sucesso: verde semântico (aprovado, ativo, salvo), separado do azul da marca */
+  --color-sucesso-50: #f0fdf4;
+  --color-sucesso-100: #dcfce7;
+  --color-sucesso-200: #bbf7d0;
+  --color-sucesso-800: #166534;
+  --color-sucesso-900: #14532d;
+
+  /* Fundo da página: branco levemente azulado (derivado) */
+  --color-fundo: #f4f8ff;
+}
+
 body {
-  background: var(--color-slate-50);
-  color: var(--color-slate-900);
+  background: var(--color-fundo);
+  color: var(--color-gray-900); /* #101828, igual ao texto do site */
+}
+
+/* Foco sempre visível, em qualquer elemento interativo (teclado). */
+:focus-visible {
+  outline: 3px solid var(--color-marca-500);
+  outline-offset: 2px;
 }
 
 @layer components {
   .campo {
-    @apply w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-base font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20;
+    @apply min-h-12 w-full min-w-0 rounded-lg border border-gray-500 bg-white px-3 py-2 text-base font-normal outline-none focus:border-marca-500 focus:ring-3 focus:ring-marca-500/30;
+  }
+
+  .campo[aria-invalid="true"] {
+    @apply border-red-700 ring-2 ring-red-700/20;
   }
 
   .botao-primario {
-    @apply rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-marca-600 px-5 py-2 font-semibold text-white shadow-sm hover:bg-marca-800 disabled:opacity-60;
+  }
+
+  .botao-secundario {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-marca-700 bg-white px-5 py-2 font-semibold text-marca-700 hover:bg-marca-50 disabled:opacity-60;
+  }
+
+  .botao-perigo {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-red-300 bg-white px-5 py-2 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60;
   }
 }

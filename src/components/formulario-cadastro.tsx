@@ -194,19 +194,19 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
           {modo === "convite" ? "Cadastro enviado!" : "Cadastro salvo!"}
         </h1>
         {modo === "convite" ? (
-          <p className="mt-3 text-slate-700">
+          <p className="mt-3 text-gray-700">
             A equipe da Janela para o Futuro vai entrar em contato. Obrigado, {estado.sucesso.nome.split(" ")[0]}!
           </p>
         ) : (
           <>
-            <p className="mt-3 text-slate-700">
+            <p className="mt-3 text-gray-700">
               O cadastro de <strong>{estado.sucesso.nome}</strong> foi salvo como pré-inscrição.
             </p>
             <div className="mt-5 flex justify-center gap-3">
               <button type="button" onClick={() => window.location.reload()} className="botao-primario">
                 Novo cadastro
               </button>
-              <Link href="/painel/cadastros" className="rounded-md border border-slate-300 px-4 py-2 font-medium">
+              <Link href="/painel/cadastros" className="rounded-md border border-gray-300 px-4 py-2 font-medium">
                 Ver cadastros
               </Link>
             </div>
@@ -222,18 +222,18 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   return (
     <form onSubmit={submeter} noValidate className="flex flex-col gap-5">
       <div ref={topo} className="scroll-mt-4">
-        <p className="text-sm font-medium text-emerald-700">
+        <p className="text-sm font-medium text-marca-700">
           Etapa {etapa} de {TOTAL_ETAPAS}
         </p>
         <h2 className="text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
         <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
+          className="mt-3 h-3 overflow-hidden rounded-full bg-gray-200"
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={TOTAL_ETAPAS}
           aria-valuenow={etapa}
         >
-          <div className="h-full bg-emerald-600 transition-all" style={{ width: `${(etapa / TOTAL_ETAPAS) * 100}%` }} />
+          <div className="h-full bg-marca-600 transition-all" style={{ width: `${(etapa / TOTAL_ETAPAS) * 100}%` }} />
         </div>
       </div>
 
@@ -437,12 +437,12 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium">Pessoas que moram com você</p>
             {dados.membros.length === 0 && (
-              <p className="text-sm text-slate-600">Ninguém adicionado. Se mora sozinho(a), siga para o próximo passo.</p>
+              <p className="text-sm text-gray-600">Ninguém adicionado. Se mora sozinho(a), siga para o próximo passo.</p>
             )}
             {dados.membros.map((m, i) => {
               const idadeMembro = calcularIdade(m.dataNascimento);
               return (
-                <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+                <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
                   <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
                   <Campo rotulo="Nome *">
                     <input value={m.nome} onChange={(e) => setMembro(i, { nome: e.target.value })} className="campo" />
@@ -498,7 +498,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               <button
                 type="button"
                 onClick={() => setDados((d) => ({ ...d, membros: [...d.membros, { ...MEMBRO_VAZIO }] }))}
-                className="rounded-md border border-dashed border-emerald-600 px-4 py-3 font-medium text-emerald-800"
+                className="rounded-md border border-dashed border-marca-500 px-4 py-3 font-medium text-marca-700"
               >
                 + adicionar pessoa
               </button>
@@ -580,7 +580,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               className="campo"
             />
             {somaRendas > 0 && (
-              <p className="text-sm font-normal text-slate-600">
+              <p className="text-sm font-normal text-gray-600">
                 Soma das rendas informadas na etapa 2: {formatarMoeda(somaRendas)}.{" "}
                 <button
                   type="button"
@@ -645,7 +645,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
 
       {etapa === 4 && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-slate-600">Você tem os documentos abaixo?</p>
+          <p className="text-sm text-gray-600">Você tem os documentos abaixo?</p>
           {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => (
             <Grupo key={campo} rotulo={rotulo}>
               <Opcoes
@@ -722,7 +722,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
         <>
           <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />
           {edicao ? (
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            <p className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
               Os termos e consentimentos assinados não mudam por aqui. Para revogar a autorização de imagem, use a
               ficha.
             </p>
@@ -744,7 +744,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             type="button"
             onClick={() => mudarEtapa(etapa - 1)}
             disabled={enviando}
-            className="rounded-md border border-slate-300 bg-white px-5 py-3 font-medium"
+            className="botao-secundario py-3"
           >
             Voltar
           </button>
@@ -760,7 +760,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
         </button>
       </div>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-gray-600">
         <a href="/privacidade" target="_blank" rel="noopener" className="underline">
           Política de privacidade
         </a>{" "}
@@ -801,7 +801,7 @@ function Resumo({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
+      <p className="text-sm text-gray-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
 
       <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
         <Linha rotulo="Programa" valor={programa ? ROTULO_PROGRAMA[programa] : ""} />
@@ -862,7 +862,7 @@ function Resumo({
           <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
         )}
         {!sensiveis && dados.consentimentoDadosSensiveis === "NAO" && (
-          <p className="text-slate-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
+          <p className="text-gray-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
         )}
         <Linha rotulo="UBS" valor={dados.ubsReferencia} />
       </Secao>
@@ -883,9 +883,9 @@ function Termos({
     <div className="flex flex-col gap-4">
       <h3 className="text-lg font-semibold">Termos e consentimentos</h3>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+      <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
         <h4 className="font-semibold">Condicionalidades de atendimento</h4>
-        <div className="text-sm text-slate-700">
+        <div className="text-sm text-gray-700">
           <p>{CONDICIONALIDADES.introducao}</p>
           <ol className="my-2 list-decimal pl-6">
             {CONDICIONALIDADES.itens.map((item) => (
@@ -899,17 +899,17 @@ function Termos({
             type="checkbox"
             checked={dados.aceiteCondicionalidades}
             onChange={(e) => set("aceiteCondicionalidades", e.target.checked)}
-            className="size-4 accent-emerald-700"
+            className="size-5 accent-marca-600"
           />
           {CONDICIONALIDADES.aceite} *
         </label>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+      <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
         <h4 className="font-semibold">{DADOS_SENSIVEIS.titulo}</h4>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-gray-700">
           {DADOS_SENSIVEIS.texto}{" "}
-          <a href="/privacidade" target="_blank" rel="noopener" className="text-emerald-800 underline">
+          <a href="/privacidade" target="_blank" rel="noopener" className="text-marca-700 underline">
             Leia a política de privacidade
           </a>
           .
@@ -927,9 +927,9 @@ function Termos({
         />
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+      <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
         <h4 className="font-semibold">{USO_IMAGEM.titulo} (opcional)</h4>
-        <p className="text-sm text-slate-700">{familias ? USO_IMAGEM.textoFamilias : USO_IMAGEM.texto}</p>
+        <p className="text-sm text-gray-700">{familias ? USO_IMAGEM.textoFamilias : USO_IMAGEM.texto}</p>
         <Opcoes
           nome="autorizacaoImagem"
           valor={dados.autorizacaoImagem}
@@ -965,10 +965,10 @@ function Secao({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-slate-200 p-3">
+    <section className="rounded-lg border border-gray-200 p-3">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="font-semibold">{titulo}</h3>
-        <button type="button" onClick={() => editar(etapa)} className="text-sm text-emerald-800 underline">
+        <button type="button" onClick={() => editar(etapa)} className="text-sm text-marca-700 underline">
           Editar
         </button>
       </div>
@@ -981,7 +981,7 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string | undefined })
   if (!valor) return null;
   return (
     <div className="grid grid-cols-[7.5rem_1fr] gap-2">
-      <dt className="text-slate-500">{rotulo}</dt>
+      <dt className="text-gray-500">{rotulo}</dt>
       <dd className="break-words">{valor}</dd>
     </div>
   );
@@ -1020,7 +1020,7 @@ function Sugestoes({ id, nomes }: { id: string; nomes?: string[] }) {
 }
 
 function Dica({ children }: { children: React.ReactNode }) {
-  return <span className="text-sm font-normal text-slate-600">{children}</span>;
+  return <span className="text-sm font-normal text-gray-600">{children}</span>;
 }
 
 function Grupo({
@@ -1041,7 +1041,7 @@ function Grupo({
 }
 
 const PILULA =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-base has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50";
+  "flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-gray-500 bg-white px-3 py-2 text-base has-[:checked]:border-marca-600 has-[:checked]:bg-marca-50 has-[:checked]:ring-1 has-[:checked]:ring-marca-600";
 
 function Opcoes({
   nome,
@@ -1065,7 +1065,7 @@ function Opcoes({
             name={nome}
             checked={valor === codigo}
             onChange={() => onChange(codigo)}
-            className="size-4 accent-emerald-700"
+            className="size-5 accent-marca-600"
           />
           {rotulo}
         </label>
@@ -1091,7 +1091,7 @@ function Marcadores({
             type="checkbox"
             checked={valores.includes(codigo)}
             onChange={() => onToggle(codigo)}
-            className="size-4 accent-emerald-700"
+            className="size-5 accent-marca-600"
           />
           {rotulo}
         </label>

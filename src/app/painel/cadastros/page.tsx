@@ -93,7 +93,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Cadastros</h1>
-          <p className="text-slate-600">
+          <p className="text-gray-600">
             {total} {total === 1 ? "pessoa" : "pessoas"} · inscrições de {ano}
           </p>
         </div>
@@ -101,14 +101,14 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           {usuario.papel === "ADMIN" && (
             <>
               <details className="relative">
-                <summary className="cursor-pointer list-none rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium">
+                <summary className="cursor-pointer list-none rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium">
                   Exportar dados
                 </summary>
                 {/* Download por POST (formulário comum): um link externo não consegue disparar a exportação. */}
                 <form
                   method="post"
                   action="/painel/cadastros/exportar"
-                  className="absolute right-0 z-10 mt-1 flex w-64 flex-col gap-1 rounded-md border border-slate-200 bg-white p-2 shadow-md"
+                  className="absolute right-0 z-10 mt-1 flex w-64 flex-col gap-1 rounded-md border border-gray-200 bg-white p-2 shadow-md"
                 >
                   {ARQUIVOS_EXPORTACAO.map(([arquivo, rotulo]) => (
                     <button
@@ -116,7 +116,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                       type="submit"
                       name="arquivo"
                       value={arquivo}
-                      className="rounded px-3 py-2 text-left text-sm hover:bg-slate-100"
+                      className="rounded px-3 py-2 text-left text-sm hover:bg-gray-100"
                     >
                       {rotulo}
                     </button>
@@ -132,14 +132,14 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       </div>
 
       {excluido && (
-        <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
           Cadastro excluído definitivamente.
         </p>
       )}
 
       <form
         action={filtrarCadastros}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
       >
         <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
           Buscar por nome ou CPF
@@ -160,7 +160,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
             Filtrar
           </button>
           {temFiltro && (
-            <Link href="/painel/cadastros" className="text-sm text-emerald-800 underline">
+            <Link href="/painel/cadastros" className="text-sm text-marca-700 underline">
               Limpar filtros
             </Link>
           )}
@@ -168,14 +168,14 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       </form>
 
       {pessoas.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-600">
+        <p className="rounded-xl border border-gray-200 bg-white p-6 text-center text-gray-600">
           {temFiltro ? "Nenhum cadastro encontrado com esses filtros." : "Ainda não há cadastros."}
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <thead className="border-b border-gray-200 bg-gray-50 text-gray-600">
                 <tr>
                   <th className="px-4 py-3 font-medium">Nome</th>
                   <th className="px-4 py-3 font-medium">Idade</th>
@@ -186,17 +186,17 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                   <th className="px-4 py-3 font-medium">Cadastro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-gray-100">
                 {pessoas.map((p) => {
                   const imagem = p.consentimentos[0];
                   const semImagem = !imagem || !imagem.aceito || imagem.revogadoEm !== null;
                   return (
-                    <tr key={p.id} className="align-top hover:bg-slate-50">
+                    <tr key={p.id} className="align-top hover:bg-gray-50">
                       <td className="px-4 py-3">
-                        <Link href={`/painel/cadastros/${p.id}`} className="font-medium text-emerald-800 underline">
+                        <Link href={`/painel/cadastros/${p.id}`} className="font-medium text-marca-700 underline">
                           {p.nomeSocial ?? p.nomeCompleto}
                         </Link>
-                        {p.nomeSocial && <div className="text-xs text-slate-500">{p.nomeCompleto}</div>}
+                        {p.nomeSocial && <div className="text-xs text-gray-500">{p.nomeCompleto}</div>}
                         {semImagem && (
                           <span className="mt-1 block w-fit rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                             Sem autorização de imagem
@@ -217,17 +217,17 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           {paginas > 1 && (
             <nav aria-label="Paginação" className="flex items-center justify-between text-sm">
               {pagina > 1 ? (
-                <Link href={href({ pagina: pagina - 1 })} className="rounded-md border border-slate-300 bg-white px-3 py-2">
+                <Link href={href({ pagina: pagina - 1 })} className="rounded-md border border-gray-300 bg-white px-3 py-2">
                   ← Anterior
                 </Link>
               ) : (
                 <span />
               )}
-              <span className="text-slate-600">
+              <span className="text-gray-600">
                 Página {pagina} de {paginas}
               </span>
               {pagina < paginas ? (
-                <Link href={href({ pagina: pagina + 1 })} className="rounded-md border border-slate-300 bg-white px-3 py-2">
+                <Link href={href({ pagina: pagina + 1 })} className="rounded-md border border-gray-300 bg-white px-3 py-2">
                   Próxima →
                 </Link>
               ) : (
@@ -247,7 +247,7 @@ type InscricaoLinha = { programa: Programa; status: StatusInscricao; turno: Turn
 function Celulas({ inscricoes, ano }: { inscricoes: InscricaoLinha[]; ano: number }) {
   if (inscricoes.length === 0) {
     return (
-      <td colSpan={3} className="px-4 py-3 text-slate-500">
+      <td colSpan={3} className="px-4 py-3 text-gray-500">
         Sem inscrição em {ano}
       </td>
     );

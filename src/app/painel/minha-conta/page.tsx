@@ -12,7 +12,7 @@ export default async function PaginaMinhaConta() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Minha conta</h1>
-        <p className="text-slate-600">
+        <p className="text-gray-600">
           {usuario.nome} · {usuario.email} · {ROTULO_PAPEL[usuario.papel]}
         </p>
       </div>

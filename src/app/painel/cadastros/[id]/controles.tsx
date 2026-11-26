@@ -8,7 +8,7 @@ import type { EstadoAcao } from "./actions";
 
 type Acao = (estado: EstadoAcao, formData: FormData) => Promise<EstadoAcao>;
 
-const BOTAO_SECUNDARIO = "rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium disabled:opacity-60";
+const BOTAO_SECUNDARIO = "rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium disabled:opacity-60";
 const BOTAO_PERIGO = "rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-60";
 
 /** Formulário genérico: roda uma Server Action e mostra o erro ou a confirmação. */
@@ -48,7 +48,7 @@ export function FormAcao({
         </p>
       )}
       {estado?.sucesso && (
-        <p role="status" className="basis-full text-sm text-emerald-800">
+        <p role="status" className="basis-full text-sm text-sucesso-800">
           {estado.sucesso}
         </p>
       )}
@@ -195,7 +195,7 @@ export function FormConcederSensiveis({ pessoaId, acao }: { pessoaId: string; ac
   return (
     <FormAcao acao={acao} rotulo="Registrar consentimento" tipo="primario" className="flex-col items-stretch">
       <input type="hidden" name="pessoaId" value={pessoaId} />
-      <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">{DADOS_SENSIVEIS.texto}</p>
+      <p className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">{DADOS_SENSIVEIS.texto}</p>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Nome de quem está aceitando
         <input name="nomeResponsavel" required minLength={2} maxLength={120} className="campo font-normal" />

@@ -61,7 +61,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Triagem</h1>
-        <p className="text-slate-600">Fila de interessados e resultado do estudo de território.</p>
+        <p className="text-gray-600">Fila de interessados e resultado do estudo de território.</p>
       </div>
 
       <section>
@@ -79,8 +79,8 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
               aria-current={a.valor === filtro ? "page" : undefined}
               className={
                 a.valor === filtro
-                  ? "rounded-full bg-emerald-700 px-3 py-1 text-white"
-                  : "rounded-full border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:bg-slate-50"
+                  ? "inline-flex min-h-11 items-center rounded-full bg-marca-600 px-4 py-1 font-medium text-white"
+                  : "inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 py-1 text-gray-700 hover:bg-marca-50"
               }
             >
               {a.rotulo} ({a.qtd})
@@ -89,11 +89,11 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
         </nav>
 
         {triagens.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-slate-600">
+          <p className="rounded-xl border border-gray-200 bg-white px-4 py-6 text-gray-600">
             Nenhuma triagem neste filtro.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
             {triagens.map((t) => (
               <ItemTriagemLinha
                 key={t.id}

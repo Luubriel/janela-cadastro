@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
+import { Logo } from "@/components/logo";
 import { sugestoesDoFormulario } from "@/lib/listas";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_PROGRAMA } from "@/lib/rotulos";
@@ -29,12 +30,13 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
 
   return (
     <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
-      <div className="h-fit w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <p className="text-sm font-medium text-emerald-700">Associação Janela para o Futuro</p>
+      <div className="h-fit w-full max-w-2xl rounded-2xl border border-gray-200 border-t-4 border-t-marca-500 bg-white p-4 shadow-md sm:p-6">
+        <Logo largura={96} priority className="mx-auto mb-2 h-auto w-24" />
+        <p className="text-center text-sm font-medium text-marca-700">Associação Janela para o Futuro</p>
         {valido ? (
           <>
             <h1 className="mb-1 text-2xl font-semibold">Cadastro</h1>
-            <p className="mb-5 text-slate-700">
+            <p className="mb-5 text-gray-700">
               Programa: <strong>{ROTULO_PROGRAMA[convite.programa]}</strong>
             </p>
             <FormularioCadastro
@@ -48,7 +50,7 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
         ) : (
           <>
             <h1 className="mb-3 text-2xl font-semibold">Link indisponível</h1>
-            <p role="alert" className="text-slate-700">
+            <p role="alert" className="text-gray-700">
               Este link não é mais válido. Fale com a equipe da Janela para o Futuro.
             </p>
           </>

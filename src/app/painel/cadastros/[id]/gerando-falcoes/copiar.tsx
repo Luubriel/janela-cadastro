@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { CampoGF } from "@/lib/gerando-falcoes";
 
-const BOTAO = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium disabled:opacity-50";
+const BOTAO = "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium disabled:opacity-50";
 
 function useCopiar() {
   const [copiado, setCopiado] = useState<string | null>(null);
@@ -37,11 +37,11 @@ export function ListaCopiar({ campos }: { campos: CampoGF[] }) {
           Não foi possível copiar automaticamente. Selecione o texto e copie com Ctrl+C.
         </p>
       )}
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+      <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
         {campos.map((c) => (
           <li key={c.rotulo} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{c.rotulo}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{c.rotulo}</p>
               <p className="break-words text-sm">{c.valor || "—"}</p>
             </div>
             <button

@@ -39,7 +39,7 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
 
       <div>
         <h1 className="text-2xl font-semibold">Olá, {usuario.nome.split(" ")[0]}</h1>
-        <p className="text-slate-600">Resumo de {ano}</p>
+        <p className="text-gray-600">Resumo de {ano}</p>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -57,7 +57,7 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Inscrições ativas por programa</h2>
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
           {Object.values(Programa).map((p) => (
             <li key={p} className="flex justify-between px-4 py-3">
               <span>{ROTULO_PROGRAMA[p]}</span>
@@ -72,8 +72,8 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
 
 function Indicador({ titulo, valor }: { titulo: string; valor: number | string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-600">{titulo}</p>
+    <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <p className="text-sm text-gray-600">{titulo}</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
     </div>
   );

@@ -130,14 +130,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
-        <Link href="/painel/cadastros" className="text-sm text-emerald-800 underline">
+        <Link href="/painel/cadastros" className="text-sm text-marca-700 underline">
           ← Cadastros
         </Link>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">{pessoa.nomeSocial ?? pessoa.nomeCompleto}</h1>
-            {pessoa.nomeSocial && <p className="text-slate-600">Nome completo: {pessoa.nomeCompleto}</p>}
-            <p className="text-slate-600">
+            {pessoa.nomeSocial && <p className="text-gray-600">Nome completo: {pessoa.nomeCompleto}</p>}
+            <p className="text-gray-600">
               {idadeDe(pessoa.dataNascimento)} anos · cadastrada em {formatarData(pessoa.criadoEm)} (
               {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
             </p>
@@ -149,7 +149,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           )}
         </div>
         {pessoa.anonimizadaEm && (
-          <p role="status" className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          <p role="status" className="mt-3 rounded-md bg-gray-100 px-3 py-2 text-sm text-gray-700">
             {anonimizado ? "Cadastro anonimizado. " : ""}Os dados pessoais desta ficha foram apagados em{" "}
             {formatarData(pessoa.anonimizadaEm)}; restam só as inscrições e dados gerais para estatística.
           </p>
@@ -177,36 +177,36 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           </p>
         )}
         {editado && (
-          <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <p role="status" className="mt-3 rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
             Ficha atualizada.
           </p>
         )}
       </div>
 
       <Secao titulo="Inscrições">
-        {pessoa.inscricoes.length === 0 && <p className="text-sm text-slate-600">Nenhuma inscrição.</p>}
+        {pessoa.inscricoes.length === 0 && <p className="text-sm text-gray-600">Nenhuma inscrição.</p>}
         <ul className="flex flex-col gap-3">
           {pessoa.inscricoes.map((i) => {
             const vagas = vagasDoAno(i.ano);
             const gf = i.cadastradaGerandoFalcoesEm;
             return (
-              <li key={i.id} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+              <li key={i.id} className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">
                     {ROTULO_PROGRAMA[i.programa]} · {i.ano}
                   </span>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-sm font-medium">
+                  <span className="rounded bg-gray-100 px-2 py-0.5 text-sm font-medium">
                     {ROTULO_STATUS_INSCRICAO[i.status]}
                   </span>
-                  {i.turno && <span className="text-sm text-slate-600">Turno: {ROTULO_TURNO[i.turno]}</span>}
+                  {i.turno && <span className="text-sm text-gray-600">Turno: {ROTULO_TURNO[i.turno]}</span>}
                 </div>
                 {i.aprovadoEm && (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-gray-600">
                     Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
                   </p>
                 )}
                 {i.programa === "FAMILIAS" && (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-gray-600">
                     Vagas restantes em {i.ano}: manhã {vagas.MANHA} de {VAGAS_POR_TURNO}, tarde {vagas.TARDE} de{" "}
                     {VAGAS_POR_TURNO}
                   </p>
@@ -252,18 +252,18 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 )}
 
                 {i.programa === "MULHERES" && (
-                  <div className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+                  <div className="flex flex-col gap-2 border-t border-gray-100 pt-3">
                     <p className="text-sm">
                       Gerando Falcões:{" "}
                       {gf ? (
                         <strong>lançada em {formatarData(gf)}</strong>
                       ) : (
-                        <span className="text-slate-600">ainda não lançada</span>
+                        <span className="text-gray-600">ainda não lançada</span>
                       )}
                     </p>
                     <Link
                       href={`/painel/cadastros/${pessoa.id}/gerando-falcoes`}
-                      className="w-fit text-sm text-emerald-800 underline"
+                      className="w-fit text-sm text-marca-700 underline"
                     >
                       Resumo para a Gerando Falcões
                     </Link>
@@ -279,7 +279,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             );
           })}
         </ul>
-        <div className="mt-2 border-t border-slate-100 pt-3">
+        <div className="mt-2 border-t border-gray-100 pt-3">
           <h3 className="mb-2 text-sm font-semibold">Inscrever em outro programa ou ano</h3>
           <FormNovaInscricao pessoaId={pessoa.id} anos={[anoAtual, anoAtual + 1]} acao={criarInscricao} />
         </div>
@@ -321,7 +321,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         {pessoa.membrosFamilia.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-slate-600">
+              <thead className="text-gray-600">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Nome</th>
                   <th className="py-1 pr-3 font-medium">Parentesco</th>
@@ -330,7 +330,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                   <th className="py-1 font-medium">Renda</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-gray-100">
                 {pessoa.membrosFamilia.map((m) => (
                   <tr key={m.id}>
                     <td className="py-1 pr-3">{m.nome}</td>
@@ -344,7 +344,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             </table>
           </div>
         ) : (
-          <p className="text-sm text-slate-600">Nenhuma pessoa informada.</p>
+          <p className="text-sm text-gray-600">Nenhuma pessoa informada.</p>
         )}
         <Dados>
           <Item rotulo="Vínculos familiares">
@@ -411,18 +411,18 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
       <Secao titulo="Consentimentos">
         <ul className="flex flex-col gap-2">
           {pessoa.consentimentos.map((c) => (
-            <li key={c.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+            <li key={c.id} className="rounded-lg border border-gray-200 p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{ROTULO_TIPO_CONSENTIMENTO[c.tipo]}</span>
                 <span
                   className={`rounded px-2 py-0.5 text-xs font-medium ${
-                    c.aceito && !c.revogadoEm ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"
+                    c.aceito && !c.revogadoEm ? "bg-sucesso-100 text-sucesso-900" : "bg-amber-100 text-amber-900"
                   }`}
                 >
                   {c.revogadoEm ? "Revogado" : c.aceito ? "Aceito" : "Não aceito"}
                 </span>
               </div>
-              <p className="text-slate-600">
+              <p className="text-gray-600">
                 Termo versão {c.versaoTermo} · {formatarDataHora(c.aceitoEm)} · por {c.nomeResponsavel}
                 {c.revogadoEm ? ` · revogado em ${formatarDataHora(c.revogadoEm)}` : ""}
               </p>
@@ -441,7 +441,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         )}
         {!anonimizada && verObservacoes && !mostraSensiveis && (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-emerald-800 underline">
+            <summary className="cursor-pointer text-sm font-medium text-marca-700 underline">
               Registrar novo consentimento de dados sensíveis
             </summary>
             <div className="mt-3">
@@ -463,7 +463,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
       {verObservacoes && !anonimizada && (
         <Secao titulo="Vulnerabilidades sociofamiliares (preenchimento técnico)">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-gray-600">
             Visível apenas para Técnico e Administrador. Cada registro guarda o autor e a data.
           </p>
           <FormAcao acao={criarObservacao} rotulo="Adicionar observação" tipo="primario" className="flex-col items-stretch">
@@ -481,12 +481,12 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             </label>
           </FormAcao>
           {observacoes.length === 0 ? (
-            <p className="text-sm text-slate-600">Nenhuma observação registrada.</p>
+            <p className="text-sm text-gray-600">Nenhuma observação registrada.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {observacoes.map((o) => (
-                <li key={o.id} className="rounded-lg border border-slate-200 p-3">
-                  <p className="text-xs text-slate-500">
+                <li key={o.id} className="rounded-lg border border-gray-200 p-3">
+                  <p className="text-xs text-gray-500">
                     {o.autor.nome} · {formatarDataHora(o.criadoEm)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-sm">{o.texto}</p>
@@ -499,7 +499,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
       {usuario.papel === "ADMIN" && (
         <Secao titulo="Excluir cadastro">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-gray-600">
             Atende ao pedido de eliminação dos dados feito pela pessoa titular (LGPD, art. 18, VI). Só o
             administrador vê esta seção, e a ação fica registrada na auditoria apenas com o identificador do
             cadastro.
@@ -538,7 +538,7 @@ async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: strin
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
       <h2 className="text-lg font-semibold">{titulo}</h2>
       {children}
     </section>
@@ -553,7 +553,7 @@ function Item({ rotulo, children, largo }: { rotulo: string; children?: React.Re
   const vazio = children === null || children === undefined || children === false || children === "";
   return (
     <div className={largo ? "sm:col-span-2" : undefined}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</dt>
+      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{rotulo}</dt>
       <dd className="text-sm">{vazio ? "—" : children}</dd>
     </div>
   );

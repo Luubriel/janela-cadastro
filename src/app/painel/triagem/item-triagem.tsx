@@ -35,9 +35,9 @@ const RESULTADOS = ["APROVADA", "FORA_DA_AREA", "LISTA_ESPERA", "RECUSADA"] as c
 
 const COR_STATUS: Record<StatusTriagem, string> = {
   PENDENTE: "bg-amber-100 text-amber-800",
-  APROVADA: "bg-emerald-100 text-emerald-800",
-  FORA_DA_AREA: "bg-slate-200 text-slate-700",
-  LISTA_ESPERA: "bg-sky-100 text-sky-800",
+  APROVADA: "bg-sucesso-100 text-sucesso-800",
+  FORA_DA_AREA: "bg-gray-200 text-gray-700",
+  LISTA_ESPERA: "bg-marca-100 text-marca-800",
   RECUSADA: "bg-red-100 text-red-800",
 };
 
@@ -51,25 +51,25 @@ export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-medium">{item.nome}</p>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-gray-600">
             {item.telefone}
             {local && ` · ${local}`}
           </p>
           {item.bairroNaArea !== null && (
             <p>
               <span
-                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${item.bairroNaArea ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}
+                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${item.bairroNaArea ? "bg-sucesso-50 text-sucesso-800" : "bg-amber-50 text-amber-800"}`}
               >
                 {item.bairroNaArea ? "Bairro na área atendida" : "Bairro fora da lista"}
               </span>
             </p>
           )}
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-gray-600">
             {ROTULO_PROGRAMA[item.programa]} · origem: {ROTULO_ORIGEM[item.origem]} · cadastrado em{" "}
             {item.criadoEm}
           </p>
           {item.status !== "PENDENTE" && (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-gray-600">
               Avaliada{item.avaliadoPor && ` por ${item.avaliadoPor}`}
               {item.avaliadoEm && ` em ${item.avaliadoEm}`}
               {item.observacao && <> — {item.observacao}</>}
@@ -95,7 +95,7 @@ export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros
         )}
       </div>
       {item.status === "APROVADA" && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-gray-600">
           Convite:{" "}
           {item.convite
             ? `${ROTULO_CONVITE[item.convite.situacao]} ${item.convite.validoAte}`
@@ -120,7 +120,7 @@ function FormularioResultado({ item, aoConcluir }: { item: ItemTriagem; aoConclu
   return (
     <form
       action={acao}
-      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+      className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
     >
       <input type="hidden" name="id" value={item.id} />
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -160,7 +160,7 @@ function FormularioResultado({ item, aoConcluir }: { item: ItemTriagem; aoConclu
         <button type="submit" disabled={enviando} className="botao-primario">
           {enviando ? "Salvando..." : "Salvar resultado"}
         </button>
-        <button type="button" onClick={aoConcluir} className="text-sm text-slate-600 underline">
+        <button type="button" onClick={aoConcluir} className="text-sm text-gray-600 underline">
           Cancelar
         </button>
       </div>

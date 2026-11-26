@@ -15,7 +15,7 @@ export default async function PaginaListas() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Listas</h1>
-        <p className="text-slate-600">
+        <p className="text-gray-600">
           Opções sugeridas nos formulários. Nada é apagado: opções desativadas deixam de ser sugeridas, mas os
           cadastros antigos continuam iguais.
         </p>
@@ -25,14 +25,14 @@ export default async function PaginaListas() {
         <section key={tipo} className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{ROTULO_TIPO_OPCAO[tipo]}</h2>
           <FormularioNovaOpcao tipo={tipo} />
-          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
             {opcoes
               .filter((o) => o.tipo === tipo)
               .map((o) => (
                 <LinhaOpcao key={o.id} id={o.id} nome={o.nome} ativo={o.ativo} />
               ))}
             {!opcoes.some((o) => o.tipo === tipo) && (
-              <li className="px-4 py-4 text-sm text-slate-600">Nenhuma opção cadastrada.</li>
+              <li className="px-4 py-4 text-sm text-gray-600">Nenhuma opção cadastrada.</li>
             )}
           </ul>
         </section>

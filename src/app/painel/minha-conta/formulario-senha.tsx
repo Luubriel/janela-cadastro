@@ -10,7 +10,7 @@ export function FormularioSenha() {
     <form
       key={estado?.sucesso ?? "form"}
       action={acao}
-      className="flex max-w-sm flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4"
+      className="flex max-w-sm flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4"
     >
       <label className="flex flex-col gap-1 text-sm font-medium">
         Senha atual
@@ -50,7 +50,7 @@ export function FormularioSenha() {
         </p>
       )}
       {estado?.sucesso && (
-        <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
           {estado.sucesso}
         </p>
       )}

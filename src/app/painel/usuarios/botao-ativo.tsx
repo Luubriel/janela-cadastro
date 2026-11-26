@@ -22,7 +22,7 @@ export function BotaoAtivo({
         type="submit"
         disabled={enviando || desabilitado}
         title={desabilitado ? "Você não pode desativar o próprio usuário" : undefined}
-        className="text-sm text-slate-700 underline hover:text-slate-900 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+        className="text-sm text-gray-700 underline hover:text-gray-900 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
       >
         {ativo ? "Desativar" : "Reativar"}
       </button>

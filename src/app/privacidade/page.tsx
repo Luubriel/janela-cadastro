@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { DATA_POLITICA, VERSAO_POLITICA } from "@/lib/termos";
 
 export const metadata: Metadata = {
@@ -10,13 +11,16 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidade() {
   return (
     <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
-      <article className="h-fit w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
-        <p className="text-sm font-medium text-emerald-700">Associação Janela para o Futuro</p>
+      <article className="h-fit w-full max-w-2xl rounded-2xl border border-gray-200 border-t-4 border-t-marca-500 bg-white p-4 shadow-md sm:p-8">
+        <div className="flex items-center gap-3">
+          <Logo largura={64} priority className="h-auto w-16 shrink-0" />
+          <p className="text-sm font-medium text-marca-700">Associação Janela para o Futuro</p>
+        </div>
         <h1 className="mt-1 text-2xl font-semibold">Política de privacidade</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-gray-600">
           Última atualização: {DATA_POLITICA} · versão {VERSAO_POLITICA}
         </p>
-        <p className="mt-4 text-slate-700">
+        <p className="mt-4 text-gray-700">
           Aqui explicamos, em linguagem simples, como cuidamos dos seus dados no cadastro da ONG, de acordo
           com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
         </p>
@@ -131,7 +135,7 @@ export default function PaginaPrivacidade() {
         </Secao>
 
         <p className="mt-8 text-sm">
-          <Link href="/" className="text-emerald-800 underline">
+          <Link href="/" className="text-marca-700 underline">
             ← Página inicial
           </Link>
         </p>
@@ -142,8 +146,8 @@ export default function PaginaPrivacidade() {
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6 flex flex-col gap-2 text-slate-700">
-      <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
+    <section className="mt-6 flex flex-col gap-2 text-gray-700">
+      <h2 className="text-lg font-semibold text-gray-900">{titulo}</h2>
       {children}
     </section>
   );

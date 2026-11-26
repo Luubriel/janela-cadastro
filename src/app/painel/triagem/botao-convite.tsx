@@ -33,8 +33,8 @@ export function BotaoConvite({ triagemId, jaTemConvite }: { triagemId: string; j
       )}
 
       {estado?.link && (
-        <div className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-          <p className="font-medium text-emerald-900">
+        <div className="flex flex-col gap-2 rounded-lg border border-sucesso-200 bg-sucesso-50 p-3">
+          <p className="font-medium text-sucesso-900">
             Convite gerado (válido até {estado.validoAte}). Este link aparece só agora: copie ou
             envie antes de sair desta tela.
           </p>
@@ -53,7 +53,7 @@ export function BotaoConvite({ triagemId, jaTemConvite }: { triagemId: string; j
               href={estado.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-emerald-700 px-4 py-2 font-medium text-emerald-800 hover:bg-emerald-100"
+              className="botao-secundario"
             >
               Abrir no WhatsApp
             </a>

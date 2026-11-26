@@ -37,14 +37,14 @@ export function LinhaOpcao({ id, nome, ativo }: { id: string; nome: string; ativ
             name="nome"
             defaultValue={nome}
             aria-label={`Nome: ${nome}`}
-            className={`campo !w-auto flex-1 ${ativo ? "" : "text-slate-500"}`}
+            className={`campo !w-auto flex-1 ${ativo ? "" : "text-gray-500"}`}
           />
           <button type="submit" disabled={salvando} className="text-sm underline">
             Salvar nome
           </button>
         </form>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ativo ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}`}
+          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ativo ? "bg-sucesso-100 text-sucesso-800" : "bg-gray-200 text-gray-700"}`}
         >
           {ativo ? "Ativo" : "Desativado"}
         </span>

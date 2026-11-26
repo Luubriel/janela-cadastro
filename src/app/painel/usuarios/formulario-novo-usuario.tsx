@@ -13,7 +13,7 @@ export function FormularioNovoUsuario() {
     <form
       key={estado?.sucesso ?? "form"}
       action={acao}
-      className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2"
+      className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2"
     >
       <label className="flex flex-col gap-1 text-sm font-medium">
         Nome
@@ -67,7 +67,7 @@ export function FormularioNovoUsuario() {
           </p>
         )}
         {estado?.sucesso && (
-          <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <p role="status" className="rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
             {estado.sucesso}
           </p>
         )}

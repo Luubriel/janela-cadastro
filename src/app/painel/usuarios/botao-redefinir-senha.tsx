@@ -8,7 +8,7 @@ export function BotaoRedefinirSenha({ id, nome }: { id: string; nome: string }) 
 
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer text-slate-700 underline hover:text-slate-900">
+      <summary className="cursor-pointer text-gray-700 underline hover:text-gray-900">
         Redefinir senha
       </summary>
       <form
@@ -37,7 +37,7 @@ export function BotaoRedefinirSenha({ id, nome }: { id: string; nome: string }) 
           </p>
         )}
         {estado?.sucesso && (
-          <p role="status" className="text-xs text-emerald-800">
+          <p role="status" className="text-xs text-sucesso-800">
             {estado.sucesso}
           </p>
         )}

@@ -18,14 +18,14 @@ export default async function PaginaUsuarios() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Usuários da equipe</h1>
-        <p className="text-slate-600">
+        <p className="text-gray-600">
           Usuários desativados não conseguem entrar, mas continuam no histórico de auditoria.
         </p>
       </div>
 
-      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-600">
+          <thead className="border-b border-gray-200 text-gray-600">
             <tr>
               <th className="px-4 py-3 font-medium">Nome</th>
               <th className="px-4 py-3 font-medium">E-mail</th>
@@ -34,9 +34,9 @@ export default async function PaginaUsuarios() {
               <th className="px-4 py-3 text-right font-medium">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-gray-200">
             {usuarios.map((u) => (
-              <tr key={u.id} className={u.ativo ? undefined : "text-slate-500"}>
+              <tr key={u.id} className={u.ativo ? undefined : "text-gray-500"}>
                 <td className="px-4 py-3">{u.nome}</td>
                 <td className="px-4 py-3">{u.email}</td>
                 <td className="px-4 py-3">{ROTULO_PAPEL[u.papel]}</td>
