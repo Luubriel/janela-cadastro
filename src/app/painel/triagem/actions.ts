@@ -108,11 +108,38 @@ export async function avaliarTriagem(
   if (!dados.success) return { erro: dados.error.issues[0]?.message, valores };
 
   const { id, status, observacao } = dados.data;
-  const { count } = await prisma.triagem.updateMany({
-    where: { id },
-    data: { status, observacao, avaliadoPorId: usuario.id, avaliadoEm: new Date() },
+
+  const triagem = await prisma.triagem.findUnique({ where: { id }, select: { id: true } });
+  if (!triagem) return { erro: "Triagem não encontrada.", valores };
+
+  // Convite já usado: a pessoa foi cadastrada, então o resultado não muda mais.
+  const usado = await prisma.convite.findFirst({
+    where: { triagemId: id, usadoEm: { not: null } },
+    select: { id: true },
   });
-  if (count === 0) return { erro: "Triagem não encontrada.", valores };
+  if (usado) {
+    return {
+      erro: "Esta pessoa já preencheu o cadastro pelo convite; o resultado da triagem não pode mais ser alterado.",
+      valores,
+    };
+  }
+
+  const agora = new Date();
+  await prisma.$transaction([
+    prisma.triagem.update({
+      where: { id },
+      data: { status, observacao, avaliadoPorId: usuario.id, avaliadoEm: agora },
+    }),
+    // Deixou de ser aprovada: o link ainda não usado perde a validade.
+    ...(status !== "APROVADA"
+      ? [
+          prisma.convite.updateMany({
+            where: { triagemId: id, usadoEm: null, expiraEm: { gt: agora } },
+            data: { expiraEm: agora },
+          }),
+        ]
+      : []),
+  ]);
 
   await registrarLog(usuario.id, "AVALIAR_TRIAGEM", "Triagem", id);
   revalidatePath("/painel/triagem");

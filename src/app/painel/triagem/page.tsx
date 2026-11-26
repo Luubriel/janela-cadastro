@@ -12,6 +12,13 @@ export const metadata: Metadata = { title: "Triagem" };
 const formatarData = (d: Date) =>
   d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
+function situacaoConvite(c?: { expiraEm: Date; usadoEm: Date | null }) {
+  if (!c) return null;
+  if (c.usadoEm) return { situacao: "USADO" as const, validoAte: formatarData(c.usadoEm) };
+  const situacao = c.expiraEm > new Date() ? ("ENVIADO" as const) : ("EXPIRADO" as const);
+  return { situacao, validoAte: formatarData(c.expiraEm) };
+}
+
 export default async function PaginaTriagem({ searchParams }: PageProps<"/painel/triagem">) {
   await exigirUsuario();
 
@@ -27,7 +34,11 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
       where: filtro === "TODAS" ? undefined : { status: filtro },
       // Pendentes: as mais antigas primeiro (fila). Demais: as mais recentes primeiro.
       orderBy: { criadoEm: filtro === "PENDENTE" ? "asc" : "desc" },
-      include: { avaliadoPor: { select: { nome: true } } },
+      include: {
+        avaliadoPor: { select: { nome: true } },
+        // Só o convite mais recente interessa para a situação exibida.
+        convites: { orderBy: { criadoEm: "desc" }, take: 1 },
+      },
     }),
     prisma.triagem.groupBy({ by: ["status"], _count: true }),
   ]);
@@ -95,6 +106,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
                   criadoEm: formatarData(t.criadoEm),
                   avaliadoEm: t.avaliadoEm ? formatarData(t.avaliadoEm) : null,
                   avaliadoPor: t.avaliadoPor?.nome ?? null,
+                  convite: situacaoConvite(t.convites[0]),
                 }}
               />
             ))}

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import type { Programa, OrigemInteresse, StatusTriagem } from "@/generated/prisma/enums";
 import { ROTULO_ORIGEM, ROTULO_PROGRAMA, ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { avaliarTriagem, type EstadoTriagem } from "./actions";
+import { BotaoConvite } from "./botao-convite";
 import { FormularioTriagem } from "./formulario-triagem";
 
 export type ItemTriagem = {
@@ -19,7 +20,14 @@ export type ItemTriagem = {
   criadoEm: string; // já formatado no servidor
   avaliadoEm: string | null;
   avaliadoPor: string | null;
+  convite: { situacao: "ENVIADO" | "EXPIRADO" | "USADO"; validoAte: string } | null;
 };
+
+const ROTULO_CONVITE = {
+  ENVIADO: "enviado, válido até",
+  EXPIRADO: "expirado em",
+  USADO: "usado em",
+} as const;
 
 const RESULTADOS = ["APROVADA", "FORA_DA_AREA", "LISTA_ESPERA", "RECUSADA"] as const;
 
@@ -71,11 +79,18 @@ export function ItemTriagemLinha({ item }: { item: ItemTriagem }) {
         <button type="button" onClick={() => setModo("avaliar")} className="underline">
           {item.status === "PENDENTE" ? "Registrar resultado" : "Reavaliar"}
         </button>
-        {item.status === "APROVADA" && (
-          // Espaço reservado: a ação "Gerar convite" entra na issue #5.
-          <span data-acao="gerar-convite" />
+        {item.status === "APROVADA" && item.convite?.situacao !== "USADO" && (
+          <BotaoConvite triagemId={item.id} jaTemConvite={item.convite !== null} />
         )}
       </div>
+      {item.status === "APROVADA" && (
+        <p className="text-sm text-slate-600">
+          Convite:{" "}
+          {item.convite
+            ? `${ROTULO_CONVITE[item.convite.situacao]} ${item.convite.validoAte}`
+            : "nenhum"}
+        </p>
+      )}
 
       {modo === "editar" && <FormularioTriagem triagem={item} aoConcluir={fechar} />}
       {modo === "avaliar" && <FormularioResultado item={item} aoConcluir={fechar} />}
