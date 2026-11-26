@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { Programa, Turno } from "@/generated/prisma/enums";
 import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
+import { DADOS_SENSIVEIS } from "@/lib/termos";
 import type { EstadoAcao } from "./actions";
 
 type Acao = (estado: EstadoAcao, formData: FormData) => Promise<EstadoAcao>;
@@ -184,6 +185,24 @@ export function FormNovaInscricao({
             </option>
           ))}
         </select>
+      </label>
+    </FormAcao>
+  );
+}
+
+/** Novo consentimento de dados sensíveis: mostra o texto do termo e pede o nome de quem aceita. */
+export function FormConcederSensiveis({ pessoaId, acao }: { pessoaId: string; acao: Acao }) {
+  return (
+    <FormAcao acao={acao} rotulo="Registrar consentimento" tipo="primario" className="flex-col items-stretch">
+      <input type="hidden" name="pessoaId" value={pessoaId} />
+      <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">{DADOS_SENSIVEIS.texto}</p>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Nome de quem está aceitando
+        <input name="nomeResponsavel" required minLength={2} maxLength={120} className="campo font-normal" />
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="confirmou" value="1" required className="mt-1" />
+        {DADOS_SENSIVEIS.aceite}
       </label>
     </FormAcao>
   );

@@ -56,7 +56,22 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
   }
 
   try {
-    await prisma.$transaction((tx) => atualizarPessoa(tx, pessoa.id, dados));
+    await prisma.$transaction(async (tx) => {
+      // Confere de novo dentro da transação: se o consentimento foi revogado agora há pouco, nada sensível é gravado.
+      const vigente = await tx.consentimento.findFirst({
+        where: { pessoaId: pessoa.id, tipo: "DADOS_SENSIVEIS" },
+        orderBy: { aceitoEm: "desc" },
+        select: { aceito: true, revogadoEm: true },
+      });
+      const semSensiveis = !(vigente?.aceito && !vigente.revogadoEm);
+      await atualizarPessoa(
+        tx,
+        pessoa.id,
+        semSensiveis
+          ? { ...dados, etnia: null, identidadeGenero: null, problemaSaude: null, problemaSaudeQual: null, deficiencia: null, deficienciaQual: null }
+          : dados,
+      );
+    });
     await registrarLog(usuario.id, "EDITAR_PESSOA", "Pessoa", pessoa.id);
   } catch (e) {
     if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };

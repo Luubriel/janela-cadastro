@@ -10,6 +10,7 @@ import { erroParaLog } from "@/lib/erro-log";
 import { foraDaFaixaFamilias, hojeSaoPaulo, idadeNaData, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_TURNO } from "@/lib/rotulos";
+import { VERSAO_TERMOS } from "@/lib/termos";
 import { travarVagas, vagasRestantes } from "@/lib/vagas";
 
 export type EstadoAcao = { erro?: string; sucesso?: string } | undefined;
@@ -206,4 +207,92 @@ export async function revogarUsoImagem(_e: EstadoAcao, formData: FormData): Prom
   await registrarLog(usuario.id, "REVOGAR_CONSENTIMENTO", "Consentimento", atual.id);
   atualizarTela(id.data);
   return { sucesso: "Autorização de imagem revogada." };
+}
+
+const ConcederSchema = z.object({
+  pessoaId: Id,
+  nomeResponsavel: z.string().trim().min(2, { error: "Informe o nome de quem está aceitando." }).max(120),
+  confirmou: z.literal("1", { error: "Confirme que a pessoa aceitou o termo." }),
+});
+
+/**
+ * Revoga o consentimento vigente de dados sensíveis. Na mesma transação apaga etnia, identidade de gênero,
+ * saúde e deficiência (LGPD art. 8º, §5º). O registro do aceite anterior é mantido, com `revogadoEm`.
+ */
+export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
+  const usuario = await exigirUsuario(["ADMIN", "TECNICO"]);
+  const id = Id.safeParse(formData.get("pessoaId"));
+  if (!id.success) return { erro: ERRO_GENERICO };
+
+  try {
+    const r = await prisma.$transaction(async (tx) => {
+      const pessoa = await tx.pessoa.findUnique({ where: { id: id.data }, select: { anonimizadaEm: true } });
+      if (!pessoa || pessoa.anonimizadaEm) return { erro: "Cadastro não encontrado ou já anonimizado." };
+      const atual = await tx.consentimento.findFirst({
+        where: { pessoaId: id.data, tipo: "DADOS_SENSIVEIS" },
+        orderBy: { aceitoEm: "desc" },
+      });
+      if (!atual || !atual.aceito || atual.revogadoEm) return { erro: "Não há consentimento de dados sensíveis vigente." };
+      await tx.consentimento.update({ where: { id: atual.id }, data: { revogadoEm: new Date() } });
+      await tx.pessoa.update({
+        where: { id: id.data },
+        data: {
+          etnia: null,
+          identidadeGenero: null,
+          problemaSaude: null,
+          problemaSaudeQual: null,
+          deficiencia: null,
+          deficienciaQual: null,
+        },
+      });
+      return { consentimentoId: atual.id };
+    });
+    if ("erro" in r) return { erro: r.erro };
+    await registrarLog(usuario.id, "REVOGAR_CONSENTIMENTO", "Consentimento", r.consentimentoId);
+    atualizarTela(id.data);
+    return { sucesso: "Consentimento revogado e dados sensíveis apagados da ficha." };
+  } catch (e) {
+    console.error("Falha ao revogar dados sensíveis:", erroParaLog(e));
+    return { erro: ERRO_GENERICO };
+  }
+}
+
+/** Registra um novo consentimento de dados sensíveis (versão atual do termo). Só vale se não houver um vigente. */
+export async function concederDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
+  const usuario = await exigirUsuario(["ADMIN", "TECNICO"]);
+  const r = ConcederSchema.safeParse({
+    pessoaId: formData.get("pessoaId"),
+    nomeResponsavel: formData.get("nomeResponsavel"),
+    confirmou: formData.get("confirmou"),
+  });
+  if (!r.success) return { erro: r.error.issues[0].message };
+
+  try {
+    const res = await prisma.$transaction(async (tx) => {
+      const pessoa = await tx.pessoa.findUnique({ where: { id: r.data.pessoaId }, select: { anonimizadaEm: true } });
+      if (!pessoa || pessoa.anonimizadaEm) return { erro: "Cadastro não encontrado ou já anonimizado." };
+      const atual = await tx.consentimento.findFirst({
+        where: { pessoaId: r.data.pessoaId, tipo: "DADOS_SENSIVEIS" },
+        orderBy: { aceitoEm: "desc" },
+      });
+      if (atual?.aceito && !atual.revogadoEm) return { erro: "Já existe um consentimento de dados sensíveis vigente." };
+      const novo = await tx.consentimento.create({
+        data: {
+          pessoaId: r.data.pessoaId,
+          tipo: "DADOS_SENSIVEIS",
+          aceito: true,
+          versaoTermo: VERSAO_TERMOS,
+          nomeResponsavel: r.data.nomeResponsavel,
+        },
+      });
+      return { consentimentoId: novo.id };
+    });
+    if ("erro" in res) return { erro: res.erro };
+    await registrarLog(usuario.id, "CONCEDER_CONSENTIMENTO", "Consentimento", res.consentimentoId);
+    atualizarTela(r.data.pessoaId);
+    return { sucesso: "Consentimento registrado. Os dados sensíveis já podem ser preenchidos na edição da ficha." };
+  } catch (e) {
+    console.error("Falha ao registrar consentimento de dados sensíveis:", erroParaLog(e));
+    return { erro: ERRO_GENERICO };
+  }
 }

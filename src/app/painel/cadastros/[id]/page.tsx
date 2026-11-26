@@ -35,13 +35,16 @@ import {
   colocarEmListaEspera,
   criarInscricao,
   desligarInscricao,
+  concederDadosSensiveis,
   marcarGerandoFalcoes,
+  revogarDadosSensiveis,
   revogarUsoImagem,
   trocarTurno,
 } from "./actions";
 import {
   FormAcao,
   FormAtivar,
+  FormConcederSensiveis,
   FormGerandoFalcoes,
   FormNovaInscricao,
   FormTrocarTurno,
@@ -426,6 +429,26 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             </li>
           ))}
         </ul>
+        {!anonimizada && verObservacoes && mostraSensiveis && (
+          <FormAcao
+            acao={revogarDadosSensiveis}
+            rotulo="Revogar consentimento de dados sensíveis"
+            tipo="perigo"
+            confirmar="Revogar o consentimento e APAGAR etnia, identidade de gênero, saúde e deficiência desta ficha? Isso não pode ser desfeito; o aceite anterior fica no histórico."
+          >
+            <input type="hidden" name="pessoaId" value={pessoa.id} />
+          </FormAcao>
+        )}
+        {!anonimizada && verObservacoes && !mostraSensiveis && (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-emerald-800 underline">
+              Registrar novo consentimento de dados sensíveis
+            </summary>
+            <div className="mt-3">
+              <FormConcederSensiveis pessoaId={pessoa.id} acao={concederDadosSensiveis} />
+            </div>
+          </details>
+        )}
         {imagemVigente && (
           <FormAcao
             acao={revogarUsoImagem}
