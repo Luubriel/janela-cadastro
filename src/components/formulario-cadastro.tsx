@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { CampoData } from "@/components/campo-data";
 import { Programa } from "@/generated/prisma/enums";
 import { foraDaFaixaFamilias, TEXTO_FAIXA_FAMILIAS } from "@/lib/faixa-etaria";
 import {
@@ -9,7 +10,6 @@ import {
   DADOS_INICIAIS,
   type DadosCadastro,
   formatarMoeda,
-  hojeISO,
   MAX_MEMBROS,
   MEMBRO_VAZIO,
   type MembroForm,
@@ -232,7 +232,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
     );
   }
 
-  const idade = calcularIdade(dados.dataNascimento);
   const somaRendas = somarRendas(dados.membros);
 
   return (
@@ -279,14 +278,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
           </Campo>
 
           <Campo rotulo="Data de nascimento *">
-            <input
-              type="date"
-              max={hojeISO()}
-              value={dados.dataNascimento}
-              onChange={(e) => set("dataNascimento", e.target.value)}
-              className="campo"
-            />
-            {idade !== null && <Dica>Idade: {idade} {idade === 1 ? "ano" : "anos"}</Dica>}
+            <CampoData nascimento value={dados.dataNascimento} onChange={(v) => set("dataNascimento", v)} />
             {familias && foraDaFaixaFamilias(dados.dataNascimento) && (
               <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 Atenção: no programa Famílias, os dados desta ficha são da <strong>criança</strong> (de {TEXTO_FAIXA_FAMILIAS}).
@@ -463,7 +455,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               <p className="text-sm text-gray-600">Ninguém adicionado. Se mora sozinho(a), siga para o próximo passo.</p>
             )}
             {dados.membros.map((m, i) => {
-              const idadeMembro = calcularIdade(m.dataNascimento);
               return (
                 <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
                   <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
@@ -479,14 +470,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
                     />
                   </Campo>
                   <Campo rotulo="Data de nascimento">
-                    <input
-                      type="date"
-                      max={hojeISO()}
-                      value={m.dataNascimento}
-                      onChange={(e) => setMembro(i, { dataNascimento: e.target.value })}
-                      className="campo"
-                    />
-                    {idadeMembro !== null && <Dica>Idade: {idadeMembro} {idadeMembro === 1 ? "ano" : "anos"}</Dica>}
+                    <CampoData nascimento value={m.dataNascimento} onChange={(v) => setMembro(i, { dataNascimento: v })} />
                   </Campo>
                   <Campo rotulo="Renda mensal (R$)">
                     <input

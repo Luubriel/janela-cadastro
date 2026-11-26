@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CampoData } from "@/components/campo-data";
 import type { Programa, Turno } from "@/generated/prisma/enums";
 import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
 import { DADOS_SENSIVEIS } from "@/lib/termos";
@@ -147,7 +148,7 @@ export function FormGerandoFalcoes({
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
       <label className="flex flex-col gap-1 text-sm font-medium">
         Data do lançamento
-        <input type="date" name="data" defaultValue={hoje} max={hoje} required className="campo font-normal" />
+        <CampoData name="data" defaultValue={hoje} botaoHoje className="campo font-normal" />
       </label>
     </FormAcao>
   );
