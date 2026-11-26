@@ -254,6 +254,7 @@ async function main() {
         ubsReferencia: cyc(UBS, seq),
         escola: crianca ? "E.M. Exemplo Jardim Esperança" : null,
         serie: crianca ? `${Math.max(1, hojeAnos - 5)}º ano` : null,
+        periodoEscolar: crianca ? cyc(["MANHA", "TARDE", "MANHA", "INTEGRAL", "TARDE", "NAO_ESTUDA"] as const, seq) : null,
         origemCadastro: s.convite ? "CONVITE" : "PAINEL",
         criadoEm: quando,
         membrosFamilia: {

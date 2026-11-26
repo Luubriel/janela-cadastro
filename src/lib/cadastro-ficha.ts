@@ -43,6 +43,7 @@ export function pessoaParaDados(
     ocupacao: p.ocupacao ?? "",
     escola: p.escola ?? "",
     serie: p.serie ?? "",
+    periodoEscolar: p.periodoEscolar ?? "",
     membros: p.membrosFamilia.map((m) => ({
       nome: m.nome,
       parentesco: m.parentesco,
@@ -61,7 +62,6 @@ export function pessoaParaDados(
     moradiaOutro: p.moradiaOutro ?? "",
     instalacoes: p.instalacoes,
     meioTransporte: p.meioTransporte,
-    gastoTransporte: dinheiro(p.gastoTransporte),
     despesasMensais: dinheiro(p.despesasMensais),
     docCertidaoNascimento: p.docCertidaoNascimento ?? "",
     docIdentidadeFoto: p.docIdentidadeFoto ?? "",

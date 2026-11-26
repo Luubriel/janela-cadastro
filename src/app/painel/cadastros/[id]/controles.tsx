@@ -87,6 +87,7 @@ export function FormAtivar({
   reativar,
   acao,
   rotulo,
+  dicaTurno,
 }: {
   inscricaoId: string;
   programa: Programa;
@@ -94,12 +95,17 @@ export function FormAtivar({
   reativar: boolean;
   acao: Acao;
   rotulo: string;
+  /** Dica (só orientação) a partir do período escolar da criança. */
+  dicaTurno?: string | null;
 }) {
   return (
     <FormAcao acao={acao} rotulo={rotulo} tipo="primario">
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
       {reativar && <input type="hidden" name="reativar" value="1" />}
       {programa === "FAMILIAS" && <SeletorTurno vagas={vagas} />}
+      {programa === "FAMILIAS" && dicaTurno && (
+        <p className="basis-full text-sm text-marca-800">Dica: {dicaTurno}</p>
+      )}
     </FormAcao>
   );
 }

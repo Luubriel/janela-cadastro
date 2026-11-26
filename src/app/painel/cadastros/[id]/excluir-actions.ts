@@ -103,6 +103,7 @@ export async function excluirCadastro(_e: EstadoExcluir, formData: FormData): Pr
         ubsReferencia: null,
         escola: null,
         serie: null,
+        periodoEscolar: null,
       },
     });
   });

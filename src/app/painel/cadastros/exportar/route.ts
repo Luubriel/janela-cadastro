@@ -17,6 +17,7 @@ import {
   ROTULO_IDENTIDADE_GENERO,
   ROTULO_INSTALACAO,
   ROTULO_MORADIA,
+  ROTULO_PERIODO_ESCOLAR,
   ROTULO_PROGRAMA,
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
@@ -106,10 +107,10 @@ async function csvCadastros() {
     "ID", "Nome completo", "Nome social", "CPF", "RG", "Data de nascimento", "Cidade onde nasceu",
     "Telefone principal", "É WhatsApp", "Telefone secundário", "E-mail",
     "CEP", "Logradouro", "Número", "Complemento", "Bairro", "Cidade", "UF",
-    "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação", "Escola", "Série",
+    "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação", "Escola", "Série", "Período escolar",
     "Composição familiar", "Rede de apoio", "Rede de apoio (outros)",
     "CRAS de referência", "Recebe benefício", "Benefícios", "Benefícios (outros)", "Renda familiar total (R$)",
-    "Moradia", "Moradia (outro)", "A moradia tem", "Meio de transporte", "Gasto com transporte (R$)", "Despesas mensais (R$)",
+    "Moradia", "Moradia (outro)", "A moradia tem", "Meio de transporte", "Despesas mensais (R$)",
     ...Object.values(DOCUMENTOS),
     "Lazer", "Grupos de que participa", "Grupos (outros)",
     "Problema de saúde", "Qual problema de saúde", "Deficiência", "Qual deficiência", "UBS de referência",
@@ -123,7 +124,7 @@ async function csvCadastros() {
     p.cep, p.logradouro, p.numero, p.complemento, p.bairro, p.cidade, p.uf,
     rot(ROTULO_ESCOLARIDADE, p.escolaridade), rot(ROTULO_ESTADO_CIVIL, p.estadoCivil),
     rot(ROTULO_IDENTIDADE_GENERO, p.identidadeGenero), rot(ROTULO_ETNIA, p.etnia),
-    simNao(p.trabalha), p.ocupacao, p.escola, p.serie,
+    simNao(p.trabalha), p.ocupacao, p.escola, p.serie, rot(ROTULO_PERIODO_ESCOLAR, p.periodoEscolar),
     p.membrosFamilia
       .map((m) => {
         const extras = [m.parentesco, m.dataNascimento ? `nasc. ${dataUtc(m.dataNascimento)}` : "", m.renda ? `renda R$ ${dinheiro(m.renda)}` : ""];
@@ -134,7 +135,7 @@ async function csvCadastros() {
     p.crasReferencia, simNao(p.recebeBeneficio), lista(p.beneficios, ROTULO_BENEFICIO), p.beneficiosOutros,
     dinheiro(p.rendaFamiliarTotal),
     rot(ROTULO_MORADIA, p.moradia), p.moradiaOutro, lista(p.instalacoes, ROTULO_INSTALACAO),
-    lista(p.meioTransporte, ROTULO_TRANSPORTE), dinheiro(p.gastoTransporte), dinheiro(p.despesasMensais),
+    lista(p.meioTransporte, ROTULO_TRANSPORTE), dinheiro(p.despesasMensais),
     ...Object.keys(DOCUMENTOS).map((c) => rot(ROTULO_SIM_NAO, (p as unknown as Record<string, string | null>)[c])),
     p.lazer, lista(p.gruposParticipa, ROTULO_GRUPO), p.gruposOutros,
     simNao(p.problemaSaude), p.problemaSaudeQual, simNao(p.deficiencia), p.deficienciaQual, p.ubsReferencia,

@@ -19,6 +19,7 @@ import {
   ROTULO_IDENTIDADE_GENERO,
   ROTULO_INSTALACAO,
   ROTULO_MORADIA,
+  ROTULO_PERIODO_ESCOLAR,
   ROTULO_PROGRAMA,
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
@@ -26,6 +27,7 @@ import {
   ROTULO_TIPO_CONSENTIMENTO,
   ROTULO_TRANSPORTE,
   ROTULO_TURNO,
+  dicaTurnoPorPeriodoEscolar,
 } from "@/lib/rotulos";
 import type { Programa, Turno } from "@/generated/prisma/enums";
 import {
@@ -248,6 +250,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                       vagas={vagas}
                       reativar={i.status === "DESLIGADA"}
                       acao={ativarInscricao}
+                      dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
                       rotulo={i.status === "DESLIGADA" ? "Reativar" : i.status === "LISTA_ESPERA" ? "Ativar" : "Aprovar"}
                     />
                     {(i.status === "PRE_INSCRITA") && (
@@ -333,7 +336,10 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           <Item rotulo="Trabalha">
             {[simNao(pessoa.trabalha), pessoa.ocupacao].filter(Boolean).join(" · ")}
           </Item>
-          <Item rotulo="Escola">{[pessoa.escola, pessoa.serie].filter(Boolean).join(" · ")}</Item>
+          <Item rotulo="Escola da criança">{[pessoa.escola, pessoa.serie].filter(Boolean).join(" · ")}</Item>
+          <Item rotulo="Período em que estuda">
+            {pessoa.periodoEscolar && ROTULO_PERIODO_ESCOLAR[pessoa.periodoEscolar]}
+          </Item>
         </Dados>
       </Secao>
 
@@ -385,8 +391,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           </Item>
           <Item rotulo="A moradia tem">{lista(pessoa.instalacoes, ROTULO_INSTALACAO)}</Item>
           <Item rotulo="Meio de transporte">{lista(pessoa.meioTransporte, ROTULO_TRANSPORTE)}</Item>
-          <Item rotulo="Gasto com transporte">{moeda(pessoa.gastoTransporte)}</Item>
-          <Item rotulo="Despesas mensais">{moeda(pessoa.despesasMensais)}</Item>
+          <Item rotulo="Despesas mensais da família">{moeda(pessoa.despesasMensais)}</Item>
         </Dados>
       </Secao>
 

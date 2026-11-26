@@ -1,6 +1,7 @@
 import type {
   OrigemInteresse,
   Papel,
+  PeriodoEscolar,
   Programa,
   StatusInscricao,
   StatusTriagem,
@@ -114,6 +115,22 @@ export const ROTULO_TRANSPORTE: Record<string, string> = {
   APLICATIVO: "Aplicativo",
   OUTRO: "Outro",
 };
+
+export const ROTULO_PERIODO_ESCOLAR: Record<PeriodoEscolar, string> = {
+  MANHA: "Manhã",
+  TARDE: "Tarde",
+  INTEGRAL: "Integral",
+  NAO_ESTUDA: "Não estuda",
+};
+
+/** Dica para a equipe escolher o turno na ONG (contraturno). Nunca decide sozinha. */
+export function dicaTurnoPorPeriodoEscolar(periodo: PeriodoEscolar | null | undefined): string | null {
+  if (periodo === "MANHA") return "A criança estuda de manhã: sugerir o turno da tarde.";
+  if (periodo === "TARDE") return "A criança estuda à tarde: sugerir o turno da manhã.";
+  if (periodo === "INTEGRAL") return "A criança estuda em período integral: converse com a família sobre o melhor turno.";
+  if (periodo === "NAO_ESTUDA") return "A criança não estuda: qualquer turno serve.";
+  return null;
+}
 
 export const ROTULO_SIM_NAO: Record<string, string> = {
   SIM: "Sim",

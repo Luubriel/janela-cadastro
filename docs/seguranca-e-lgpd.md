@@ -7,7 +7,7 @@
 | Dados pessoais | nome, nome social, CPF, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
 | Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência | `pessoa` (só com consentimento) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
-| Dados de crianças e adolescentes | nascimento, escola, série, imagem | `pessoa` (programa Famílias) |
+| Dados de crianças e adolescentes | nascimento, escola, série, período escolar, imagem | `pessoa` (programa Famílias) |
 | Avaliação técnica | observações de vulnerabilidade sociofamiliar | `observacao_tecnica` |
 | Dados da equipe | nome, e-mail, hash da senha, papel | `usuario` |
 | Registros de uso | log de ações | `log_auditoria` |
@@ -92,7 +92,7 @@ Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela
 
 Na ficha, só o ADMIN vê a seção **Excluir cadastro** (a página e a ação `excluirCadastro` checam o papel). Para confirmar, é preciso digitar o nome completo atual da pessoa. Tudo roda em uma transação.
 
-- **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
+- **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série, período escolar e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
 - **Excluir definitivamente**: apaga a pessoa e, em cascata, inscrições, família, consentimentos e observações.
 - Nas duas opções, `Convite.pessoaId` fica vazio e a **triagem de origem** do convite também é anonimizada (nome, telefone, CEP e observação), porque ela guardaria o nome e o telefone da pessoa.
 - Cadastros anonimizados **não aparecem na busca** por nome ou CPF nem em `cadastros.csv`, `familia.csv`, `consentimentos.csv` e `observacoes.csv`; continuam na lista de cadastros e em `inscricoes.csv`, identificados como "Cadastro anonimizado", e não podem mais ser editados.

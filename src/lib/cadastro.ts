@@ -40,8 +40,9 @@ export type DadosCadastro = {
   etnia: string;
   trabalha: TriEstado;
   ocupacao: string;
-  escola: string; // pendente (issue #1): só para FAMILIAS
-  serie: string; // pendente (issue #1): só para FAMILIAS
+  escola: string; // só para FAMILIAS (escola da criança)
+  serie: string; // só para FAMILIAS
+  periodoEscolar: string; // só para FAMILIAS: "" ou um valor de PeriodoEscolar
   // Etapa 2
   membros: MembroForm[];
   redeApoio: string[];
@@ -56,7 +57,6 @@ export type DadosCadastro = {
   moradiaOutro: string;
   instalacoes: string[];
   meioTransporte: string[];
-  gastoTransporte: string;
   despesasMensais: string;
   // Etapa 4
   docCertidaoNascimento: string;
@@ -117,6 +117,7 @@ export const DADOS_INICIAIS: DadosCadastro = {
   ocupacao: "",
   escola: "",
   serie: "",
+  periodoEscolar: "",
   membros: [],
   redeApoio: [],
   redeApoioOutros: "",
@@ -129,7 +130,6 @@ export const DADOS_INICIAIS: DadosCadastro = {
   moradiaOutro: "",
   instalacoes: [],
   meioTransporte: [],
-  gastoTransporte: "",
   despesasMensais: "",
   docCertidaoNascimento: "",
   docIdentidadeFoto: "",
@@ -192,6 +192,7 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   ocupacao: 1,
   escola: 1,
   serie: 1,
+  periodoEscolar: 1,
   membros: 2,
   redeApoio: 2,
   redeApoioOutros: 2,
@@ -204,7 +205,6 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   moradiaOutro: 3,
   instalacoes: 3,
   meioTransporte: 3,
-  gastoTransporte: 3,
   despesasMensais: 3,
   docCertidaoNascimento: 4,
   docIdentidadeFoto: 4,
@@ -293,6 +293,9 @@ export function somarRendas(membros: MembroForm[]) {
   }, 0);
 }
 
+/** O CEP é obrigatório (a ONG precisa saber de onde a pessoa vem). Se o CEP não for encontrado, o endereço é digitado à mão. */
+export const MENSAGEM_CEP_OBRIGATORIO = "Informe o CEP (8 dígitos). Ele é obrigatório; se não souber, peça ajuda à equipe.";
+
 const EMAIL_SIMPLES = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Validação básica por etapa no navegador. O servidor revalida tudo. Retorna a mensagem de erro ou null. */
@@ -306,7 +309,8 @@ export function validarEtapa(etapa: number, d: DadosCadastro, escolherPrograma: 
     if (d.telefoneSecundario && ![10, 11].includes(soDigitos(d.telefoneSecundario).length)) {
       return "O telefone secundário precisa ter DDD, ou deixe o campo em branco.";
     }
-    if (d.cep && soDigitos(d.cep).length !== 8) return "O CEP deve ter 8 dígitos.";
+    if (!d.cep.trim()) return MENSAGEM_CEP_OBRIGATORIO;
+    if (soDigitos(d.cep).length !== 8) return "O CEP deve ter 8 dígitos, ex.: 01234-567.";
     if (d.email && !EMAIL_SIMPLES.test(d.email.trim())) return "Informe um e-mail válido ou deixe em branco.";
     if (!d.dataNascimento) return "Informe a data de nascimento.";
     if (!dataValida(d.dataNascimento)) return "A data de nascimento é inválida.";
@@ -324,7 +328,6 @@ export function validarEtapa(etapa: number, d: DadosCadastro, escolherPrograma: 
   if (etapa === 3) {
     for (const [campo, rotulo] of [
       ["rendaFamiliarTotal", "A renda familiar"],
-      ["gastoTransporte", "O gasto com transporte"],
       ["despesasMensais", "As despesas mensais"],
     ] as const) {
       if (parseMoeda(d[campo]) === null) return `${rotulo} é inválida. Use números, ex.: 1500,00.`;

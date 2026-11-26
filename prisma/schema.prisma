@@ -222,7 +222,6 @@ model Pessoa {
   moradiaOutro       String?
   instalacoes        String[] // AGUA, LUZ, ESGOTO, INTERNET, GAS
   meioTransporte     String[]
-  gastoTransporte    Decimal? @db.Decimal(10, 2) // pendente: confirmar com a ONG
   despesasMensais    Decimal? @db.Decimal(10, 2)
 
   // --- Documentos que possui ---
@@ -246,9 +245,10 @@ model Pessoa {
   deficienciaQual   String?
   ubsReferencia     String?
 
-  // --- Crianças (pendente: confirmar com a ONG) ---
-  escola String?
-  serie  String?
+  // --- Crianças (programa Famílias; a ficha é da criança) ---
+  escola         String?
+  serie          String?
+  periodoEscolar PeriodoEscolar? // ajuda a equipe a escolher o turno na ONG (contraturno)
 
   origemCadastro OrigemCadastro @default(PAINEL)
   criadoEm       DateTime       @default(now())
@@ -284,6 +284,15 @@ model MembroFamiliar {
 // =====================================================================
 // Inscrição em programa, termos e observações técnicas
 // =====================================================================
+
+// Período em que a criança estuda. Enum (e não texto livre) para filtrar e contar na equipe
+// e para a dica de turno na aprovação; "Integral" e "Não estuda" não existem em Turno.
+enum PeriodoEscolar {
+  MANHA
+  TARDE
+  INTEGRAL
+  NAO_ESTUDA
+}
 
 enum Turno {
   MANHA

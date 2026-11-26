@@ -6,12 +6,13 @@ import {
   Etnia,
   IdentidadeGenero,
   Moradia,
+  PeriodoEscolar,
   Programa,
   SimNao,
   type TipoConsentimento,
 } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
-import { cpfValido, dataValida, ETAPA_DO_CAMPO, MAX_MEMBROS, parseMoeda } from "@/lib/cadastro";
+import { cpfValido, dataValida, ETAPA_DO_CAMPO, MAX_MEMBROS, MENSAGEM_CEP_OBRIGATORIO, parseMoeda } from "@/lib/cadastro";
 import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
 import {
   ROTULO_BENEFICIO,
@@ -88,8 +89,9 @@ const CadastroSchema = z.object({
   nomeSocial: texto(120),
   cep: z
     .string()
-    .refine((v) => v.trim() === "" || soDigitos(v).length === 8, { error: "O CEP deve ter 8 dígitos." })
-    .transform((v) => (v.trim() === "" ? null : mascaraCep(v))),
+    .refine((v) => v.trim() !== "", { error: MENSAGEM_CEP_OBRIGATORIO })
+    .refine((v) => v.trim() === "" || soDigitos(v).length === 8, { error: "O CEP deve ter 8 dígitos, ex.: 01234-567." })
+    .transform(mascaraCep),
   logradouro: texto(160),
   numero: texto(20),
   complemento: texto(80),
@@ -136,6 +138,7 @@ const CadastroSchema = z.object({
   ocupacao: texto(120),
   escola: texto(120),
   serie: texto(40),
+  periodoEscolar: opcional(PeriodoEscolar),
 
   membros: z.array(MembroSchema).max(MAX_MEMBROS, { error: `Informe no máximo ${MAX_MEMBROS} pessoas.` }),
   redeApoio: lista(ROTULO_REDE_APOIO),
@@ -150,7 +153,6 @@ const CadastroSchema = z.object({
   moradiaOutro: texto(120),
   instalacoes: lista(ROTULO_INSTALACAO),
   meioTransporte: lista(ROTULO_TRANSPORTE),
-  gastoTransporte: dinheiro,
   despesasMensais: dinheiro,
 
   docCertidaoNascimento: opcional(SimNao),
@@ -193,6 +195,7 @@ function limparDependentes(d: CadastroValidado, programa: Programa): CadastroVal
   if (programa !== "FAMILIAS") {
     out.escola = null;
     out.serie = null;
+    out.periodoEscolar = null;
   }
   if (!out.redeApoio.includes("OUTROS")) out.redeApoioOutros = null;
   if (out.recebeBeneficio !== true) out.beneficios = [];

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CampoData } from "@/components/campo-data";
-import { Programa } from "@/generated/prisma/enums";
+import { PeriodoEscolar, Programa } from "@/generated/prisma/enums";
 import { foraDaFaixaFamilias, TEXTO_FAIXA_FAMILIAS } from "@/lib/faixa-etaria";
 import {
   calcularIdade,
@@ -26,6 +26,7 @@ import {
   DOCUMENTOS,
   ROTULO_BENEFICIO,
   ROTULO_ESCOLARIDADE,
+  ROTULO_PERIODO_ESCOLAR,
   ROTULO_ESTADO_CIVIL,
   ROTULO_ETNIA,
   ROTULO_GRUPO,
@@ -76,6 +77,8 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   const alertaErro = useRef<HTMLParagraphElement>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
   const cepAtual = useRef("");
+  const campoCep = useRef<HTMLInputElement>(null);
+  const [focarCep, setFocarCep] = useState(false);
   const topo = useRef<HTMLDivElement>(null);
 
   const [estado, enviar, enviando] = useActionState(
@@ -100,13 +103,21 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   // Erros nos campos do grupo "Mais informações" abrem o grupo para a pessoa ver o campo.
   function mostrarErro(mensagem: string) {
     if (/secundário|e-mail/i.test(mensagem)) setMaisAberto(true);
+    // Erro de CEP (inclusive na edição de ficha antiga sem CEP): leva direto ao campo.
+    setFocarCep(/CEP/.test(mensagem));
     setErro(mensagem);
   }
 
   // Com os botões fixos no rodapé do celular, o aviso de erro pode ficar fora da tela: traz para o centro.
   useEffect(() => {
-    if (erro) alertaErro.current?.scrollIntoView({ block: "center" });
-  }, [erro]);
+    if (!erro) return;
+    if (focarCep && etapa === 1 && campoCep.current) {
+      campoCep.current.focus();
+      campoCep.current.scrollIntoView({ block: "center" });
+    } else {
+      alertaErro.current?.scrollIntoView({ block: "center" });
+    }
+  }, [erro, focarCep, etapa]);
 
   function irParaTopo() {
     topo.current?.scrollIntoView({ block: "start" });
@@ -361,8 +372,9 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
           </details>
 
 
-          <Campo rotulo="CEP">
+          <Campo rotulo="CEP *">
             <input
+              ref={campoCep}
               inputMode="numeric"
               placeholder="00000-000"
               autoComplete="postal-code"
@@ -370,6 +382,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               onChange={(e) => buscarCep(e.target.value)}
               className="campo"
             />
+            <Dica>Obrigatório. Ao digitar o CEP, o endereço é preenchido sozinho.</Dica>
             {cepEstado === "buscando" && <Dica>Buscando endereço...</Dica>}
             {cepEstado === "inexistente" && <Dica>CEP não encontrado. Preencha o endereço abaixo.</Dica>}
             {cepEstado === "erro" && (
@@ -435,11 +448,14 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
 
           {familias && (
             <>
-              <Campo rotulo="Escola (opcional)">
+              <Campo rotulo="Escola onde a criança estuda (opcional)" className="sm:col-span-2">
                 <input value={dados.escola} onChange={(e) => set("escola", e.target.value)} className="campo" />
               </Campo>
-              <Campo rotulo="Série (opcional)">
+              <Campo rotulo="Série/ano (opcional)">
                 <input value={dados.serie} onChange={(e) => set("serie", e.target.value)} className="campo" />
+              </Campo>
+              <Campo rotulo="Período em que a criança estuda (opcional)">
+                <Seletor valor={dados.periodoEscolar} rotulos={ROTULO_PERIODO_ESCOLAR} onChange={(v) => set("periodoEscolar", v)} />
               </Campo>
             </>
           )}
@@ -567,7 +583,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             </>
           )}
 
-          <Campo rotulo="Renda familiar total por mês (R$)" className="sm:col-span-2">
+          <Campo rotulo="Renda familiar total por mês (R$)">
             <input
               inputMode="decimal"
               placeholder="0,00"
@@ -587,6 +603,16 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
                 </button>
               </p>
             )}
+          </Campo>
+          <Campo rotulo="Despesas mensais da família (R$)">
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={dados.despesasMensais}
+              onChange={(e) => set("despesasMensais", e.target.value)}
+              className="campo"
+            />
+            <Dica>Inclua aluguel, contas, alimentação e transporte.</Dica>
           </Campo>
 
           <Grupo rotulo="Moradia" className="sm:col-span-2">
@@ -618,24 +644,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               onToggle={(c) => alternar("meioTransporte", c)}
             />
           </Grupo>
-          <Campo rotulo="Gasto mensal com transporte (R$)">
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={dados.gastoTransporte}
-              onChange={(e) => set("gastoTransporte", e.target.value)}
-              className="campo"
-            />
-          </Campo>
-          <Campo rotulo="Despesas mensais da família (R$)">
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={dados.despesasMensais}
-              onChange={(e) => set("despesasMensais", e.target.value)}
-              className="campo"
-            />
-          </Campo>
         </div>
       )}
 
@@ -876,7 +884,7 @@ function Resumo({
         {sensiveis && <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />}
         {sensiveis && <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />}
         <Linha rotulo="Trabalha" valor={[sn(dados.trabalha), dados.trabalha === "SIM" ? dados.ocupacao : ""].filter(Boolean).join(" · ")} />
-        {programa === "FAMILIAS" && <Linha rotulo="Escola / série" valor={[dados.escola, dados.serie].filter(Boolean).join(" · ")} />}
+        {programa === "FAMILIAS" && <Linha rotulo="Escola / série / período" valor={[dados.escola, dados.serie, ROTULO_PERIODO_ESCOLAR[dados.periodoEscolar as PeriodoEscolar] ?? ""].filter(Boolean).join(" · ")} />}
       </Secao>
 
       <Secao titulo="Família e rede de apoio" etapa={2} editar={irParaEtapa}>
@@ -897,7 +905,6 @@ function Resumo({
         <Linha rotulo="Moradia" valor={[ROTULO_MORADIA[dados.moradia], dados.moradia === "OUTRO" ? dados.moradiaOutro : ""].filter(Boolean).join(": ")} />
         <Linha rotulo="Instalações" valor={lista(dados.instalacoes, ROTULO_INSTALACAO)} />
         <Linha rotulo="Transporte" valor={lista(dados.meioTransporte, ROTULO_TRANSPORTE)} />
-        <Linha rotulo="Gasto transporte" valor={dados.gastoTransporte ? `R$ ${dados.gastoTransporte}` : ""} />
         <Linha rotulo="Despesas" valor={dados.despesasMensais ? `R$ ${dados.despesasMensais}` : ""} />
       </Secao>
 

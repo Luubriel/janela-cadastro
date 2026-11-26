@@ -63,6 +63,8 @@ erDiagram
         date dataNascimento
         datetime anonimizadaEm
         string telefonePrincipal
+        string cep "obrigatório no cadastro"
+        enum periodoEscolar "só Famílias: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
         enum etnia "sensivel"
         enum identidadeGenero "sensivel"
         boolean problemaSaude "sensivel"
@@ -128,7 +130,7 @@ erDiagram
 | `sessao` | Sessão de login. Guarda só o hash (SHA-256) do token do cookie e a data de expiração (8 h). |
 | `triagem` | Interessado que ainda não é atendido: nome, telefone, CEP/bairro, programa, origem do contato e o resultado do estudo de território (status, observação, quem avaliou e quando). |
 | `convite` | Link único gerado para uma triagem aprovada. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. |
-| `pessoa` | A **ficha de cadastro** do atendido: identificação, endereço, escolaridade, renda, moradia, benefícios, documentos, convivência, saúde, escola (crianças) e origem do cadastro (convite ou painel). |
+| `pessoa` | A **ficha de cadastro** do atendido: identificação, endereço, escolaridade, renda, moradia, benefícios, documentos, convivência, saúde, escola, série e período escolar (crianças) e origem do cadastro (convite ou painel). |
 | `membro_familiar` | Composição familiar: nome, parentesco, nascimento, se trabalha e renda de cada familiar (até 15 por ficha). |
 | `inscricao` | Participação da pessoa em um programa em um ano: status, turno (Famílias), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Mulheres). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
@@ -154,7 +156,7 @@ erDiagram
 | `cpf`, `rg` | Identificadores | CPF único; CPF repetido é recusado |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |
 | `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só `TECNICO` e `ADMIN`; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
-| Dados de crianças (`escola`, `serie`, nascimento) | Dados de criança (LGPD, art. 14) | Consentimento dado pelo responsável legal |
+| Dados de crianças (`escola`, `serie`, `periodoEscolar`, nascimento) | Dados de criança (LGPD, art. 14) | Consentimento dado pelo responsável legal |
 
 ### Remoção da religião
 
