@@ -117,7 +117,7 @@ Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcõe
 
 1. Na ficha de uma mulher inscrita em Mulheres, abra o **Resumo para a Gerando Falcões**.
 2. Cada informação tem um botão **Copiar**, e o botão **Copiar tudo** copia o resumo inteiro. Cole no sistema da parceira.
-3. Depois de lançar, volte à ficha, confira a **Data do lançamento** e clique em **Marcar como lançada**. Para desfazer, use **Desmarcar**.
+3. Depois de lançar, volte à ficha, confira a **Data do lançamento** (digite no formato dia/mês/ano, por exemplo 26/11/2026, ou use o botão **Hoje**) e clique em **Marcar como lançada**. Para desfazer, use **Desmarcar**.
 
 ![Resumo para a Gerando Falcões](imagens/11-resumo-gerando-falcoes.jpg)
 

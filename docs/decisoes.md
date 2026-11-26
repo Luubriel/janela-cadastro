@@ -43,3 +43,9 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 - **Contexto**: o projeto foi desenvolvido com apoio do **Claude** (Anthropic). Esconder isso seria desonesto com a instituição e com a ONG.
 - **Decisão**: declarar o uso de IA e registrar a coautoria nos commits (linha `Co-Authored-By`). Toda decisão e todo código são revisados pelo autor.
 - **Consequências**: transparência para a UniFECAF e para a ONG. O autor continua responsável pelo resultado final, inclusive por revisar a política de privacidade e os termos antes do uso real.
+
+## 8. Datas digitadas como dd/mm/aaaa, sem calendário
+
+- **Contexto**: o seletor de data nativo (`type="date"`) varia entre celulares e obriga a voltar mês a mês para chegar ao ano de nascimento de uma criança. Foi feito um protótipo com calendário e outro só com máscara; a escolha foi a máscara.
+- **Decisão**: componente `CampoData` (texto com máscara `dd/mm/aaaa`, teclado numérico, validação na hora e idade calculada). Internamente o valor continua em ISO (`aaaa-mm-dd`), então servidor e banco não mudaram. Sem dependência nova.
+- **Consequências**: digitar é rápido e funciona igual em qualquer aparelho; quem prefere calendário não tem. O botão **Hoje** existe só no lançamento da Gerando Falcões.
