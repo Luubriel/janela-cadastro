@@ -3,6 +3,7 @@ import { sair } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
 import { exigirUsuario } from "@/lib/dal";
 import { ROTULO_PAPEL } from "@/lib/rotulos";
+import { MenuUsuario, NavPainel } from "./menu-painel";
 
 const MENU = [
   { href: "/painel", rotulo: "Início" },
@@ -24,29 +25,14 @@ export default async function LayoutPainel({ children }: LayoutProps<"/painel">)
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-gray-200 border-t-4 border-t-marca-500 bg-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2">
-          <Link href="/painel" className="flex min-h-11 items-center gap-2 font-semibold text-marca-700">
+      <header className="relative border-b border-gray-200 border-t-4 border-t-marca-500 bg-white shadow-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 md:gap-x-4">
+          <Link href="/painel" aria-label="Janela para o Futuro: início" className="flex min-h-11 items-center gap-2 font-semibold text-marca-700">
             <Logo largura={44} priority decorativa className="h-auto w-11" />
-            Janela para o Futuro
+            <span className="hidden lg:inline">Janela para o Futuro</span>
           </Link>
-          <nav className="flex gap-1 text-sm">
-            {[...MENU, ...(usuario.papel === "ADMIN" ? MENU_ADMIN : [])].map((item) => (
-              <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center rounded-md px-3 text-gray-700 hover:bg-marca-50 hover:text-marca-800">
-                {item.rotulo}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <Link href="/painel/minha-conta" className="inline-flex min-h-11 items-center text-gray-700 hover:text-marca-800">
-              {usuario.nome} · {ROTULO_PAPEL[usuario.papel]} (minha conta)
-            </Link>
-            <form action={sair}>
-              <button type="submit" className="min-h-11 px-2 text-gray-700 underline hover:text-marca-800">
-                Sair
-              </button>
-            </form>
-          </div>
+          <NavPainel itens={[...MENU, ...(usuario.papel === "ADMIN" ? MENU_ADMIN : [])]} />
+          <MenuUsuario nome={usuario.nome} email={usuario.email} papel={ROTULO_PAPEL[usuario.papel]} acaoSair={sair} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
