@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hojeISO } from "@/lib/cadastro";
-import { exigirUsuario } from "@/lib/dal";
+import { registrarLog } from "@/lib/auditoria";
+import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
+import { MAX_OBSERVACAO } from "@/lib/observacoes";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
 import {
@@ -43,6 +45,7 @@ import {
   FormTrocarTurno,
   type Vagas,
 } from "./controles";
+import { criarObservacao } from "./observacoes-actions";
 
 export const metadata: Metadata = { title: "Ficha" };
 
@@ -55,7 +58,7 @@ const lista = (valores: string[], rotulos: Record<string, string>, outros?: stri
     : valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : (rotulos[c] ?? c))).join(", ");
 
 export default async function PaginaFicha({ params, searchParams }: PageProps<"/painel/cadastros/[id]">) {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
   const { id } = await params;
   const { editado } = await searchParams;
 
@@ -68,6 +71,17 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     },
   });
   if (!pessoa) notFound();
+
+  // Observações técnicas: só ADMIN e TECNICO. Para os demais papéis nem chegam a ser buscadas.
+  const verObservacoes = podeVerObservacoes(usuario);
+  const observacoes = verObservacoes
+    ? await prisma.observacaoTecnica.findMany({
+        where: { pessoaId: pessoa.id },
+        orderBy: { criadoEm: "desc" },
+        include: { autor: { select: { nome: true } } },
+      })
+    : [];
+  if (observacoes.length > 0) await registrarAberturaDeObservacoes(usuario.id, pessoa.id);
 
   // Vagas restantes por turno em cada ano em que a pessoa tem inscrição em Famílias.
   const anosFamilias = [...new Set(pessoa.inscricoes.filter((i) => i.programa === "FAMILIAS").map((i) => i.ano))];
@@ -366,8 +380,62 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           </FormAcao>
         )}
       </Secao>
+
+      {verObservacoes && (
+        <Secao titulo="Vulnerabilidades sociofamiliares (preenchimento técnico)">
+          <p className="text-sm text-slate-600">
+            Visível apenas para Técnico e Administrador. Cada registro guarda o autor e a data.
+          </p>
+          <FormAcao acao={criarObservacao} rotulo="Adicionar observação" tipo="primario" className="flex-col items-stretch">
+            <input type="hidden" name="pessoaId" value={pessoa.id} />
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Nova observação
+              <textarea
+                name="texto"
+                rows={4}
+                maxLength={MAX_OBSERVACAO}
+                required
+                className="campo font-normal"
+                placeholder="Descreva as vulnerabilidades observadas."
+              />
+            </label>
+          </FormAcao>
+          {observacoes.length === 0 ? (
+            <p className="text-sm text-slate-600">Nenhuma observação registrada.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {observacoes.map((o) => (
+                <li key={o.id} className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xs text-slate-500">
+                    {o.autor.nome} · {formatarDataHora(o.criadoEm)}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">{o.texto}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Secao>
+      )}
     </div>
   );
+}
+
+/**
+ * Registra VER_OBSERVACOES uma vez por abertura da ficha. A página também é renderizada de novo depois de
+ * cada ação (aprovar, revogar etc.), então a mesma pessoa/ficha só gera novo registro após 10 minutos.
+ */
+async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: string) {
+  const recente = await prisma.logAuditoria.findFirst({
+    where: {
+      usuarioId,
+      acao: "VER_OBSERVACOES",
+      entidade: "Pessoa",
+      entidadeId: pessoaId,
+      criadoEm: { gte: new Date(Date.now() - 10 * 60 * 1000) },
+    },
+    select: { id: true },
+  });
+  if (!recente) await registrarLog(usuarioId, "VER_OBSERVACOES", "Pessoa", pessoaId);
 }
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
