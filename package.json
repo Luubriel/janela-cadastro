@@ -11,6 +11,8 @@
     "db:dev": "prisma dev -n janela -d",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "db:deploy:prod": "node --env-file=.env.production.local node_modules/prisma/build/index.js migrate deploy",
+    "db:seed:prod": "node --env-file=.env.production.local node_modules/tsx/dist/cli.mjs prisma/seed.ts",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
   },
