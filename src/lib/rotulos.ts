@@ -1,4 +1,12 @@
-import type { OrigemInteresse, Papel, Programa, StatusTriagem } from "@/generated/prisma/enums";
+import type {
+  OrigemInteresse,
+  Papel,
+  Programa,
+  StatusInscricao,
+  StatusTriagem,
+  TipoConsentimento,
+  Turno,
+} from "@/generated/prisma/enums";
 
 export const ROTULO_PROGRAMA: Record<Programa, string> = {
   MULHERES: "Mulheres",
@@ -138,4 +146,26 @@ export const DOCUMENTOS: Record<string, string> = {
   docTituloEleitor: "Título de eleitor",
   docAlistamentoMilitar: "Alistamento militar",
   docCartaoSus: "Cartão SUS",
+};
+
+// ---------------------------------------------------------------------
+// Inscrição
+// ---------------------------------------------------------------------
+
+export const ROTULO_STATUS_INSCRICAO: Record<StatusInscricao, string> = {
+  PRE_INSCRITA: "Pré-inscrita",
+  ATIVA: "Ativa",
+  LISTA_ESPERA: "Lista de espera",
+  DESLIGADA: "Desligada",
+};
+
+export const ROTULO_TURNO: Record<Turno, string> = {
+  MANHA: "Manhã",
+  TARDE: "Tarde",
+};
+
+export const ROTULO_TIPO_CONSENTIMENTO: Record<TipoConsentimento, string> = {
+  CONDICIONALIDADES: "Condicionalidades de atendimento",
+  DADOS_SENSIVEIS: "Registro de dados sensíveis",
+  USO_IMAGEM: "Uso de imagem",
 };

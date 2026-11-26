@@ -1,20 +1,245 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import type { Prisma } from "@/generated/prisma/client";
+import { Programa, StatusInscricao, Turno } from "@/generated/prisma/enums";
+import { buscarIdsPorTermo } from "@/lib/busca-cadastros";
 import { exigirUsuario } from "@/lib/dal";
-import { EmConstrucao } from "../em-construcao";
+import { formatarData, idadeDe } from "@/lib/formatar";
+import { prisma } from "@/lib/prisma";
+import { ROTULO_PROGRAMA, ROTULO_STATUS_INSCRICAO, ROTULO_TURNO } from "@/lib/rotulos";
 
-export default async function PaginaCadastros() {
+export const metadata: Metadata = { title: "Cadastros" };
+
+const POR_PAGINA = 25;
+
+const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const doEnum = <T extends string>(valores: Record<string, T>, v: string): T | undefined =>
+  Object.values(valores).find((x) => x === v);
+
+export default async function PaginaCadastros({ searchParams }: PageProps<"/painel/cadastros">) {
   await exigirUsuario();
+  const sp = await searchParams;
+  const ano = new Date().getFullYear();
+
+  const busca = primeiro(sp.busca).trim().slice(0, 100);
+  const programa = doEnum(Programa, primeiro(sp.programa));
+  const status = doEnum(StatusInscricao, primeiro(sp.status));
+  const turno = doEnum(Turno, primeiro(sp.turno));
+  const paginaPedida = Math.max(1, Number.parseInt(primeiro(sp.pagina), 10) || 1);
+
+  // Os filtros de programa, status e turno valem para a mesma inscrição do ano atual.
+  const filtroInscricao: Prisma.InscricaoWhereInput = { ano, programa, status, turno };
+  const filtrandoInscricao = Boolean(programa || status || turno);
+
+  const where: Prisma.PessoaWhereInput = {
+    ...(busca ? { id: { in: await buscarIdsPorTermo(busca) } } : {}),
+    ...(filtrandoInscricao ? { inscricoes: { some: filtroInscricao } } : {}),
+  };
+
+  const total = await prisma.pessoa.count({ where });
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const pagina = Math.min(paginaPedida, paginas);
+
+  const pessoas = await prisma.pessoa.findMany({
+    where,
+    orderBy: [{ criadoEm: "desc" }, { id: "asc" }],
+    skip: (pagina - 1) * POR_PAGINA,
+    take: POR_PAGINA,
+    select: {
+      id: true,
+      nomeCompleto: true,
+      nomeSocial: true,
+      dataNascimento: true,
+      telefonePrincipal: true,
+      criadoEm: true,
+      inscricoes: { where: { ano }, select: { programa: true, status: true, turno: true } },
+      consentimentos: {
+        where: { tipo: "USO_IMAGEM" },
+        orderBy: { aceitoEm: "desc" },
+        take: 1,
+        select: { aceito: true, revogadoEm: true },
+      },
+    },
+  });
+
+  function href(extra: Record<string, string | number | undefined>) {
+    const p = new URLSearchParams();
+    const base = { busca, programa, status, turno, ...extra };
+    for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== "") p.set(k, String(v));
+    const qs = p.toString();
+    return qs ? `/painel/cadastros?${qs}` : "/painel/cadastros";
+  }
+
+  const temFiltro = Boolean(busca) || filtrandoInscricao;
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Cadastros</h1>
+          <p className="text-slate-600">
+            {total} {total === 1 ? "pessoa" : "pessoas"} · inscrições de {ano}
+          </p>
+        </div>
         <Link href="/painel/cadastros/novo" className="botao-primario inline-block">
           Novo cadastro
         </Link>
       </div>
-      <EmConstrucao
-        titulo="Cadastros"
-        descricao="Lista de atendidos com busca, filtros por programa e turno, ficha completa e exportação."
-      />
+
+      <form
+        method="get"
+        action="/painel/cadastros"
+        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+      >
+        <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
+          Buscar por nome ou CPF
+          <input
+            type="search"
+            name="busca"
+            defaultValue={busca}
+            maxLength={100}
+            placeholder="Ex.: maria, joao, 123.456.789-09"
+            className="campo font-normal"
+          />
+        </label>
+        <Seletor nome="programa" rotulo="Programa" valor={programa} opcoes={ROTULO_PROGRAMA} />
+        <Seletor nome="status" rotulo="Status" valor={status} opcoes={ROTULO_STATUS_INSCRICAO} />
+        <Seletor nome="turno" rotulo="Turno" valor={turno} opcoes={ROTULO_TURNO} />
+        <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-5">
+          <button type="submit" className="botao-primario">
+            Filtrar
+          </button>
+          {temFiltro && (
+            <Link href="/painel/cadastros" className="text-sm text-emerald-800 underline">
+              Limpar filtros
+            </Link>
+          )}
+        </div>
+      </form>
+
+      {pessoas.length === 0 ? (
+        <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-600">
+          {temFiltro ? "Nenhum cadastro encontrado com esses filtros." : "Ainda não há cadastros."}
+        </p>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Nome</th>
+                  <th className="px-4 py-3 font-medium">Idade</th>
+                  <th className="px-4 py-3 font-medium">Programa</th>
+                  <th className="px-4 py-3 font-medium">Status em {ano}</th>
+                  <th className="px-4 py-3 font-medium">Turno</th>
+                  <th className="px-4 py-3 font-medium">Telefone</th>
+                  <th className="px-4 py-3 font-medium">Cadastro</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pessoas.map((p) => {
+                  const imagem = p.consentimentos[0];
+                  const semImagem = !imagem || !imagem.aceito || imagem.revogadoEm !== null;
+                  return (
+                    <tr key={p.id} className="align-top hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <Link href={`/painel/cadastros/${p.id}`} className="font-medium text-emerald-800 underline">
+                          {p.nomeSocial ?? p.nomeCompleto}
+                        </Link>
+                        {p.nomeSocial && <div className="text-xs text-slate-500">{p.nomeCompleto}</div>}
+                        {semImagem && (
+                          <span className="mt-1 block w-fit rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                            Sem autorização de imagem
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{idadeDe(p.dataNascimento)}</td>
+                      <Celulas inscricoes={p.inscricoes} ano={ano} />
+                      <td className="whitespace-nowrap px-4 py-3">{p.telefonePrincipal}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{formatarData(p.criadoEm)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {paginas > 1 && (
+            <nav aria-label="Paginação" className="flex items-center justify-between text-sm">
+              {pagina > 1 ? (
+                <Link href={href({ pagina: pagina - 1 })} className="rounded-md border border-slate-300 bg-white px-3 py-2">
+                  ← Anterior
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="text-slate-600">
+                Página {pagina} de {paginas}
+              </span>
+              {pagina < paginas ? (
+                <Link href={href({ pagina: pagina + 1 })} className="rounded-md border border-slate-300 bg-white px-3 py-2">
+                  Próxima →
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </>
+      )}
     </div>
+  );
+}
+
+type InscricaoLinha = { programa: Programa; status: StatusInscricao; turno: Turno | null };
+
+/** Programa, status e turno: uma linha por inscrição do ano (quase sempre só uma). */
+function Celulas({ inscricoes, ano }: { inscricoes: InscricaoLinha[]; ano: number }) {
+  if (inscricoes.length === 0) {
+    return (
+      <td colSpan={3} className="px-4 py-3 text-slate-500">
+        Sem inscrição em {ano}
+      </td>
+    );
+  }
+  const coluna = (f: (i: InscricaoLinha) => string) => (
+    <td className="px-4 py-3">
+      {inscricoes.map((i) => (
+        <div key={i.programa}>{f(i)}</div>
+      ))}
+    </td>
+  );
+  return (
+    <>
+      {coluna((i) => ROTULO_PROGRAMA[i.programa])}
+      {coluna((i) => ROTULO_STATUS_INSCRICAO[i.status])}
+      {coluna((i) => (i.turno ? ROTULO_TURNO[i.turno] : "—"))}
+    </>
+  );
+}
+
+function Seletor({
+  nome,
+  rotulo,
+  valor,
+  opcoes,
+}: {
+  nome: string;
+  rotulo: string;
+  valor: string | undefined;
+  opcoes: Record<string, string>;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-medium">
+      {rotulo}
+      <select name={nome} defaultValue={valor ?? ""} className="campo font-normal">
+        <option value="">Todos</option>
+        {Object.entries(opcoes).map(([v, r]) => (
+          <option key={v} value={v}>
+            {r}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
