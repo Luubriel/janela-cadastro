@@ -76,6 +76,11 @@ export type DadosCadastro = {
   deficiencia: TriEstado;
   deficienciaQual: string;
   ubsReferencia: string;
+  // Etapa 6: termos (issue #7)
+  aceiteCondicionalidades: boolean;
+  consentimentoDadosSensiveis: TriEstado;
+  autorizacaoImagem: TriEstado;
+  nomeResponsavel: string;
 };
 
 export const MEMBRO_VAZIO: MembroForm = {
@@ -143,6 +148,10 @@ export const DADOS_INICIAIS: DadosCadastro = {
   deficiencia: "",
   deficienciaQual: "",
   ubsReferencia: "",
+  aceiteCondicionalidades: false,
+  consentimentoDadosSensiveis: "",
+  autorizacaoImagem: "",
+  nomeResponsavel: "",
 };
 
 export const TOTAL_ETAPAS = 6;
@@ -215,6 +224,10 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   deficiencia: 5,
   deficienciaQual: 5,
   ubsReferencia: 5,
+  aceiteCondicionalidades: 6,
+  consentimentoDadosSensiveis: 6,
+  autorizacaoImagem: 6,
+  nomeResponsavel: 6,
 };
 
 // ---------------------------------------------------------------------
@@ -319,6 +332,12 @@ export function validarEtapa(etapa: number, d: DadosCadastro, escolherPrograma: 
     ] as const) {
       if (parseMoeda(d[campo]) === null) return `${rotulo} é inválida. Use números, ex.: 1500,00.`;
     }
+  }
+  if (etapa === 6) {
+    if (!d.aceiteCondicionalidades) return "Para continuar, é preciso aceitar o termo de condicionalidades.";
+    if (!d.consentimentoDadosSensiveis) return "Escolha se aceita ou não o registro dos dados sensíveis.";
+    if (!d.autorizacaoImagem) return "Escolha se autoriza ou não o uso de imagem.";
+    if (d.nomeResponsavel.trim().length < 2) return "Informe o nome de quem está aceitando os termos.";
   }
   return null;
 }

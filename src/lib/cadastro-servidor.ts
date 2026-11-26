@@ -8,6 +8,7 @@ import {
   Moradia,
   Programa,
   SimNao,
+  type TipoConsentimento,
   VinculosFamiliares,
 } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
@@ -21,6 +22,7 @@ import {
   ROTULO_TRANSPORTE,
 } from "@/lib/rotulos";
 import { prisma } from "@/lib/prisma";
+import { VERSAO_TERMOS } from "@/lib/termos";
 
 // Validação da ficha no servidor. Nada que veio do navegador é confiado.
 
@@ -169,6 +171,19 @@ const CadastroSchema = z.object({
   deficiencia: triestado,
   deficienciaQual: texto(300),
   ubsReferencia: texto(120),
+
+  aceiteCondicionalidades: z.literal(true, {
+    error: "Para continuar, é preciso aceitar o termo de condicionalidades.",
+  }),
+  consentimentoDadosSensiveis: z.enum(["SIM", "NAO"], {
+    error: "Escolha se aceita ou não o registro dos dados sensíveis.",
+  }),
+  autorizacaoImagem: z.enum(["SIM", "NAO"], { error: "Escolha se autoriza ou não o uso de imagem." }),
+  nomeResponsavel: z
+    .string()
+    .trim()
+    .min(2, { error: "Informe o nome de quem está aceitando os termos." })
+    .max(120),
 });
 
 export type CadastroValidado = z.output<typeof CadastroSchema>;
@@ -188,6 +203,15 @@ function limparDependentes(d: CadastroValidado, programa: Programa): CadastroVal
   if (!out.gruposParticipa.includes("OUTROS")) out.gruposOutros = null;
   if (out.problemaSaude !== true) out.problemaSaudeQual = null;
   if (out.deficiencia !== true) out.deficienciaQual = null;
+  // Sem consentimento (LGPD art. 11), os dados sensíveis não são guardados.
+  if (out.consentimentoDadosSensiveis !== "SIM") {
+    out.etnia = null;
+    out.identidadeGenero = null;
+    out.problemaSaude = null;
+    out.problemaSaudeQual = null;
+    out.deficiencia = null;
+    out.deficienciaQual = null;
+  }
   return out;
 }
 
@@ -248,12 +272,33 @@ export async function criarPessoaComInscricao(
   programa: Programa,
   origem: "CONVITE" | "PAINEL",
 ): Promise<string> {
-  const { membros, ...pessoa } = dados;
+  const {
+    membros,
+    aceiteCondicionalidades,
+    consentimentoDadosSensiveis,
+    autorizacaoImagem,
+    nomeResponsavel,
+    ...pessoa
+  } = dados;
+  void aceiteCondicionalidades; // sempre true aqui: a validação exige o aceite
+  const consentimento = (tipo: TipoConsentimento, aceito: boolean) => ({
+    tipo,
+    aceito,
+    versaoTermo: VERSAO_TERMOS,
+    nomeResponsavel,
+  });
   const criada = await tx.pessoa.create({
     data: {
       ...pessoa,
       origemCadastro: origem,
       membrosFamilia: { create: membros },
+      consentimentos: {
+        create: [
+          consentimento("CONDICIONALIDADES", true),
+          consentimento("DADOS_SENSIVEIS", consentimentoDadosSensiveis === "SIM"),
+          consentimento("USO_IMAGEM", autorizacaoImagem === "SIM"),
+        ],
+      },
     },
     select: { id: true },
   });

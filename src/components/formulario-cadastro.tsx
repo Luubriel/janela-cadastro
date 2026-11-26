@@ -19,6 +19,7 @@ import {
   validarEtapa,
 } from "@/lib/cadastro";
 import type { EstadoCadastro } from "@/lib/cadastro-servidor";
+import { CONDICIONALIDADES, DADOS_SENSIVEIS, ROTULO_NOME_ACEITE, USO_IMAGEM } from "@/lib/termos";
 import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
 import {
   DOCUMENTOS,
@@ -88,6 +89,10 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
 
   function mudarEtapa(nova: number) {
     setErro(null);
+    // Adultos costumam aceitar por conta própria: sugere o próprio nome (editável).
+    if (nova === TOTAL_ETAPAS && !dados.nomeResponsavel && programaAtual !== "FAMILIAS") {
+      set("nomeResponsavel", dados.nomeCompleto);
+    }
     setEtapa(nova);
     requestAnimationFrame(irParaTopo);
   }
@@ -104,7 +109,7 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
   function submeter(e: React.FormEvent) {
     e.preventDefault();
     if (etapa < TOTAL_ETAPAS) return avancar();
-    for (let i = 1; i < TOTAL_ETAPAS; i++) {
+    for (let i = 1; i <= TOTAL_ETAPAS; i++) {
       const problema = validarEtapa(i, dados, escolherPrograma);
       if (problema) {
         setErro(problema);
@@ -683,7 +688,12 @@ export function FormularioCadastro({ acao, modo, programa, token }: Props) {
         </div>
       )}
 
-      {etapa === 6 && <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />}
+      {etapa === 6 && (
+        <>
+          <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />
+          <Termos dados={dados} set={set} familias={familias} />
+        </>
+      )}
 
       {erro && (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -726,6 +736,7 @@ function Resumo({
   const sn = (v: string) => (v === "SIM" ? "Sim" : v === "NAO" ? "Não" : "");
   const lista = (valores: string[], rotulos: Record<string, string>, outros?: string) =>
     valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : rotulos[c])).join(", ");
+  const sensiveis = dados.consentimentoDadosSensiveis === "SIM";
   const idade = calcularIdade(dados.dataNascimento);
   const endereco = [
     [dados.logradouro, dados.numero].filter(Boolean).join(", "),
@@ -756,8 +767,8 @@ function Resumo({
         <Linha rotulo="Cidade natal" valor={dados.cidadeNascimento} />
         <Linha rotulo="Escolaridade" valor={ROTULO_ESCOLARIDADE[dados.escolaridade] ?? ""} />
         <Linha rotulo="Estado civil" valor={ROTULO_ESTADO_CIVIL[dados.estadoCivil] ?? ""} />
-        <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />
-        <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />
+        {sensiveis && <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />}
+        {sensiveis && <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />}
         <Linha rotulo="Trabalha" valor={[sn(dados.trabalha), dados.trabalha === "SIM" ? dados.ocupacao : ""].filter(Boolean).join(" · ")} />
         {programa === "FAMILIAS" && <Linha rotulo="Escola / série" valor={[dados.escola, dados.serie].filter(Boolean).join(" · ")} />}
       </Secao>
@@ -794,10 +805,94 @@ function Resumo({
       <Secao titulo="Convivência e saúde" etapa={5} editar={irParaEtapa}>
         <Linha rotulo="Lazer" valor={dados.lazer} />
         <Linha rotulo="Grupos" valor={lista(dados.gruposParticipa, ROTULO_GRUPO, dados.gruposOutros)} />
-        <Linha rotulo="Problema de saúde" valor={[sn(dados.problemaSaude), dados.problemaSaude === "SIM" ? dados.problemaSaudeQual : ""].filter(Boolean).join(": ")} />
-        <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
+        {sensiveis && (
+          <Linha rotulo="Problema de saúde" valor={[sn(dados.problemaSaude), dados.problemaSaude === "SIM" ? dados.problemaSaudeQual : ""].filter(Boolean).join(": ")} />
+        )}
+        {sensiveis && (
+          <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
+        )}
+        {!sensiveis && dados.consentimentoDadosSensiveis === "NAO" && (
+          <p className="text-slate-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
+        )}
         <Linha rotulo="UBS" valor={dados.ubsReferencia} />
       </Secao>
+    </div>
+  );
+}
+
+function Termos({
+  dados,
+  set,
+  familias,
+}: {
+  dados: DadosCadastro;
+  set: <K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) => void;
+  familias: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h3 className="text-lg font-semibold">Termos e consentimentos</h3>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+        <h4 className="font-semibold">Condicionalidades de atendimento</h4>
+        <div className="text-sm text-slate-700">
+          <p>{CONDICIONALIDADES.introducao}</p>
+          <ol className="my-2 list-decimal pl-6">
+            {CONDICIONALIDADES.itens.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+          <p>{CONDICIONALIDADES.conclusao}</p>
+        </div>
+        <label className={PILULA}>
+          <input
+            type="checkbox"
+            checked={dados.aceiteCondicionalidades}
+            onChange={(e) => set("aceiteCondicionalidades", e.target.checked)}
+            className="size-4 accent-emerald-700"
+          />
+          {CONDICIONALIDADES.aceite} *
+        </label>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+        <h4 className="font-semibold">{DADOS_SENSIVEIS.titulo}</h4>
+        <p className="text-sm text-slate-700">{DADOS_SENSIVEIS.texto}</p>
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{DADOS_SENSIVEIS.aviso}</p>
+        <Opcoes
+          nome="consentimentoDadosSensiveis"
+          valor={dados.consentimentoDadosSensiveis}
+          opcoes={[
+            ["SIM", DADOS_SENSIVEIS.aceite],
+            ["NAO", DADOS_SENSIVEIS.recusa],
+          ]}
+          onChange={(v) => set("consentimentoDadosSensiveis", v as TriEstado)}
+          vertical
+        />
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
+        <h4 className="font-semibold">{USO_IMAGEM.titulo} (opcional)</h4>
+        <p className="text-sm text-slate-700">{familias ? USO_IMAGEM.textoFamilias : USO_IMAGEM.texto}</p>
+        <Opcoes
+          nome="autorizacaoImagem"
+          valor={dados.autorizacaoImagem}
+          opcoes={[
+            ["SIM", "Sim, autorizo"],
+            ["NAO", "Não autorizo"],
+          ]}
+          onChange={(v) => set("autorizacaoImagem", v as TriEstado)}
+        />
+      </section>
+
+      <Campo rotulo={`${familias ? ROTULO_NOME_ACEITE.familias : ROTULO_NOME_ACEITE.padrao} *`}>
+        <input
+          value={dados.nomeResponsavel}
+          onChange={(e) => set("nomeResponsavel", e.target.value)}
+          autoComplete="name"
+          className="campo"
+        />
+      </Campo>
     </div>
   );
 }
