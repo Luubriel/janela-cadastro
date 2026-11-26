@@ -211,6 +211,12 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                         <span className="text-slate-600">ainda não lançada</span>
                       )}
                     </p>
+                    <Link
+                      href={`/painel/cadastros/${pessoa.id}/gerando-falcoes`}
+                      className="w-fit text-sm text-emerald-800 underline"
+                    >
+                      Resumo para a Gerando Falcões
+                    </Link>
                     <FormGerandoFalcoes
                       inscricaoId={i.id}
                       dataAtual={gf ? gf.toISOString().slice(0, 10) : null}
