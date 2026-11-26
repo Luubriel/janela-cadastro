@@ -44,7 +44,6 @@ export type DadosCadastro = {
   serie: string; // pendente (issue #1): só para FAMILIAS
   // Etapa 2
   membros: MembroForm[];
-  vinculosFamiliares: string;
   redeApoio: string[];
   redeApoioOutros: string;
   // Etapa 3
@@ -119,7 +118,6 @@ export const DADOS_INICIAIS: DadosCadastro = {
   escola: "",
   serie: "",
   membros: [],
-  vinculosFamiliares: "",
   redeApoio: [],
   redeApoioOutros: "",
   crasReferencia: "",
@@ -195,7 +193,6 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   escola: 1,
   serie: 1,
   membros: 2,
-  vinculosFamiliares: 2,
   redeApoio: 2,
   redeApoioOutros: 2,
   crasReferencia: 3,

@@ -77,12 +77,6 @@ export const ROTULO_ETNIA: Record<string, string> = {
   PREFIRO_NAO_DECLARAR: "Prefiro não declarar",
 };
 
-export const ROTULO_VINCULOS: Record<string, string> = {
-  BOM: "Bom",
-  FRAGILIZADOS: "Fragilizados ou conflituosos",
-  ROMPIDOS: "Rompidos",
-};
-
 export const ROTULO_REDE_APOIO: Record<string, string> = {
   FAMILIA: "Família",
   ONG: "ONG",

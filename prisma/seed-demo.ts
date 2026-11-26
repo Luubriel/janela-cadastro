@@ -232,7 +232,6 @@ async function main() {
         etnia: sensivel ? cyc(["PARDA", "PRETA", "BRANCA", "PARDA"] as const, seq) : null,
         trabalha: crianca ? null : seq % 4 !== 0,
         ocupacao: crianca ? null : seq % 4 !== 0 ? ocupacao : null,
-        vinculosFamiliares: cyc(["BOM", "FRAGILIZADOS", "BOM", "ROMPIDOS"] as const, seq),
         redeApoio: cyc([["FAMILIA"], ["FAMILIA", "ONG"], ["AMIGOS"], ["FAMILIA", "AMIGOS"]], seq),
         crasReferencia: cyc(CRAS, seq),
         recebeBeneficio: seq % 3 !== 0,

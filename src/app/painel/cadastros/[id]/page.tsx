@@ -26,7 +26,6 @@ import {
   ROTULO_TIPO_CONSENTIMENTO,
   ROTULO_TRANSPORTE,
   ROTULO_TURNO,
-  ROTULO_VINCULOS,
 } from "@/lib/rotulos";
 import type { Programa, Turno } from "@/generated/prisma/enums";
 import {
@@ -368,9 +367,6 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           <p className="text-sm text-gray-600">Nenhuma pessoa informada.</p>
         )}
         <Dados>
-          <Item rotulo="Vínculos familiares">
-            {pessoa.vinculosFamiliares && ROTULO_VINCULOS[pessoa.vinculosFamiliares]}
-          </Item>
           <Item rotulo="Rede de apoio">{lista(pessoa.redeApoio, ROTULO_REDE_APOIO, pessoa.redeApoioOutros)}</Item>
         </Dados>
       </Secao>

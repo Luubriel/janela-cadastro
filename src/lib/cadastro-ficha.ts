@@ -50,7 +50,6 @@ export function pessoaParaDados(
       trabalha: tri(m.trabalha),
       renda: dinheiro(m.renda),
     })),
-    vinculosFamiliares: p.vinculosFamiliares ?? "",
     redeApoio: p.redeApoio,
     redeApoioOutros: p.redeApoioOutros ?? "",
     crasReferencia: p.crasReferencia ?? "",

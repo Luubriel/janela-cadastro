@@ -36,7 +36,6 @@ import {
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
   ROTULO_TRANSPORTE,
-  ROTULO_VINCULOS,
 } from "@/lib/rotulos";
 
 type Acao = (estado: EstadoCadastro, formData: FormData) => Promise<EstadoCadastro>;
@@ -512,16 +511,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             )}
           </div>
 
-          <Grupo rotulo="Vínculos familiares">
-            <Opcoes
-              nome="vinculosFamiliares"
-              valor={dados.vinculosFamiliares}
-              opcoes={Object.entries(ROTULO_VINCULOS)}
-              onChange={(v) => set("vinculosFamiliares", v)}
-              vertical
-            />
-          </Grupo>
-
           <Grupo rotulo="Rede de apoio (marque todas que se aplicam)">
             <Marcadores
               valores={dados.redeApoio}
@@ -898,7 +887,6 @@ function Resumo({
             valor={[m.nome, m.parentesco, m.renda ? `R$ ${m.renda}` : ""].filter(Boolean).join(" · ")}
           />
         ))}
-        <Linha rotulo="Vínculos" valor={ROTULO_VINCULOS[dados.vinculosFamiliares] ?? ""} />
         <Linha rotulo="Rede de apoio" valor={lista(dados.redeApoio, ROTULO_REDE_APOIO, dados.redeApoioOutros)} />
       </Secao>
 

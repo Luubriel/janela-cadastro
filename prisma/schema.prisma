@@ -163,12 +163,6 @@ enum Etnia {
   PREFIRO_NAO_DECLARAR
 }
 
-enum VinculosFamiliares {
-  BOM
-  FRAGILIZADOS
-  ROMPIDOS
-}
-
 enum Moradia {
   PROPRIA
   ALUGADA
@@ -215,7 +209,6 @@ model Pessoa {
   ocupacao           String?
 
   // --- Composição familiar / rede de apoio ---
-  vinculosFamiliares VinculosFamiliares?
   redeApoio          String[] // FAMILIA, ONG, AMIGOS, OUTROS
   redeApoioOutros    String?
 

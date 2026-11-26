@@ -49,3 +49,9 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 - **Contexto**: o seletor de data nativo (`type="date"`) varia entre celulares e obriga a voltar mês a mês para chegar ao ano de nascimento de uma criança. Foi feito um protótipo com calendário e outro só com máscara; a escolha foi a máscara.
 - **Decisão**: componente `CampoData` (texto com máscara `dd/mm/aaaa`, teclado numérico, validação na hora e idade calculada). Internamente o valor continua em ISO (`aaaa-mm-dd`), então servidor e banco não mudaram. Sem dependência nova.
 - **Consequências**: digitar é rápido e funciona igual em qualquer aparelho; quem prefere calendário não tem. O botão **Hoje** existe só no lançamento da Gerando Falcões.
+
+## 9. Remoção da pergunta "Vínculos familiares" (a rede de apoio fica)
+
+- **Contexto**: a ONG pediu para retirar a pergunta, porque ela gerava respostas enganosas: era uma classificação subjetiva (bom, fragilizado ou rompido), respondida em poucos segundos e na frente da família, sem a equipe ter como confirmar. A **rede de apoio** (quem ajuda a família) já cobre a informação útil.
+- **Decisão**: remover a pergunta do formulário, da ficha, da revisão e da exportação CSV, e apagar a coluna `vinculosFamiliares` da tabela `pessoa` (e o tipo `VinculosFamiliares`) por migração (`remove_vinculos_familiares`).
+- **Consequências**: a migração apaga os valores já gravados, sem volta; quando foi aplicada, a produção não tinha cadastros reais, e o ambiente de demonstração tinha só dados fictícios. A avaliação de fragilidade de vínculos, se for necessária, fica nas observações técnicas (texto livre, só para técnico e administrador).

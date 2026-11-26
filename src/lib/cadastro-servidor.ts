@@ -9,7 +9,6 @@ import {
   Programa,
   SimNao,
   type TipoConsentimento,
-  VinculosFamiliares,
 } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { cpfValido, dataValida, ETAPA_DO_CAMPO, MAX_MEMBROS, parseMoeda } from "@/lib/cadastro";
@@ -139,7 +138,6 @@ const CadastroSchema = z.object({
   serie: texto(40),
 
   membros: z.array(MembroSchema).max(MAX_MEMBROS, { error: `Informe no máximo ${MAX_MEMBROS} pessoas.` }),
-  vinculosFamiliares: opcional(VinculosFamiliares),
   redeApoio: lista(ROTULO_REDE_APOIO),
   redeApoioOutros: texto(120),
 

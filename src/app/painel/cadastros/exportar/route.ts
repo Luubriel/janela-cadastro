@@ -23,7 +23,6 @@ import {
   ROTULO_STATUS_INSCRICAO,
   ROTULO_TRANSPORTE,
   ROTULO_TURNO,
-  ROTULO_VINCULOS,
 } from "@/lib/rotulos";
 
 // Exportação completa, só para ADMIN, por POST (formulário na lista de cadastros): um link externo não a dispara.
@@ -108,7 +107,7 @@ async function csvCadastros() {
     "Telefone principal", "É WhatsApp", "Telefone secundário", "E-mail",
     "CEP", "Logradouro", "Número", "Complemento", "Bairro", "Cidade", "UF",
     "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação", "Escola", "Série",
-    "Composição familiar", "Vínculos familiares", "Rede de apoio", "Rede de apoio (outros)",
+    "Composição familiar", "Rede de apoio", "Rede de apoio (outros)",
     "CRAS de referência", "Recebe benefício", "Benefícios", "Benefícios (outros)", "Renda familiar total (R$)",
     "Moradia", "Moradia (outro)", "A moradia tem", "Meio de transporte", "Gasto com transporte (R$)", "Despesas mensais (R$)",
     ...Object.values(DOCUMENTOS),
@@ -131,7 +130,7 @@ async function csvCadastros() {
         return `${m.nome} (${extras.filter(Boolean).join(", ")})`;
       })
       .join("; "),
-    rot(ROTULO_VINCULOS, p.vinculosFamiliares), lista(p.redeApoio, ROTULO_REDE_APOIO), p.redeApoioOutros,
+    lista(p.redeApoio, ROTULO_REDE_APOIO), p.redeApoioOutros,
     p.crasReferencia, simNao(p.recebeBeneficio), lista(p.beneficios, ROTULO_BENEFICIO), p.beneficiosOutros,
     dinheiro(p.rendaFamiliarTotal),
     rot(ROTULO_MORADIA, p.moradia), p.moradiaOutro, lista(p.instalacoes, ROTULO_INSTALACAO),
