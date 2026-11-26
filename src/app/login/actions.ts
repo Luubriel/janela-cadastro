@@ -3,6 +3,14 @@
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { registrarLog } from "@/lib/auditoria";
+import {
+  estaBloqueado,
+  hashEmailLogin,
+  ipDoCliente,
+  limparTentativas,
+  MENSAGEM_BLOQUEIO,
+  registrarFalhaLogin,
+} from "@/lib/limite-login";
 import { prisma } from "@/lib/prisma";
 import { criarSessao, encerrarSessao } from "@/lib/sessao";
 import { gerarHashSenha, verificarSenha } from "@/lib/senha";
@@ -29,15 +37,30 @@ export async function entrar(_estado: EstadoLogin, formData: FormData): Promise<
   }
 
   const { email, senha } = dados.data;
+  const emailHash = hashEmailLogin(email);
+  const ip = await ipDoCliente();
+
+  const bloqueado = await estaBloqueado(emailHash, ip);
   const usuario = await prisma.usuario.findUnique({ where: { email } });
 
+  // A verificação roda mesmo quando bloqueado (e com hash falso se o e-mail não existe),
+  // para a resposta demorar o mesmo tempo e não revelar nada.
   hashFalso ??= gerarHashSenha("senha-inexistente");
   const senhaOk = await verificarSenha(senha, usuario?.senhaHash ?? (await hashFalso));
 
+  if (bloqueado) {
+    await registrarLog(null, "LOGIN_BLOQUEADO");
+    return { erro: MENSAGEM_BLOQUEIO, email };
+  }
+
   if (!usuario || !usuario.ativo || !senhaOk) {
+    await registrarFalhaLogin(emailHash, ip);
+    // O log não guarda o e-mail digitado; só o usuário, quando ele existe.
+    await registrarLog(usuario?.id ?? null, "LOGIN_FALHOU");
     return { erro: "E-mail ou senha incorretos.", email };
   }
 
+  await limparTentativas(emailHash);
   await criarSessao(usuario.id);
   await registrarLog(usuario.id, "LOGIN");
   redirect("/painel");

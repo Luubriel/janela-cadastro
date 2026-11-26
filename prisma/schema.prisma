@@ -389,3 +389,18 @@ model LogAuditoria {
   @@index([entidade, entidadeId])
   @@map("log_auditoria")
 }
+
+// Falhas de login, para limitar tentativas (por e-mail e por IP). Fica no banco porque
+// o sistema roda em funções serverless, sem memória compartilhada. O e-mail só é
+// guardado como hash (SHA-256 do e-mail normalizado) e os registros duram no máximo 24h.
+model TentativaLogin {
+  id        String   @id @default(uuid())
+  emailHash String
+  ip        String?
+  criadoEm  DateTime @default(now())
+
+  @@index([emailHash, criadoEm])
+  @@index([ip, criadoEm])
+  @@index([criadoEm])
+  @@map("tentativa_login")
+}
