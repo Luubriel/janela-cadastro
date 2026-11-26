@@ -17,7 +17,7 @@ const doEnum = <T extends string>(valores: Record<string, T>, v: string): T | un
   Object.values(valores).find((x) => x === v);
 
 export default async function PaginaCadastros({ searchParams }: PageProps<"/painel/cadastros">) {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
   const sp = await searchParams;
   const ano = new Date().getFullYear();
 
@@ -81,9 +81,30 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
             {total} {total === 1 ? "pessoa" : "pessoas"} · inscrições de {ano}
           </p>
         </div>
-        <Link href="/painel/cadastros/novo" className="botao-primario inline-block">
-          Novo cadastro
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {usuario.papel === "ADMIN" && (
+            <>
+              {/* Download de arquivo: precisa de <a> comum, não de navegação do Next. */}
+              {/* eslint-disable @next/next/no-html-link-for-pages */}
+              <a
+                href="/painel/cadastros/exportar?arquivo=cadastros"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium"
+              >
+                Exportar CSV (cadastros)
+              </a>
+              <a
+                href="/painel/cadastros/exportar?arquivo=inscricoes"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium"
+              >
+                Exportar CSV (inscrições)
+              </a>
+              {/* eslint-enable @next/next/no-html-link-for-pages */}
+            </>
+          )}
+          <Link href="/painel/cadastros/novo" className="botao-primario inline-block">
+            Novo cadastro
+          </Link>
+        </div>
       </div>
 
       <form
