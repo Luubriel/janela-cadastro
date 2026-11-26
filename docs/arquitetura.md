@@ -11,7 +11,7 @@
 | **PostgreSQL** | Banco de dados | Hospedagem gratuita (Neon), listas (arrays), `unaccent` para busca sem acento, restrições (veja [decisoes.md](decisoes.md)) |
 | **Zod 4** | Validação de formulários | A mesma validação protege todas as entradas no servidor |
 | **scrypt** (módulo `node:crypto`) | Hash de senhas | Nativo do Node, sem biblioteca extra |
-| **Vercel + Neon** (planejado) | Hospedagem | Camadas gratuitas, adequadas a uma ONG; ainda não publicado (issue #2) |
+| **Vercel + Neon** | Hospedagem (publicado em https://janela-cadastro.vercel.app) | Camadas gratuitas, adequadas a uma ONG; função e banco na região de São Paulo |
 
 O **Cache Components** do Next.js está **desligado** de propósito (ver [decisoes.md](decisoes.md)).
 
@@ -39,10 +39,14 @@ src/
   lib/
     dal.ts               verificação de login e papéis
     sessao.ts, senha.ts, token.ts   sessões, hash de senha, tokens
+    limite-login.ts      limite de tentativas de login (tabela tentativa_login)
+    faixa-etaria.ts      faixa etária do programa Famílias (6 a 11 anos e 11 meses)
+    duplicidade.ts       alerta de possível cadastro duplicado
+    erro-log.ts          resumo de erros sem dados pessoais para o log do servidor
     auditoria.ts         registro de ações (log)
     cadastro.ts, cadastro-ficha.ts, cadastro-servidor.ts   validação e gravação da ficha
     vagas.ts             controle de vagas (trava por turno)
-    csv.ts               montagem de CSV seguro
+    csv.ts, zip.ts       montagem de CSV seguro e do ZIP do backup (sem dependências)
     gerando-falcoes.ts   campos do resumo para a Gerando Falcões
     termos.ts            textos e versão dos termos
     listas.ts, rotulos.ts, formatar.ts, mascaras.ts, busca-cadastros.ts, observacoes.ts, prisma.ts
@@ -61,7 +65,7 @@ flowchart LR
     subgraph NEXT["Next.js (servidor)"]
         SC["Server Components<br/>(páginas do painel)"]
         SA["Server Actions<br/>(gravar, aprovar, login...)"]
-        RH["Route Handler<br/>(exportar CSV)"]
+        RH["Route Handler<br/>(exportar CSV/ZIP, POST)"]
         DAL["dal.ts<br/>(login e papéis)"]
     end
     PRISMA["Prisma Client"]
@@ -69,7 +73,7 @@ flowchart LR
 
     UI -->|"abre páginas"| SC
     UI -->|"envia formulários"| SA
-    UI -->|"baixa CSV"| RH
+    UI -->|"baixa CSV ou ZIP (POST)"| RH
     VC -->|"busca o CEP direto do navegador"| VIACEP
     SC --> DAL
     SA --> DAL
@@ -84,7 +88,9 @@ flowchart LR
 Pontos importantes:
 
 - A consulta de **CEP** é feita pelo **navegador** (`fetch` ao ViaCEP em `formulario-cadastro.tsx`), não pelo servidor. O CEP digitado é enviado a esse serviço público; o preenchimento do endereço é só uma facilidade.
-- Toda gravação passa por **Server Actions**, que validam os dados com Zod no servidor. A única rota HTTP própria, além das páginas, é a exportação (`/painel/cadastros/exportar`).
+- Toda gravação passa por **Server Actions**, que validam os dados com Zod no servidor. A única rota HTTP própria, além das páginas, é a exportação (`/painel/cadastros/exportar`), que só aceita **POST** (formulário na lista de cadastros) e confere a origem da requisição.
+- **Cabeçalhos de segurança** (`next.config.ts`): `Content-Security-Policy` (`default-src 'self'`, `script-src 'self' 'unsafe-inline'`, `connect-src 'self' https://viacep.com.br`, `form-action 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `X-Powered-By` desligado. A CSP é **sem nonce** (o Next precisa de scripts inline para hidratar); manter assim evita renderizar todas as páginas a cada requisição só por causa disso.
+- A **busca** de cadastros por nome ou CPF não vai na URL: o formulário usa uma Server Action e o termo fica num cookie `httpOnly` de 10 minutos (`busca-actions.ts`).
 
 ## Camada de acesso (`src/lib/dal.ts`)
 
@@ -101,7 +107,7 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 - **Login próprio**, sem biblioteca (veja [decisoes.md](decisoes.md)).
 - Senha com **scrypt** (sal aleatório de 16 bytes), formato `scrypt$sal$hash`, comparada com `timingSafeEqual`. Quando o e-mail não existe, o sistema compara com um hash "falso", para a resposta demorar o mesmo tempo e não revelar quais e-mails existem.
 - Ao entrar, é gerado um **token aleatório** (32 bytes). O navegador guarda o token no cookie `jpf_sessao`; o banco guarda só o **SHA-256** dele, na tabela `sessao`.
-- Cookie: `httpOnly`, `sameSite=lax`, `secure` em produção. A sessão dura **8 horas**.
+- Cookie: `httpOnly`, `sameSite=lax`, `secure` em produção. A sessão expira após **2 horas sem uso** (a expiração é renovada no máximo a cada 15 minutos) e nunca passa de **8 horas** desde o login.
 - Ao **trocar a senha**, as outras sessões da pessoa são apagadas (a atual continua). Ao **sair**, a sessão é apagada do banco.
 - Papéis: `ADMIN`, `TECNICO` e `EQUIPE` (veja [seguranca-e-lgpd.md](seguranca-e-lgpd.md)).
 
@@ -109,11 +115,11 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 
 O programa Famílias tem **15 vagas por turno** (`VAGAS_POR_TURNO`). Ao aprovar ou trocar o turno, o sistema usa uma transação com `pg_advisory_xact_lock` por ano e turno (`src/lib/vagas.ts`) e só então conta as inscrições ativas. Assim, duas aprovações ao mesmo tempo não passam do limite.
 
-## Hospedagem planejada
+## Hospedagem
 
-Ainda **não publicado** (issue #2). O plano:
+O sistema **já está publicado** em https://janela-cadastro.vercel.app (issue #2, concluída):
 
-- **Vercel** para a aplicação e **Neon** para o PostgreSQL gerenciado.
+- **Vercel** (função na região de São Paulo, `vercel.json`) para a aplicação e **Neon** (AWS São Paulo) para o PostgreSQL gerenciado. Cada push na `main` publica automaticamente.
 - `DATABASE_URL` com a conexão do Neon; `NEXT_PUBLIC_APP_URL` com o endereço público (usado para montar o link dos convites).
-- `npm run build` (gera o cliente Prisma e compila) e `npm run db:deploy` para aplicar as migrações.
-- Subdomínio desejado: `cadastro.janelaparaofuturo.org.br` (issue #17).
+- A Vercel **não roda migrações**: depois de criar uma migração, aplique-a no Neon com `npm run db:deploy:prod` (veja o [README](../README.md)).
+- Subdomínio desejado: `cadastro.janelaparaofuturo.org.br` (issue #17, pendente).

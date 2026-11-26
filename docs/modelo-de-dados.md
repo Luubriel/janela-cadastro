@@ -148,10 +148,10 @@ erDiagram
 
 | Campo | Por quê | Proteção no sistema |
 |---|---|---|
-| `etnia`, `identidadeGenero`, `problemaSaude`, `problemaSaudeQual`, `deficiencia`, `deficienciaQual` | Dados pessoais **sensíveis** (LGPD, art. 5º, II e art. 11) | Só são gravados se a pessoa aceitar o consentimento `DADOS_SENSIVEIS`. Sem o aceite, os campos ficam vazios (`null`) no banco. |
+| `etnia`, `identidadeGenero`, `problemaSaude`, `problemaSaudeQual`, `deficiencia`, `deficienciaQual` | Dados pessoais **sensíveis** (LGPD, art. 5º, II e art. 11) | Só são gravados se o consentimento `DADOS_SENSIVEIS` **mais recente** estiver aceito e não revogado. Sem ele, os campos ficam vazios (`null`) no banco; ao revogar na ficha, são apagados. |
 | `cpf`, `rg` | Identificadores | CPF único; CPF repetido é recusado |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |
-| `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só `TECNICO` e `ADMIN`; leitura é registrada no log; fora do CSV |
+| `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só `TECNICO` e `ADMIN`; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
 | Dados de crianças (`escola`, `serie`, nascimento) | Dados de criança (LGPD, art. 14) | Consentimento dado pelo responsável legal |
 
 ### Remoção da religião

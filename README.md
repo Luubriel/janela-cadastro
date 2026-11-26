@@ -113,10 +113,12 @@ Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadas
 ## Segurança e LGPD
 
 - Senhas com hash **scrypt**; sessões e convites guardam só o **hash** do token no banco.
-- Sessão expira em 8 horas; cookie `httpOnly`, `sameSite=lax` e `secure` em produção.
+- Sessão expira após 2 horas sem uso (limite de 8 horas desde o login); limite de tentativas de login; cabeçalhos de segurança e CSP; cookie `httpOnly`, `sameSite=lax` e `secure` em produção.
 - Papéis de acesso: **Admin**, **Técnico** e **Equipe**. As observações de vulnerabilidade só aparecem para Técnico e Admin.
 - O campo **religião** da ficha em papel foi removido (dado sensível desnecessário, LGPD art. 5º, II e art. 6º, III).
-- Consentimentos registrados com tipo, versão do termo e data: condicionalidades, dados sensíveis e **uso de imagem** (ECA + LGPD art. 14).
+- Consentimentos registrados com tipo, versão do termo e data: condicionalidades, dados sensíveis e **uso de imagem** (ECA + LGPD art. 14). Dados sensíveis e imagem podem ser revogados na ficha; os dados sensíveis também podem ser consentidos depois.
+- Exclusão e anonimização de cadastro (direito do titular), só para o Admin.
+- Exportação completa (CSV e backup ZIP), só para o Admin, por POST.
 - Log de auditoria das ações da equipe.
 - Páginas marcadas como `noindex` (não aparecem no Google).
 
@@ -131,7 +133,7 @@ Entregue (issues fechadas):
 - [x] Lista de cadastros com busca e filtros (#8)
 - [x] Ficha do atendido, inscrição e controle de vagas (#9)
 - [x] Observações técnicas de vulnerabilidade (#10)
-- [x] Exportação CSV (#12)
+- [x] Exportação CSV (#12) e exportação completa com backup (#28)
 - [x] Resumo para a Gerando Falcões (#13)
 - [x] Listas configuráveis de CRAS, UBS e bairros (#14)
 - [x] Política de privacidade (#15)

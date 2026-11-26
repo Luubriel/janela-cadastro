@@ -42,5 +42,5 @@ export const ROTULO_NOME_ACEITE = {
 };
 
 // Política de privacidade (/privacidade). Ao mudar o texto da página, aumente a versão e a data.
-export const VERSAO_POLITICA = "2026-11-v2";
+export const VERSAO_POLITICA = "2026-11-v3";
 export const DATA_POLITICA = "26/11/2026";

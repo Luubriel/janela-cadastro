@@ -32,9 +32,11 @@ export default function PaginaPrivacidade() {
           <p>
             Coletamos os dados da ficha de cadastro: identificação (nome, data de nascimento, documentos,
             telefone, e-mail e endereço), composição da família, situação de moradia e renda, documentos que a
-            pessoa possui, convivência e saúde. Usamos esses dados para avaliar a participação nos programas
-            sociais (Mulheres, Famílias e 50+), organizar o atendimento, as vagas e os grupos, e prestar contas
-            do nosso trabalho.
+            pessoa possui, convivência e saúde. Também registramos dados de familiares citados na ficha (nome,
+            parentesco, idade e renda, para entender a situação da família) e, antes do cadastro, os dados da
+            triagem de quem demonstra interesse (nome, telefone, CEP, bairro e a decisão da equipe). Usamos esses
+            dados para avaliar a participação nos programas sociais (Mulheres, Famílias e 50+), organizar o
+            atendimento, as vagas e os grupos, e prestar contas do nosso trabalho.
           </p>
         </Secao>
 
@@ -42,7 +44,9 @@ export default function PaginaPrivacidade() {
           <p>
             Saúde, deficiência, etnia e identidade de gênero são dados sensíveis (LGPD, art. 11). Só os
             guardamos se você der um consentimento específico no cadastro. Se não aceitar, esses campos não são
-            salvos e o cadastro segue normalmente.
+            salvos e o cadastro segue normalmente. Mesmo depois do cadastro, você pode retirar esse consentimento: os
+            dados sensíveis são então apagados da ficha. Se quiser voltar a informá-los, um novo consentimento é
+            registrado.
           </p>
           <p>
             Os dados de crianças e adolescentes são tratados no melhor interesse deles (LGPD, art. 14, e ECA).
@@ -59,10 +63,31 @@ export default function PaginaPrivacidade() {
           </p>
         </Secao>
 
-        <Secao titulo="5. Com quem compartilhamos">
+        <Secao titulo="5. Com quem compartilhamos e quem trata os dados por nós">
           <p>
             Para participantes do programa de mulheres, a ONG pode lançar os dados no sistema da parceira
             Gerando Falcões. Não vendemos nem alugamos dados para ninguém.
+          </p>
+          <p>Para o sistema funcionar, usamos três serviços de terceiros (operadores), que tratam dados só para esse fim:</p>
+          <ul className="list-disc pl-5">
+            <li>
+              <strong>Vercel</strong>: hospedagem do sistema (o programa que você acessa). Processa as suas
+              requisições e guarda registros técnicos de acesso. O sistema é executado em servidores no Brasil
+              (São Paulo).
+            </li>
+            <li>
+              <strong>Neon</strong>: banco de dados, onde ficam guardadas as fichas, as triagens e o histórico de
+              consentimentos. O banco fica na região de São Paulo (AWS).
+            </li>
+            <li>
+              <strong>ViaCEP</strong>: serviço público de consulta de CEP. Ao digitar o CEP no formulário, o seu
+              navegador consulta o ViaCEP diretamente, e só o CEP é enviado, nenhum outro dado. Se preferir, você
+              pode preencher o endereço à mão.
+            </li>
+          </ul>
+          <p>
+            A Vercel e a Neon são empresas dos Estados Unidos; por isso pode haver tratamento ou acesso técnico
+            fora do Brasil, sob as garantias contratuais dessas empresas (LGPD, art. 33).
           </p>
         </Secao>
 
@@ -70,8 +95,8 @@ export default function PaginaPrivacidade() {
           <p>
             As senhas da equipe são guardadas de forma protegida (hash), o acesso ao painel exige login,
             cada pessoa vê só o que o seu papel permite, e as ações importantes ficam registradas em um
-            histórico de auditoria. Os links de cadastro são individuais, valem por poucos dias e só podem ser
-            usados uma vez.
+            histórico de auditoria. A conexão é protegida por HTTPS e a sessão da equipe expira por inatividade. Os
+            links de cadastro são individuais, valem por poucos dias e só podem ser usados uma vez.
           </p>
         </Secao>
 
@@ -87,7 +112,8 @@ export default function PaginaPrivacidade() {
         <Secao titulo="8. Seus direitos">
           <p>
             Você pode, a qualquer momento (LGPD, art. 18): saber quais dados temos sobre você e pedir uma cópia;
-            corrigir dados incorretos; pedir a exclusão dos dados; e retirar um consentimento que tenha dado.
+            corrigir dados incorretos; pedir a exclusão dos dados; e retirar um consentimento que tenha dado
+            (inclusive o de dados sensíveis e o de uso de imagem).
           </p>
           <p>
             Ao pedir a exclusão, o administrador do sistema escolhe uma das duas formas: <strong>anonimizar</strong>{" "}

@@ -19,6 +19,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 - **Dados sensíveis**: **consentimento específico** (LGPD, art. 11, I). Na etapa 6 da ficha a pessoa escolhe "Aceito" ou "Não aceito". Se não aceitar, o servidor **não grava** etnia, gênero, saúde e deficiência (`cadastro-servidor.ts`), e o cadastro segue normalmente.
 - **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). No programa Famílias o texto é adaptado e o campo pede o nome do responsável.
 - **Uso de imagem**: autorização **opcional** para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. Pode ser **revogada** pela equipe na ficha (grava `revogadoEm`, sem apagar o histórico).
+- **Revogar e conceder dados sensíveis depois do cadastro**: na seção "Consentimentos" da ficha, ADMIN e TECNICO podem **revogar** o consentimento de dados sensíveis (grava `revogadoEm` e, na mesma transação, apaga etnia, identidade de gênero, problema de saúde, deficiência e os campos "qual") ou **registrar um novo consentimento** (nova linha em `consentimento`, com a versão atual do termo e o nome de quem aceitou). Vale sempre o consentimento **mais recente**: a edição da ficha (`editarCadastro`) só grava dados sensíveis se ele estiver aceito e não revogado, e confere isso de novo dentro da transação. O histórico completo (versão, data, quem aceitou, revogação) aparece na ficha.
 - **Condicionalidades de atendimento**: termo de ciência (comparecer, participar dos grupos etc.), aceite obrigatório para concluir o cadastro.
 - Cada aceite guarda **tipo, versão do termo, aceite/recusa, nome de quem aceitou e data/hora**. A versão atual está em `src/lib/termos.ts` (`VERSAO_TERMOS`); ao mudar qualquer texto, a versão deve ser aumentada.
 
@@ -27,7 +28,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 - Coleta só o que a ficha da ONG pede, **sem religião**.
 - Dados sensíveis só com consentimento; sem ele, ficam vazios.
 - E-mail e vários campos são opcionais.
-- Exportação de CSV **não inclui** observações técnicas.
+- A exportação é só do ADMIN. As observações técnicas ficam em arquivo **separado** (`observacoes.csv`) com log próprio.
 - O resumo para a Gerando Falcões traz só os campos listados em `src/lib/gerando-falcoes.ts`.
 - Nenhuma página de dados é guardada em cache (Cache Components desligado).
 
@@ -38,7 +39,9 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 | Triagem, convites, cadastros, inscrições, vagas | sim | sim | sim |
 | Resumo para a Gerando Falcões | sim | sim | sim |
 | Ver e registrar **observações técnicas** | não | sim | sim |
-| Exportar CSV | não | não | sim |
+| Exportar dados (CSV e backup ZIP, inclusive observações técnicas) | não | não | sim |
+| Revogar ou registrar consentimento de **dados sensíveis** | não | sim | sim |
+| Revogar autorização de uso de imagem | sim | sim | sim |
 | Gerenciar usuários e redefinir a senha de outro usuário | não | não | sim |
 | Anonimizar ou excluir um cadastro | não | não | sim |
 | Gerenciar listas (CRAS, UBS, bairros) | não | não | sim |
@@ -50,7 +53,7 @@ A checagem é feita **no servidor**, em cada página e ação (`exigirUsuario` e
 
 - **Senhas**: hash **scrypt** com sal aleatório; mínimo de 10 caracteres. A senha nunca é guardada nem registrada em log.
 - **Tokens**: sessões e convites usam tokens aleatórios de 32 bytes. O banco guarda só o **hash SHA-256**; se o banco vazar, os links e sessões não podem ser reconstruídos.
-- **Sessão**: 8 horas, cookie `httpOnly`, `sameSite=lax`, `secure` em produção. Trocar a senha encerra as outras sessões; redefinir a senha de um usuário (pelo administrador) encerra todas as dele.
+- **Sessão**: expira após **2 horas sem uso** e nunca passa de **8 horas** desde o login (a expiração é renovada no máximo a cada 15 minutos; `dal.ts`). Cookie `httpOnly`, `sameSite=lax`, `secure` em produção. Trocar a senha encerra as outras sessões; redefinir a senha de um usuário (pelo administrador) encerra todas as dele.
 - **Login**: mensagem igual para e-mail ou senha errados, e tempo de resposta parecido, para não revelar quais e-mails existem. Usuário desativado não entra.
 - **Limite de tentativas**: as falhas de login ficam na tabela `tentativa_login` (hash SHA-256 do e-mail normalizado, IP e data; funciona em serverless, sem memória local). Com **5 falhas para o mesmo e-mail** ou **20 do mesmo IP** nos últimos 15 minutos, o login fica bloqueado com a mensagem genérica "Muitas tentativas. Aguarde alguns minutos e tente de novo." (que não revela se o e-mail existe; o hash falso mantém o tempo de resposta). Login bem-sucedido limpa as falhas daquele e-mail e registros com mais de 24h são apagados a cada login e a cada falha. O IP vem de `x-forwarded-for` (primeiro valor) ou `x-real-ip`. Efeito colateral aceito: alguém pode bloquear o login de um e-mail por 15 minutos de propósito.
 - **Senha redefinida pelo administrador**: como o sistema não envia e-mails, o administrador define uma senha temporária (mínimo 10 caracteres) para outro usuário; `Usuario.trocarSenha` fica `true` e `exigirUsuario` redireciona todo o painel para "Minha conta" até o usuário definir a própria senha. O administrador não usa isso na própria conta.
@@ -73,15 +76,17 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `CADASTRO_VIA_CONVITE` | ficha enviada pelo link (sem usuário) |
 | `CRIAR_PESSOA`, `EDITAR_PESSOA` | cadastro e edição pela equipe |
 | `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | aprovar, lista de espera, trocar turno, desligar, reativar, nova inscrição, marcar Gerando Falcões |
-| `REVOGAR_CONSENTIMENTO` | revogação do uso de imagem |
+| `REVOGAR_CONSENTIMENTO` | revogação do uso de imagem ou de dados sensíveis |
+| `CONCEDER_CONSENTIMENTO` | novo consentimento de dados sensíveis registrado na ficha |
+| `CPF_EM_CONFLITO` | ficha enviada pelo convite com CPF que já era de outro cadastro (o CPF é descartado da ficha) |
 | `ANONIMIZAR_PESSOA`, `EXCLUIR_PESSOA` | direito do titular à eliminação; guardam só o id da pessoa |
 | `CRIAR_OBSERVACAO` | nova observação técnica |
 | `VER_OBSERVACOES` | abertura das observações (no máximo uma vez a cada 10 minutos por pessoa e usuário) |
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
-| `EXPORTAR` | download de CSV (`cadastros` ou `inscricoes`) |
+| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes`, que ele contém) |
 | `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS, UBS e bairros |
 
-Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco).
+Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco). O resumo de erros do servidor (`erro-log.ts`) guarda só tipo, código e mensagem curta, para não levar dados pessoais ao log da Vercel.
 
 ## Exclusão e anonimização (direito do titular)
 
@@ -90,19 +95,57 @@ Na ficha, só o ADMIN vê a seção **Excluir cadastro** (a página e a ação `
 - **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
 - **Excluir definitivamente**: apaga a pessoa e, em cascata, inscrições, família, consentimentos e observações.
 - Nas duas opções, `Convite.pessoaId` fica vazio e a **triagem de origem** do convite também é anonimizada (nome, telefone, CEP e observação), porque ela guardaria o nome e o telefone da pessoa.
-- Cadastros anonimizados **não aparecem na busca** por nome ou CPF nem em `cadastros.csv`; continuam na lista de cadastros e em `inscricoes.csv`, identificados como "Cadastro anonimizado", e não podem mais ser editados.
+- Cadastros anonimizados **não aparecem na busca** por nome ou CPF nem em `cadastros.csv`, `familia.csv`, `consentimentos.csv` e `observacoes.csv`; continuam na lista de cadastros e em `inscricoes.csv`, identificados como "Cadastro anonimizado", e não podem mais ser editados.
 - O log guarda só `ANONIMIZAR_PESSOA` ou `EXCLUIR_PESSOA` e o id; os logs antigos já não tinham dados pessoais.
+
+## Exportação completa e backup
+
+Só o ADMIN exporta, em **Cadastros > Exportar dados**. A exportação é por **POST** (formulário), não por link: uma página externa não consegue fazer o administrador logado baixar os dados (auditoria S-12), e a rota ainda recusa quando o cabeçalho `Origin` é de outro site. A CSP (`form-action 'self'`) permite o envio, que é para o próprio site. A resposta usa `attachment` e `Cache-Control: no-store`.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `cadastros.csv` | ficha completa de cada pessoa (sem anonimizadas) |
+| `inscricoes.csv` | inscrições por programa e ano (inclui anonimizadas, para estatística) |
+| `triagens.csv` | interessados da triagem, status e quem avaliou |
+| `consentimentos.csv` | histórico completo: tipo, aceito, versão do termo, data, quem aceitou, revogado em |
+| `familia.csv` | uma linha por familiar |
+| `observacoes.csv` | observações técnicas, com autor e data |
+| `backup-janela-AAAA-MM-DD.zip` | todos os arquivos acima em um ZIP só (sem compressão, gerado por `src/lib/zip.ts`, sem dependência externa) |
+
+Como o ZIP é montado na memória do servidor, ele serve ao tamanho de dados de uma ONG. Se o volume crescer muito, vale trocar por um backup do próprio Neon. O plano de continuidade (quem guarda os backups e as contas) é a issue #31.
 
 ## CSV com proteção contra injection
 
-Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmula**. Em `src/lib/csv.ts`, valores de texto que começam com esses caracteres (ou tabulação/retorno) recebem um apóstrofo à frente. O arquivo usa UTF-8 com BOM, separador `;` e aspas escapadas, para abrir corretamente no Excel em português. A exportação é só do ADMIN, registra `EXPORTAR` e usa `Cache-Control: no-store`.
+Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmula**. Em `src/lib/csv.ts`, valores de texto que começam com esses caracteres (ou tabulação/retorno) recebem um apóstrofo à frente. O arquivo usa UTF-8 com BOM, separador `;` e aspas escapadas, para abrir corretamente no Excel em português. Vale para todos os arquivos da exportação.
+
+## Cabeçalhos de segurança (CSP)
+
+`next.config.ts` envia em todas as rotas: `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` restritiva; `X-Powered-By` está desligado. A CSP libera só o próprio site e, em `connect-src`, `https://viacep.com.br` (consulta de CEP pelo navegador); também fecha `object-src`, `frame-ancestors` e `form-action`. É **sem nonce**, então `script-src` tem `'unsafe-inline'` (o Next injeta scripts de hidratação): é a única concessão, aceita para não renderizar todas as páginas a cada requisição.
+
+## Regras de negócio que protegem os dados
+
+- **Faixa etária do Famílias**: só crianças de 6 anos a 11 anos e 11 meses. O formulário avisa e a **aprovação** da inscrição é bloqueada no servidor (idade na data da aprovação). Exceções justificadas aguardam a ONG (issue #1).
+- **Duplicidade**: enquanto houver inscrição a aprovar, a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
+- **CPF no convite**: a rota pública nunca confirma que um CPF já existe (S-10); o CPF em conflito é descartado da ficha, o fato vai ao log e a ficha avisa a equipe.
+- **Busca sem CPF na URL**: o termo da busca por nome ou CPF vai por Server Action e fica num cookie `httpOnly` de 10 minutos, não na URL, no histórico do navegador nem nos logs de acesso (S-13).
+- **Geração de convite**: transação com trava por triagem, então nunca sobram dois links válidos.
 
 ## Outras proteções
 
 - **noindex**: o layout raiz define `robots: { index: false, follow: false }`, então as páginas não aparecem em buscadores.
-- **Validação no servidor** com Zod em todas as ações; consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
+- **Validação no servidor** com Zod nas ações de dados (alguns ids simples ainda são lidos sem Zod, mas sempre vão parametrizados ao Prisma); consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
 - **Concorrência**: vagas protegidas por trava de transação; CPF duplicado tratado também pelo índice único.
-- **Política de privacidade** pública em `/privacidade` (versão `2026-11-v2`, de 26/11/2026), em linguagem simples, com os direitos do titular.
+- **Política de privacidade** pública em `/privacidade` (versão `2026-11-v3`, de 26/11/2026), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
+
+## Operadores e onde os dados ficam
+
+| Operador | Papel | Localização | Dados |
+|---|---|---|---|
+| **Vercel** | Hospedagem do sistema; logs técnicos de acesso | Função na região de São Paulo (`gru1`); empresa dos EUA | Todas as requisições ao sistema |
+| **Neon** | Banco de dados PostgreSQL | AWS São Paulo; empresa dos EUA | Todos os dados do sistema |
+| **ViaCEP** | Consulta de CEP, feita pelo **navegador** da pessoa | Serviço público brasileiro | Apenas o CEP digitado |
+
+Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e podem tratar dados fora do Brasil (LGPD, art. 33); isso está dito na política. A titularidade das contas (Vercel, Neon, GitHub) e a conferência dos termos de tratamento de dados desses serviços ficam para o plano de continuidade (issue #31).
 
 ## Pendências que dependem da ONG
 
@@ -111,5 +154,6 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 - **Condicionalidades 3 e 4** (grupo de responsáveis e rede regular de ensino): podem valer só para o programa Famílias; aguardando resposta (issue #1).
 - **Revisão jurídica** dos termos e da política antes do uso real (o texto foi escrito pelo projeto, não por advogado).
 - **Responsável pelos dados** (controlador/encarregado) a definir pela ONG.
-- **Publicação**: só deve ir ao ar com HTTPS e com as variáveis de ambiente seguras (issue #2).
-- **Pedidos de exclusão ou correção**: a edição e a exclusão/anonimização existem no painel (só ADMIN). Falta a ONG definir quem recebe e responde aos pedidos dos titulares, e em quanto tempo.
+- **Publicação**: o sistema já está no ar com HTTPS (https://janela-cadastro.vercel.app). Antes de usar dados reais, confirmar que o administrador de produção usa uma senha própria e forte (e não a de exemplo do `.env.example`).
+- **Prazo de guarda da triagem**: dados de quem foi recusado ou ficou fora da área não têm prazo definido (definir com a ONG, por exemplo 12 meses, e incluir a limpeza).
+- **Pedidos de exclusão ou correção**: a edição e a exclusão/anonimização existem no painel (só ADMIN). Falta a ONG definir quem recebe e responde aos pedidos dos titulares, e em quanto tempo. Para a **cópia dos dados** do titular (art. 18, II), o ADMIN usa a exportação e entrega só as linhas daquela pessoa.

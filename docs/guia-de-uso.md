@@ -91,6 +91,15 @@ Na ficha, na seção **Inscrições**:
 
 ![Aprovar inscrição e escolher turno](imagens/09-aprovar-turno.jpg)
 
+Avisos que a ficha pode mostrar antes de aprovar:
+
+- **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar; o sistema só avisa.
+- **Fora da faixa etária** (Famílias): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento estiver fora disso, a aprovação fica bloqueada; confira se a data está certa e corrija a ficha, se for o caso.
+
+### Consentimentos (técnico e administrador)
+
+Na seção **Consentimentos** da ficha fica o histórico: tipo, versão do termo, data, quem aceitou e, se for o caso, quando foi revogado. Se a pessoa pedir para **retirar o consentimento de dados sensíveis**, clique em **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência são apagadas da ficha (o aceite antigo continua no histórico). Se ela quiser voltar a informar esses dados, use **Registrar novo consentimento de dados sensíveis** (leia o texto para a pessoa e informe o nome de quem aceitou); depois, preencha os campos em **Editar ficha**.
+
 ## 6. Observações técnicas
 
 Só quem tem perfil **Técnico** ou **Administrador** vê esta parte. Ela fica no fim da ficha, em "Vulnerabilidades sociofamiliares (preenchimento técnico)".
@@ -98,7 +107,7 @@ Só quem tem perfil **Técnico** ou **Administrador** vê esta parte. Ela fica n
 1. Escreva a observação no campo "Nova observação".
 2. Clique em **Adicionar observação**. Fica registrado quem escreveu e quando.
 
-Observações **não podem ser editadas** depois de salvas. Cada vez que alguém abre essa área, o sistema anota (para proteger as famílias). Ela não aparece na exportação.
+Observações **não podem ser editadas** depois de salvas. Cada vez que alguém abre essa área, o sistema anota (para proteger as famílias). Elas **não** vão na exportação de cadastros: só saem no arquivo próprio de observações técnicas (administrador, seção 8).
 
 ![Observações técnicas na ficha](imagens/10-observacoes-tecnicas.jpg)
 
@@ -114,12 +123,15 @@ Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcõe
 
 ## 8. Exportar os dados (administrador)
 
-1. Em **Cadastros**, clique em **Exportar CSV (cadastros)** ou **Exportar CSV (inscrições)**.
-2. O arquivo baixado abre no Excel.
+1. Em **Cadastros**, clique em **Exportar dados** e escolha o arquivo: **Cadastros**, **Inscrições**, **Triagens**, **Consentimentos**, **Membros da família** ou **Observações técnicas**. Cada botão baixa um CSV.
+2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV.
+3. Os arquivos abrem no Excel (nos ZIP, extraia antes).
+
+(A imagem abaixo mostra a versão antiga, com dois botões soltos; hoje eles ficam dentro do menu **Exportar dados**.)
 
 ![Botões de exportação](imagens/12-exportar-csv.jpg)
 
-Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-mail ou WhatsApp e apague quando não precisar mais. Cada exportação fica registrada.
+Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-mail ou WhatsApp e apague quando não precisar mais. Cada exportação fica registrada. O arquivo de observações técnicas e o ZIP contêm informações muito sensíveis: só o administrador baixa, e o ideal é guardá-los num local com acesso restrito.
 
 ## 9. Gerenciar usuários (administrador)
 

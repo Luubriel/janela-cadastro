@@ -5,7 +5,7 @@ Documentação técnica e de uso do sistema de cadastro da **Associação Janela
 | Arquivo | Para que serve |
 |---|---|
 | [problema-e-solucao.md](problema-e-solucao.md) | Contexto da ONG, problema, objetivos, fluxo da solução e escopo do MVP x trabalhos futuros |
-| [arquitetura.md](arquitetura.md) | Tecnologias e motivos, estrutura de pastas, componentes, camada de acesso, autenticação e hospedagem planejada |
+| [arquitetura.md](arquitetura.md) | Tecnologias e motivos, estrutura de pastas, componentes, camada de acesso, autenticação e hospedagem |
 | [modelo-de-dados.md](modelo-de-dados.md) | Diagrama entidade-relacionamento e descrição de cada tabela |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | Dados tratados, bases legais, papéis, proteções, auditoria e pendências com a ONG |
 | [guia-de-uso.md](guia-de-uso.md) | Passo a passo para a equipe da ONG (linguagem simples, com espaços para prints) |
