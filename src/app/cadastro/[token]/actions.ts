@@ -2,13 +2,13 @@
 
 import { registrarLog } from "@/lib/auditoria";
 import {
-  cpfJaCadastrado,
   criarPessoaComInscricao,
   erroDeCpfDuplicado,
-  MENSAGEM_CPF_DUPLICADO,
   validarCadastro,
   type EstadoCadastro,
 } from "@/lib/cadastro-servidor";
+import { ACAO_CPF_EM_CONFLITO } from "@/lib/duplicidade";
+import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/token";
 
@@ -29,14 +29,16 @@ export async function enviarCadastroConvite(
   });
   if (!convite || convite.usadoEm || convite.expiraEm <= new Date()) return { erro: MENSAGEM_LINK };
 
-  const validado = validarCadastro(formData.get("dados"), convite.programa);
+  const programa = convite.programa;
+  const validado = validarCadastro(formData.get("dados"), programa);
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
   const { dados } = validado;
 
-  if (await cpfJaCadastrado(dados.cpf)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
-
-  try {
-    const pessoaId = await prisma.$transaction(async (tx) => {
+  // S-10: a rota pública nunca confirma que um CPF já existe (senão, com um link válido, dava para testar
+  // CPFs de outras pessoas). O envio é aceito; se o CPF já pertence a outro cadastro, ele é descartado
+  // desta ficha e o fato fica no log, para a equipe ver o alerta na ficha e resolver.
+  async function gravar(descartarCpf: boolean) {
+    return prisma.$transaction(async (tx) => {
       // O convite é consumido primeiro: se alguém usou o link (ou ele expirou) nesse meio tempo, aborta.
       const agora = new Date();
       const { count } = await tx.convite.updateMany({
@@ -45,15 +47,35 @@ export async function enviarCadastroConvite(
       });
       if (count === 0) throw new ConviteIndisponivel();
 
-      const id = await criarPessoaComInscricao(tx, dados, convite.programa, "CONVITE");
+      let conflito = descartarCpf;
+      if (dados.cpf && !conflito) {
+        conflito = (await tx.pessoa.findUnique({ where: { cpf: dados.cpf }, select: { id: true } })) !== null;
+      }
+      const id = await criarPessoaComInscricao(
+        tx,
+        conflito ? { ...dados, cpf: null } : dados,
+        programa,
+        "CONVITE",
+      );
       await tx.convite.update({ where: { tokenHash }, data: { pessoaId: id } });
-      return id;
+      return { id, conflito };
     });
-    await registrarLog(null, "CADASTRO_VIA_CONVITE", "Pessoa", pessoaId);
+  }
+
+  try {
+    let r;
+    try {
+      r = await gravar(false);
+    } catch (e) {
+      // Corrida rara: outro cadastro com o mesmo CPF entrou entre a checagem e a gravação.
+      if (!erroDeCpfDuplicado(e)) throw e;
+      r = await gravar(true);
+    }
+    await registrarLog(null, "CADASTRO_VIA_CONVITE", "Pessoa", r.id);
+    if (r.conflito) await registrarLog(null, ACAO_CPF_EM_CONFLITO, "Pessoa", r.id);
   } catch (e) {
     if (e instanceof ConviteIndisponivel) return { erro: MENSAGEM_LINK };
-    if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
-    console.error("Falha ao gravar cadastro via convite", e);
+    console.error("Falha ao gravar cadastro via convite:", erroParaLog(e));
     return { erro: "Não foi possível enviar o cadastro agora. Tente de novo em instantes." };
   }
 

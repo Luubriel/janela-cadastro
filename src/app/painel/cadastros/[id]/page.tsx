@@ -5,6 +5,7 @@ import { hojeISO } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
+import { buscarPossiveisDuplicados, cpfFoiEmConflito } from "@/lib/duplicidade";
 import { foraDaFaixaFamilias, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
@@ -85,6 +86,12 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     : [];
   if (observacoes.length > 0) await registrarAberturaDeObservacoes(usuario.id, pessoa.id);
 
+  // Alerta de possível duplicidade (mesmo nome + nascimento) enquanto houver inscrição a aprovar.
+  const aguardandoAprovacao = pessoa.inscricoes.some((i) => i.status === "PRE_INSCRITA");
+  const [duplicados, cpfConflito] = aguardandoAprovacao
+    ? await Promise.all([buscarPossiveisDuplicados(pessoa.id), cpfFoiEmConflito(pessoa.id)])
+    : [[], false];
+
   // Vagas restantes por turno em cada ano em que a pessoa tem inscrição em Famílias.
   const anosFamilias = [...new Set(pessoa.inscricoes.filter((i) => i.programa === "FAMILIAS").map((i) => i.ano))];
   const ocupacao = anosFamilias.length
@@ -142,6 +149,28 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           <p role="status" className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
             {anonimizado ? "Cadastro anonimizado. " : ""}Os dados pessoais desta ficha foram apagados em{" "}
             {formatarData(pessoa.anonimizadaEm)}; restam só as inscrições e dados gerais para estatística.
+          </p>
+        )}
+        {duplicados.length > 0 && (
+          <div role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-semibold">Possível cadastro duplicado</p>
+            <p>Já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {duplicados.map((d) => (
+                <li key={d.id}>
+                  <Link href={`/painel/cadastros/${d.id}`} className="underline">
+                    {d.nomeCompleto}
+                  </Link>{" "}
+                  (cadastrada em {formatarData(d.criadoEm)})
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {cpfConflito && (
+          <p role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            O CPF informado no link já pertence a outro cadastro e não foi gravado nesta ficha. Confira se é a mesma
+            pessoa antes de aprovar.
           </p>
         )}
         {editado && (

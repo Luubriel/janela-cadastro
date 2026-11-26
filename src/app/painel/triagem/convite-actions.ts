@@ -31,28 +31,30 @@ export async function gerarConvite(
   const usuario = await exigirUsuario();
   const triagemId = String(formData.get("triagemId") ?? "");
 
-  const triagem = await prisma.triagem.findUnique({ where: { id: triagemId } });
-  if (!triagem) return { erro: "Triagem não encontrada." };
-  if (triagem.status !== "APROVADA") {
-    return { erro: "Só é possível gerar convite para triagem aprovada." };
-  }
-
-  const usado = await prisma.convite.findFirst({
-    where: { triagemId, usadoEm: { not: null } },
-    select: { id: true },
-  });
-  if (usado) return { erro: "O cadastro desta pessoa já foi preenchido; não é preciso novo convite." };
-
   const token = gerarToken();
   const agora = new Date();
   const expiraEm = new Date(agora.getTime() + VALIDADE_CONVITE_DIAS * 24 * 60 * 60 * 1000);
 
-  const [, convite] = await prisma.$transaction([
-    prisma.convite.updateMany({
+  // Transação com trava por triagem (mesma técnica das vagas): dois cliques simultâneos passam um de cada
+  // vez, então nunca sobram dois links válidos. As checagens ficam dentro da trava.
+  const r = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"convite-" + triagemId}))`;
+
+    const triagem = await tx.triagem.findUnique({ where: { id: triagemId } });
+    if (!triagem) return { erro: "Triagem não encontrada." };
+    if (triagem.status !== "APROVADA") return { erro: "Só é possível gerar convite para triagem aprovada." };
+
+    const usado = await tx.convite.findFirst({
+      where: { triagemId, usadoEm: { not: null } },
+      select: { id: true },
+    });
+    if (usado) return { erro: "O cadastro desta pessoa já foi preenchido; não é preciso novo convite." };
+
+    await tx.convite.updateMany({
       where: { triagemId, usadoEm: null, expiraEm: { gt: agora } },
       data: { expiraEm: agora },
-    }),
-    prisma.convite.create({
+    });
+    const convite = await tx.convite.create({
       data: {
         tokenHash: hashToken(token),
         programa: triagem.programa,
@@ -60,8 +62,11 @@ export async function gerarConvite(
         criadoPorId: usuario.id,
         expiraEm,
       },
-    }),
-  ]);
+    });
+    return { triagem, convite };
+  });
+  if ("erro" in r) return { erro: r.erro };
+  const { triagem, convite } = r;
   await registrarLog(usuario.id, "GERAR_CONVITE", "Convite", convite.id);
 
   const link = `${await origemDoSite()}/cadastro/${token}`;
