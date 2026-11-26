@@ -14,6 +14,17 @@ export const metadata: Metadata = { title: "Cadastros" };
 
 const POR_PAGINA = 25;
 
+// Só o ADMIN vê estes botões; observações técnicas ficam em arquivo próprio e entram no backup.
+const ARQUIVOS_EXPORTACAO: [string, string][] = [
+  ["backup", "Exportar tudo (backup, ZIP)"],
+  ["cadastros", "Cadastros (CSV)"],
+  ["inscricoes", "Inscrições (CSV)"],
+  ["triagens", "Triagens (CSV)"],
+  ["consentimentos", "Consentimentos (CSV)"],
+  ["familia", "Membros da família (CSV)"],
+  ["observacoes", "Observações técnicas (CSV)"],
+];
+
 const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const doEnum = <T extends string>(valores: Record<string, T>, v: string): T | undefined =>
   Object.values(valores).find((x) => x === v);
@@ -89,21 +100,29 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
         <div className="flex flex-wrap items-center gap-2">
           {usuario.papel === "ADMIN" && (
             <>
-              {/* Download de arquivo: precisa de <a> comum, não de navegação do Next. */}
-              {/* eslint-disable @next/next/no-html-link-for-pages */}
-              <a
-                href="/painel/cadastros/exportar?arquivo=cadastros"
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium"
-              >
-                Exportar CSV (cadastros)
-              </a>
-              <a
-                href="/painel/cadastros/exportar?arquivo=inscricoes"
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium"
-              >
-                Exportar CSV (inscrições)
-              </a>
-              {/* eslint-enable @next/next/no-html-link-for-pages */}
+              <details className="relative">
+                <summary className="cursor-pointer list-none rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium">
+                  Exportar dados
+                </summary>
+                {/* Download por POST (formulário comum): um link externo não consegue disparar a exportação. */}
+                <form
+                  method="post"
+                  action="/painel/cadastros/exportar"
+                  className="absolute right-0 z-10 mt-1 flex w-64 flex-col gap-1 rounded-md border border-slate-200 bg-white p-2 shadow-md"
+                >
+                  {ARQUIVOS_EXPORTACAO.map(([arquivo, rotulo]) => (
+                    <button
+                      key={arquivo}
+                      type="submit"
+                      name="arquivo"
+                      value={arquivo}
+                      className="rounded px-3 py-2 text-left text-sm hover:bg-slate-100"
+                    >
+                      {rotulo}
+                    </button>
+                  ))}
+                </form>
+              </details>
             </>
           )}
           <Link href="/painel/cadastros/novo" className="botao-primario inline-block">

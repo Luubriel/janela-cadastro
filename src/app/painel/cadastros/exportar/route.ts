@@ -1,7 +1,8 @@
 import { registrarLog } from "@/lib/auditoria";
 import { montarCsv } from "@/lib/csv";
 import { exigirUsuario } from "@/lib/dal";
-import { formatarData, formatarDataUtc } from "@/lib/formatar";
+import { formatarData, formatarDataHora, formatarDataUtc } from "@/lib/formatar";
+import { montarZip } from "@/lib/zip";
 import { prisma } from "@/lib/prisma";
 import {
   DOCUMENTOS,
@@ -9,6 +10,9 @@ import {
   ROTULO_ESCOLARIDADE,
   ROTULO_ESTADO_CIVIL,
   ROTULO_ETNIA,
+  ROTULO_ORIGEM,
+  ROTULO_STATUS_TRIAGEM,
+  ROTULO_TIPO_CONSENTIMENTO,
   ROTULO_GRUPO,
   ROTULO_IDENTIDADE_GENERO,
   ROTULO_INSTALACAO,
@@ -22,10 +26,11 @@ import {
   ROTULO_VINCULOS,
 } from "@/lib/rotulos";
 
-// Exportação completa, só para ADMIN. As observações técnicas NÃO fazem parte dela.
+// Exportação completa, só para ADMIN, por POST (formulário na lista de cadastros): um link externo não a dispara.
 // Dados sensíveis sem consentimento já são null no banco e continuam vazios aqui.
-// Cadastros anonimizados ficam fora de cadastros.csv (não há mais dados pessoais a exportar), mas
-// continuam em inscricoes.csv, identificados como "Cadastro anonimizado", para as estatísticas.
+// Cadastros anonimizados ficam fora de cadastros, familia, consentimentos e observacoes (não há mais dados
+// pessoais a exportar), mas continuam em inscricoes.csv, como "Cadastro anonimizado", para as estatísticas.
+// As observações técnicas ficam em arquivo próprio, com log próprio, e também entram no backup (ZIP).
 
 const simNao = (v: boolean | null) => (v === null ? "" : v ? "Sim" : "Não");
 const rot = (m: Record<string, string>, v: string | null) => (v ? (m[v] ?? v) : "");
@@ -33,15 +38,45 @@ const lista = (vs: string[], m: Record<string, string>) => vs.map((v) => m[v] ??
 const dinheiro = (v: { toNumber: () => number } | null) => (v === null ? "" : v.toNumber().toFixed(2).replace(".", ","));
 const dataUtc = (d: Date | null) => (d ? formatarDataUtc(d) : "");
 const data = (d: Date | null) => (d ? formatarData(d) : "");
+const dataHora = (d: Date | null) => (d ? formatarDataHora(d) : "");
 
-export async function GET(request: Request) {
+const GERADORES = {
+  cadastros: csvCadastros,
+  inscricoes: csvInscricoes,
+  triagens: csvTriagens,
+  consentimentos: csvConsentimentos,
+  familia: csvFamilia,
+  observacoes: csvObservacoes,
+} as const;
+type Arquivo = keyof typeof GERADORES;
+
+export async function POST(request: Request) {
   const usuario = await exigirUsuario(["ADMIN"]);
-  const arquivo = new URL(request.url).searchParams.get("arquivo");
-  if (arquivo !== "cadastros" && arquivo !== "inscricoes") {
-    return new Response("Arquivo inválido.", { status: 400 });
+
+  // Defesa extra: se o navegador informou a origem, ela precisa ser este mesmo site.
+  const origem = request.headers.get("origin");
+  if (origem && origem !== new URL(request.url).origin) return new Response("Origem inválida.", { status: 403 });
+
+  const arquivo = String((await request.formData()).get("arquivo") ?? "");
+
+  if (arquivo === "backup") {
+    const nomes = Object.keys(GERADORES) as Arquivo[];
+    const conteudos = await Promise.all(nomes.map((n) => GERADORES[n]()));
+    const zip = montarZip(nomes.map((n, i) => ({ nome: `${n}.csv`, conteudo: conteudos[i] })));
+    await registrarLog(usuario.id, "EXPORTAR", "backup");
+    await registrarLog(usuario.id, "EXPORTAR", "observacoes");
+    const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    return new Response(zip as BodyInit, {
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="backup-janela-${dia}.zip"`,
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
-  const csv = arquivo === "cadastros" ? await csvCadastros() : await csvInscricoes();
+  if (!(arquivo in GERADORES)) return new Response("Arquivo inválido.", { status: 400 });
+  const csv = await GERADORES[arquivo as Arquivo]();
   await registrarLog(usuario.id, "EXPORTAR", arquivo);
 
   return new Response(csv, {
@@ -126,5 +161,60 @@ async function csvInscricoes() {
       ROTULO_PROGRAMA[i.programa], i.ano, i.turno ? ROTULO_TURNO[i.turno] : "", ROTULO_STATUS_INSCRICAO[i.status],
       i.aprovadoPor?.nome, data(i.aprovadoEm), data(i.cadastradaGerandoFalcoesEm),
     ]),
+  );
+}
+
+async function csvTriagens() {
+  const triagens = await prisma.triagem.findMany({
+    orderBy: { criadoEm: "asc" },
+    include: { avaliadoPor: { select: { nome: true } } },
+  });
+  return montarCsv(
+    ["ID", "Nome", "Telefone", "CEP", "Bairro", "Programa", "Origem", "Status", "Observação", "Avaliado por", "Avaliado em", "Registrada em"],
+    triagens.map((t) => [
+      t.id, t.nome, t.telefone, t.cep, t.bairro, ROTULO_PROGRAMA[t.programa], ROTULO_ORIGEM[t.origem],
+      ROTULO_STATUS_TRIAGEM[t.status], t.observacao, t.avaliadoPor?.nome, dataHora(t.avaliadoEm), dataHora(t.criadoEm),
+    ]),
+  );
+}
+
+async function csvConsentimentos() {
+  const consentimentos = await prisma.consentimento.findMany({
+    where: { pessoa: { anonimizadaEm: null } },
+    orderBy: [{ pessoaId: "asc" }, { aceitoEm: "asc" }],
+    include: { pessoa: { select: { nomeCompleto: true } } },
+  });
+  return montarCsv(
+    ["ID da pessoa", "Pessoa", "Tipo", "Aceito", "Versão do termo", "Aceito em", "Quem aceitou", "Revogado em"],
+    consentimentos.map((c) => [
+      c.pessoaId, c.pessoa.nomeCompleto, ROTULO_TIPO_CONSENTIMENTO[c.tipo], simNao(c.aceito), c.versaoTermo,
+      dataHora(c.aceitoEm), c.nomeResponsavel, dataHora(c.revogadoEm),
+    ]),
+  );
+}
+
+async function csvFamilia() {
+  const membros = await prisma.membroFamiliar.findMany({
+    where: { pessoa: { anonimizadaEm: null } },
+    orderBy: [{ pessoaId: "asc" }, { nome: "asc" }],
+    include: { pessoa: { select: { nomeCompleto: true } } },
+  });
+  return montarCsv(
+    ["ID da pessoa", "Pessoa", "Nome do familiar", "Parentesco", "Data de nascimento", "Trabalha", "Renda (R$)"],
+    membros.map((m) => [
+      m.pessoaId, m.pessoa.nomeCompleto, m.nome, m.parentesco, dataUtc(m.dataNascimento), simNao(m.trabalha), dinheiro(m.renda),
+    ]),
+  );
+}
+
+async function csvObservacoes() {
+  const observacoes = await prisma.observacaoTecnica.findMany({
+    where: { pessoa: { anonimizadaEm: null } },
+    orderBy: [{ pessoaId: "asc" }, { criadoEm: "asc" }],
+    include: { pessoa: { select: { nomeCompleto: true } }, autor: { select: { nome: true } } },
+  });
+  return montarCsv(
+    ["ID da pessoa", "Pessoa", "Observação", "Autor", "Registrada em"],
+    observacoes.map((o) => [o.pessoaId, o.pessoa.nomeCompleto, o.texto, o.autor.nome, dataHora(o.criadoEm)]),
   );
 }
