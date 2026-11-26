@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DATA_POLITICA, VERSAO_POLITICA } from "@/lib/termos";
+
+export const metadata: Metadata = {
+  title: "Política de privacidade",
+  robots: { index: false, follow: false },
+};
+
+export default function PaginaPrivacidade() {
+  return (
+    <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
+      <article className="h-fit w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
+        <p className="text-sm font-medium text-emerald-700">Associação Janela para o Futuro</p>
+        <h1 className="mt-1 text-2xl font-semibold">Política de privacidade</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Última atualização: {DATA_POLITICA} · versão {VERSAO_POLITICA}
+        </p>
+        <p className="mt-4 text-slate-700">
+          Aqui explicamos, em linguagem simples, como cuidamos dos seus dados no cadastro da ONG, de acordo
+          com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).
+        </p>
+
+        <Secao titulo="1. Quem é responsável pelos seus dados">
+          <p>
+            A <strong>Associação Janela para o Futuro</strong>, de Taboão da Serra/SP, é a controladora dos
+            dados: é ela quem decide como eles são usados.
+          </p>
+        </Secao>
+
+        <Secao titulo="2. Quais dados coletamos e para quê">
+          <p>
+            Coletamos os dados da ficha de cadastro: identificação (nome, data de nascimento, documentos,
+            telefone, e-mail e endereço), composição da família, situação de moradia e renda, documentos que a
+            pessoa possui, convivência e saúde. Usamos esses dados para avaliar a participação nos programas
+            sociais (Mulheres, Famílias e 50+), organizar o atendimento, as vagas e os grupos, e prestar contas
+            do nosso trabalho.
+          </p>
+        </Secao>
+
+        <Secao titulo="3. Dados sensíveis e dados de crianças">
+          <p>
+            Saúde, deficiência, etnia e identidade de gênero são dados sensíveis (LGPD, art. 11). Só os
+            guardamos se você der um consentimento específico no cadastro. Se não aceitar, esses campos não são
+            salvos e o cadastro segue normalmente.
+          </p>
+          <p>
+            Os dados de crianças e adolescentes são tratados no melhor interesse deles (LGPD, art. 14, e ECA).
+            No programa Famílias, quem dá os consentimentos e a autorização de uso de imagem é o responsável
+            legal. A autorização de uso de imagem é separada e opcional: dizer &quot;não&quot; não afeta o
+            atendimento.
+          </p>
+        </Secao>
+
+        <Secao titulo="4. Quem tem acesso">
+          <p>
+            Só a equipe da ONG que tem login no sistema, com papéis diferentes. As observações técnicas de
+            vulnerabilidade sociofamiliar só podem ser vistas por técnicos e administradores.
+          </p>
+        </Secao>
+
+        <Secao titulo="5. Com quem compartilhamos">
+          <p>
+            Para participantes do programa de mulheres, a ONG pode lançar os dados no sistema da parceira
+            Gerando Falcões. Não vendemos nem alugamos dados para ninguém.
+          </p>
+        </Secao>
+
+        <Secao titulo="6. Como protegemos">
+          <p>
+            As senhas da equipe são guardadas de forma protegida (hash), o acesso ao painel exige login,
+            cada pessoa vê só o que o seu papel permite, e as ações importantes ficam registradas em um
+            histórico de auditoria. Os links de cadastro são individuais, valem por poucos dias e só podem ser
+            usados uma vez.
+          </p>
+        </Secao>
+
+        <Secao titulo="7. Por quanto tempo guardamos">
+          {/* TODO: a ONG precisa confirmar o prazo de guarda (prestação de contas / exigência de parceiros). */}
+          <p>
+            Guardamos os dados enquanto houver vínculo com a ONG e, depois, pelo prazo exigido para a
+            prestação de contas e para o cumprimento de obrigações legais. Passado esse prazo, os dados são
+            apagados ou anonimizados.
+          </p>
+        </Secao>
+
+        <Secao titulo="8. Seus direitos">
+          <p>
+            Você pode, a qualquer momento (LGPD, art. 18): saber quais dados temos sobre você e pedir uma cópia;
+            corrigir dados incorretos; pedir a exclusão dos dados; e retirar um consentimento que tenha dado.
+          </p>
+          {/* TODO: informar aqui o contato oficial da ONG para pedidos de titulares (e-mail ou telefone). */}
+          <p>
+            Para fazer qualquer pedido, fale com a equipe da Associação Janela para o Futuro, pessoalmente ou
+            pelo mesmo canal em que recebeu o link do cadastro.
+          </p>
+        </Secao>
+
+        <p className="mt-8 text-sm">
+          <Link href="/" className="text-emerald-800 underline">
+            ← Página inicial
+          </Link>
+        </p>
+      </article>
+    </main>
+  );
+}
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-6 flex flex-col gap-2 text-slate-700">
+      <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
+      {children}
+    </section>
+  );
+}

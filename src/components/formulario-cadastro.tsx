@@ -752,6 +752,13 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
                 : "Enviar cadastro"}
         </button>
       </div>
+
+      <p className="text-center text-sm text-slate-600">
+        <a href="/privacidade" target="_blank" rel="noopener" className="underline">
+          Política de privacidade
+        </a>{" "}
+        (abre em outra aba)
+      </p>
     </form>
   );
 }
@@ -893,7 +900,13 @@ function Termos({
 
       <section className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3">
         <h4 className="font-semibold">{DADOS_SENSIVEIS.titulo}</h4>
-        <p className="text-sm text-slate-700">{DADOS_SENSIVEIS.texto}</p>
+        <p className="text-sm text-slate-700">
+          {DADOS_SENSIVEIS.texto}{" "}
+          <a href="/privacidade" target="_blank" rel="noopener" className="text-emerald-800 underline">
+            Leia a política de privacidade
+          </a>
+          .
+        </p>
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{DADOS_SENSIVEIS.aviso}</p>
         <Opcoes
           nome="consentimentoDadosSensiveis"

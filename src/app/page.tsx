@@ -13,6 +13,11 @@ export default function PaginaInicial() {
         <Link href="/login" className="botao-primario mt-8 inline-block">
           Acesso da equipe
         </Link>
+        <p className="mt-6 text-sm">
+          <Link href="/privacidade" className="text-slate-600 underline">
+            Política de privacidade
+          </Link>
+        </p>
       </div>
     </main>
   );

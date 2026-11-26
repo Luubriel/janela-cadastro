@@ -40,3 +40,7 @@ export const ROTULO_NOME_ACEITE = {
   padrao: "Nome de quem está aceitando",
   familias: "Nome do(a) responsável que está aceitando",
 };
+
+// Política de privacidade (/privacidade). Ao mudar o texto da página, aumente a versão e a data.
+export const VERSAO_POLITICA = "2026-11-v1";
+export const DATA_POLITICA = "26/11/2026";
