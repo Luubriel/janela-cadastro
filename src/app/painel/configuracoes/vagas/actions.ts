@@ -71,3 +71,41 @@ export async function salvarLimite(_e: EstadoLimite, formData: FormData): Promis
   revalidatePath("/painel/cadastros/[id]", "page");
   return { sucesso: "Limite salvo." };
 }
+
+/** Copia os limites de um ano para outro (só os que ainda não existem no ano de destino). */
+export async function copiarLimites(_e: EstadoLimite, formData: FormData): Promise<EstadoLimite> {
+  const admin = await exigirUsuario(["ADMIN"]);
+  const r = z
+    .object({ origem: z.coerce.number().int().min(2020).max(2100), destino: z.coerce.number().int().min(2020).max(2100) })
+    .safeParse({ origem: formData.get("origem"), destino: formData.get("destino") });
+  if (!r.success || r.data.origem === r.data.destino) return { erro: "Anos inválidos." };
+  const { origem, destino } = r.data;
+
+  try {
+    const criados = await prisma.$transaction(async (tx) => {
+      const [de, existentes] = await Promise.all([
+        tx.limiteVagas.findMany({ where: { ano: origem } }),
+        tx.limiteVagas.findMany({ where: { ano: destino } }),
+      ]);
+      const novos = de.filter((l) => !existentes.some((e) => e.programa === l.programa && e.turno === l.turno));
+      const ids: string[] = [];
+      for (const l of novos) {
+        // Nunca copia um limite abaixo das vagas ativas que o ano de destino já tem.
+        await travarVagas(tx, l.programa, destino, l.turno);
+        const ocupadas = await vagasOcupadas(tx, l.programa, destino, l.turno);
+        const c = await tx.limiteVagas.create({
+          data: { programa: l.programa, ano: destino, turno: l.turno, vagas: Math.max(l.vagas, ocupadas), atualizadoPorId: admin.id },
+        });
+        ids.push(c.id);
+      }
+      return ids;
+    });
+    for (const id of criados) await registrarLog(admin.id, "ALTERAR_LIMITE_VAGAS", "LimiteVagas", id);
+    revalidatePath("/painel/configuracoes/vagas");
+    revalidatePath("/painel");
+    return { sucesso: criados.length ? `${criados.length} limite(s) copiado(s) de ${origem}.` : "Nada a copiar: o ano já tem esses limites." };
+  } catch (e) {
+    console.error("Falha ao copiar limites de vagas:", erroParaLog(e));
+    return { erro: "Não foi possível copiar agora. Tente de novo em instantes." };
+  }
+}

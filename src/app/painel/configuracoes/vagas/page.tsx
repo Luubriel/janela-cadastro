@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { Programa } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { FormularioNovoLimite, LinhaLimite } from "./componentes";
+import { BotaoCopiarLimites, FormularioNovoLimite, LinhaLimite } from "./componentes";
 
 export const metadata: Metadata = { title: "Limites de vagas" };
 
@@ -17,6 +17,10 @@ export default async function PaginaVagas() {
       .filter((a) => a.programa === programa && a.ano === ano && (turno === null || a.turno === turno))
       .reduce((n, a) => n + a._count, 0);
 
+  const anoAtual = new Date().getFullYear();
+  const semLimitesNoAno = !limites.some((l) => l.ano === anoAtual);
+  const temAnoAnterior = limites.some((l) => l.ano === anoAtual - 1);
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -28,9 +32,18 @@ export default async function PaginaVagas() {
         </p>
       </div>
 
+      {semLimitesNoAno && (
+        <div role="status" className="flex flex-col gap-3 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>
+            Não há limites cadastrados para {anoAtual}: neste ano as aprovações não são travadas por vagas.
+          </p>
+          {temAnoAnterior && <BotaoCopiarLimites origem={anoAtual - 1} destino={anoAtual} />}
+        </div>
+      )}
+
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Novo limite</h2>
-        <FormularioNovoLimite anoAtual={new Date().getFullYear()} />
+        <FormularioNovoLimite anoAtual={anoAtual} />
       </section>
 
       <section className="flex flex-col gap-3">

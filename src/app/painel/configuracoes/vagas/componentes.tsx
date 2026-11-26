@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { Programa, Turno } from "@/generated/prisma/enums";
 import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
-import { salvarLimite } from "./actions";
+import { copiarLimites, salvarLimite } from "./actions";
 
 function Mensagens({ estado }: { estado: { erro?: string; sucesso?: string } | undefined }) {
   return (
@@ -110,6 +110,20 @@ export function FormularioNovoLimite({ anoAtual }: { anoAtual: number }) {
       </label>
       <button type="submit" disabled={salvando} className="botao-primario">
         {salvando ? "Salvando..." : "Salvar limite"}
+      </button>
+      <Mensagens estado={estado} />
+    </form>
+  );
+}
+
+export function BotaoCopiarLimites({ origem, destino }: { origem: number; destino: number }) {
+  const [estado, acao, copiando] = useActionState(copiarLimites, undefined);
+  return (
+    <form action={acao} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="origem" value={origem} />
+      <input type="hidden" name="destino" value={destino} />
+      <button type="submit" disabled={copiando} className="botao-primario">
+        {copiando ? "Copiando..." : `Copiar limites de ${origem} para ${destino}`}
       </button>
       <Mensagens estado={estado} />
     </form>
