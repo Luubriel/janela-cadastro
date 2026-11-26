@@ -30,15 +30,25 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
 
   return (
     <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
-      <div className="h-fit w-full max-w-2xl rounded-2xl border border-gray-200 border-t-4 border-t-marca-500 bg-white p-4 shadow-md sm:p-6">
-        <Logo largura={96} priority className="mx-auto mb-2 h-auto w-24" />
-        <p className="text-center text-sm font-medium text-marca-700">Associação Janela para o Futuro</p>
+      <div className="h-fit w-full max-w-2xl rounded-2xl border border-gray-100 border-t-4 border-t-marca-500 bg-white p-4 shadow-md sm:p-6">
+        <div className="mb-5 flex items-center gap-3 sm:gap-4">
+          <Logo largura={96} priority className="h-auto w-16 shrink-0 sm:w-24" />
+          <div>
+            <p className="text-sm font-semibold text-marca-700">Associação Janela para o Futuro</p>
+            {valido ? (
+              <>
+                <h1 className="text-2xl leading-tight font-bold">Cadastro</h1>
+                <p className="text-gray-700">
+                  Programa: <strong>{ROTULO_PROGRAMA[convite.programa]}</strong>
+                </p>
+              </>
+            ) : (
+              <h1 className="text-2xl leading-tight font-bold">Link indisponível</h1>
+            )}
+          </div>
+        </div>
         {valido ? (
           <>
-            <h1 className="mb-1 text-2xl font-semibold">Cadastro</h1>
-            <p className="mb-5 text-gray-700">
-              Programa: <strong>{ROTULO_PROGRAMA[convite.programa]}</strong>
-            </p>
             <FormularioCadastro
               modo="convite"
               acao={enviarCadastroConvite}
@@ -49,7 +59,6 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
           </>
         ) : (
           <>
-            <h1 className="mb-3 text-2xl font-semibold">Link indisponível</h1>
             <p role="alert" className="text-gray-700">
               Este link não é mais válido. Fale com a equipe da Janela para o Futuro.
             </p>

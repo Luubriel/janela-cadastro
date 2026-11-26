@@ -7,7 +7,7 @@
  * Os tons marcados como "derivado" não existem no site: foram calculados para dar contraste AA.
  */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-nunito);
 }
 
 @theme {
@@ -33,6 +33,21 @@
 
   /* Fundo da página: branco levemente azulado (derivado) */
   --color-fundo: #f4f8ff;
+}
+
+/* Celular: texto um pouco maior (17 px), pois o público usa o formulário no telefone. */
+@media (max-width: 639px) {
+  html {
+    font-size: 106.25%;
+  }
+}
+
+/* Campos perto do rodapé fixo do formulário não ficam escondidos atrás dos botões. */
+input,
+select,
+textarea,
+summary {
+  scroll-margin-bottom: 8rem;
 }
 
 body {

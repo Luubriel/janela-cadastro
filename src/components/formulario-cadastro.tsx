@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Programa } from "@/generated/prisma/enums";
 import { foraDaFaixaFamilias, TEXTO_FAIXA_FAMILIAS } from "@/lib/faixa-etaria";
 import {
@@ -70,6 +70,11 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? { ...DADOS_INICIAIS, programa: programa ?? "" });
   const [etapa, setEtapa] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
+  // Na edição, já abre o grupo se algum campo opcional estiver preenchido.
+  const [maisAberto, setMaisAberto] = useState(
+    Boolean(dadosIniciais && (dadosIniciais.nomeSocial || dadosIniciais.rg || dadosIniciais.cidadeNascimento || dadosIniciais.telefoneSecundario || dadosIniciais.email)),
+  );
+  const alertaErro = useRef<HTMLParagraphElement>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
   const cepAtual = useRef("");
   const topo = useRef<HTMLDivElement>(null);
@@ -78,7 +83,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
     async (anterior: EstadoCadastro, formData: FormData) => {
       const r = await acao(anterior, formData);
       if (r?.erro) {
-        setErro(r.erro);
+        mostrarErro(r.erro);
         if (r.etapa) setEtapa(r.etapa);
       }
       return r;
@@ -92,6 +97,17 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   function set<K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) {
     setDados((d) => ({ ...d, [campo]: valor }));
   }
+
+  // Erros nos campos do grupo "Mais informações" abrem o grupo para a pessoa ver o campo.
+  function mostrarErro(mensagem: string) {
+    if (/secundário|e-mail/i.test(mensagem)) setMaisAberto(true);
+    setErro(mensagem);
+  }
+
+  // Com os botões fixos no rodapé do celular, o aviso de erro pode ficar fora da tela: traz para o centro.
+  useEffect(() => {
+    if (erro) alertaErro.current?.scrollIntoView({ block: "center" });
+  }, [erro]);
 
   function irParaTopo() {
     topo.current?.scrollIntoView({ block: "start" });
@@ -110,7 +126,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   function avancar() {
     const problema = validarEtapa(etapa, dados, escolherPrograma);
     if (problema) {
-      setErro(problema);
+      mostrarErro(problema);
       return;
     }
     mudarEtapa(etapa + 1);
@@ -123,7 +139,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       if (edicao && i === TOTAL_ETAPAS) continue; // os termos não são alterados na edição
       const problema = validarEtapa(i, dados, escolherPrograma);
       if (problema) {
-        setErro(problema);
+        mostrarErro(problema);
         setEtapa(i);
         return;
       }
@@ -191,11 +207,11 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       <div role="status" className="py-4 text-center">
         <p className="text-3xl">✓</p>
         <h1 className="mt-2 text-2xl font-semibold">
-          {modo === "convite" ? "Cadastro enviado!" : "Cadastro salvo!"}
+          {modo === "convite" ? "Recebemos seu cadastro!" : "Cadastro salvo!"}
         </h1>
         {modo === "convite" ? (
           <p className="mt-3 text-gray-700">
-            A equipe da Janela para o Futuro vai entrar em contato. Obrigado, {estado.sucesso.nome.split(" ")[0]}!
+            A equipe da Janela para o Futuro vai entrar em contato pelo WhatsApp. Obrigado, {estado.sucesso.nome.split(" ")[0]}!
           </p>
         ) : (
           <>
@@ -220,25 +236,20 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   const somaRendas = somarRendas(dados.membros);
 
   return (
-    <form onSubmit={submeter} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submeter} noValidate className="flex flex-col gap-6">
       <div ref={topo} className="scroll-mt-4">
-        <p className="text-sm font-medium text-marca-700">
-          Etapa {etapa} de {TOTAL_ETAPAS}
-        </p>
-        <h2 className="text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
-        <div
-          className="mt-3 h-3 overflow-hidden rounded-full bg-gray-200"
-          role="progressbar"
-          aria-valuemin={1}
-          aria-valuemax={TOTAL_ETAPAS}
-          aria-valuenow={etapa}
-        >
-          <div className="h-full bg-marca-600 transition-all" style={{ width: `${(etapa / TOTAL_ETAPAS) * 100}%` }} />
-        </div>
+        <Progresso etapa={etapa} />
+        <h2 className="mt-4 text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
       </div>
 
+      {modo === "convite" && etapa === 1 && (
+        <p className="rounded-xl bg-marca-50 px-4 py-3 text-marca-800">
+          Olá! O cadastro leva uns 10 minutos. Você pode voltar e corrigir qualquer resposta antes de enviar.
+        </p>
+      )}
+
       {etapa === 1 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
           {escolherPrograma && (
             <Campo rotulo="Programa *" className="sm:col-span-2">
               <select
@@ -265,9 +276,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               autoComplete="name"
               className="campo"
             />
-          </Campo>
-          <Campo rotulo="Nome social (se houver)" className="sm:col-span-2">
-            <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
           </Campo>
 
           <Campo rotulo="Data de nascimento *">
@@ -297,16 +305,6 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             />
           </Campo>
 
-          <Campo rotulo="RG (opcional)">
-            <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
-          </Campo>
-          <Campo rotulo="Cidade onde nasceu">
-            <input
-              value={dados.cidadeNascimento}
-              onChange={(e) => set("cidadeNascimento", e.target.value)}
-              className="campo"
-            />
-          </Campo>
 
           <Campo rotulo="Telefone principal *">
             <input
@@ -328,24 +326,49 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             />
           </Grupo>
 
-          <Campo rotulo="Telefone secundário (opcional)">
-            <input
-              type="tel"
-              inputMode="numeric"
-              value={dados.telefoneSecundario}
-              onChange={(e) => set("telefoneSecundario", mascaraTelefone(e.target.value))}
-              className="campo"
-            />
-          </Campo>
-          <Campo rotulo="E-mail (opcional)">
-            <input
-              type="email"
-              autoComplete="email"
-              value={dados.email}
-              onChange={(e) => set("email", e.target.value)}
-              className="campo"
-            />
-          </Campo>
+          <details
+            open={maisAberto}
+            onToggle={(e) => setMaisAberto(e.currentTarget.open)}
+            className="rounded-lg bg-gray-50 px-4 py-1 sm:col-span-2"
+          >
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-marca-700">
+              Mais informações (opcional)
+            </summary>
+            <div className="grid grid-cols-1 gap-5 pb-4 sm:grid-cols-2 sm:gap-4">
+              <Campo rotulo="Nome social (se houver)">
+                <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
+              </Campo>
+              <Campo rotulo="RG (opcional)">
+                <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
+              </Campo>
+              <Campo rotulo="Cidade onde nasceu">
+                <input
+                  value={dados.cidadeNascimento}
+                  onChange={(e) => set("cidadeNascimento", e.target.value)}
+                  className="campo"
+                />
+              </Campo>
+              <Campo rotulo="Telefone secundário (opcional)">
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={dados.telefoneSecundario}
+                  onChange={(e) => set("telefoneSecundario", mascaraTelefone(e.target.value))}
+                  className="campo"
+                />
+              </Campo>
+              <Campo rotulo="E-mail (opcional)">
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={dados.email}
+                  onChange={(e) => set("email", e.target.value)}
+                  className="campo"
+                />
+              </Campo>
+            </div>
+          </details>
+
 
           <Campo rotulo="CEP">
             <input
@@ -531,7 +554,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       )}
 
       {etapa === 3 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
           <Campo rotulo="CRAS de referência" className="sm:col-span-2">
             <input
               list="sugestoes-cras"
@@ -660,7 +683,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       )}
 
       {etapa === 5 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
           <Campo rotulo="O que você faz para o lazer?" className="sm:col-span-2">
             <input value={dados.lazer} onChange={(e) => set("lazer", e.target.value)} className="campo" />
           </Campo>
@@ -733,12 +756,24 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
       )}
 
       {erro && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p
+          ref={alertaErro}
+          role="alert"
+          className="scroll-mb-32 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
           {erro}
         </p>
       )}
 
-      <div className="flex gap-3">
+      <p className="text-center text-sm text-gray-600">
+        <a href="/privacidade" target="_blank" rel="noopener" className="underline">
+          Política de privacidade
+        </a>{" "}
+        (abre em outra aba)
+      </p>
+
+      {/* No celular os botões ficam fixos no rodapé (com o espaço do cartão por baixo, para não cobrir o último campo). */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         {etapa > 1 && (
           <button
             type="button"
@@ -759,14 +794,62 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
                 : "Enviar cadastro"}
         </button>
       </div>
-
-      <p className="text-center text-sm text-gray-600">
-        <a href="/privacidade" target="_blank" rel="noopener" className="underline">
-          Política de privacidade
-        </a>{" "}
-        (abre em outra aba)
-      </p>
     </form>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Progresso por etapas (bolinhas numeradas)
+// ---------------------------------------------------------------------
+const ROTULO_PROGRESSO = ["Você", "Família", "Casa e renda", "Documentos", "Saúde", "Revisão"];
+
+function Progresso({ etapa }: { etapa: number }) {
+  return (
+    <nav aria-label="Progresso do cadastro">
+      <ol className="flex items-start">
+        {ROTULO_PROGRESSO.map((rotulo, i) => {
+          const n = i + 1;
+          const atual = n === etapa;
+          const concluida = n < etapa;
+          return (
+            <li
+              key={rotulo}
+              aria-current={atual ? "step" : undefined}
+              className="relative flex flex-1 flex-col items-center gap-1 text-center"
+            >
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-4 right-1/2 h-0.5 w-full ${n <= etapa ? "bg-marca-600" : "bg-gray-300"}`}
+                />
+              )}
+              <span
+                aria-hidden
+                className={`relative z-10 flex size-8 items-center justify-center rounded-full text-sm font-bold ${
+                  atual
+                    ? "bg-marca-600 text-white ring-4 ring-marca-200"
+                    : concluida
+                      ? "bg-marca-700 text-white"
+                      : "border-2 border-gray-400 bg-white text-gray-600"
+                }`}
+              >
+                {concluida ? "✓" : n}
+              </span>
+              <span
+                aria-hidden
+                className={`text-[0.7rem] leading-tight ${atual ? "font-bold text-gray-900" : "text-gray-600"}`}
+              >
+                {rotulo}
+              </span>
+              <span className="sr-only">
+                Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
+                {concluida ? " (concluída)" : atual ? " (etapa atual)" : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
