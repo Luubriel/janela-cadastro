@@ -26,6 +26,7 @@ erDiagram
         string nome
         string email UK
         string senhaHash
+        boolean trocarSenha
         enum papel "ADMIN, TECNICO, EQUIPE"
         boolean ativo
     }
@@ -60,6 +61,7 @@ erDiagram
         string nomeCompleto
         string cpf UK
         date dataNascimento
+        datetime anonimizadaEm
         string telefonePrincipal
         enum etnia "sensivel"
         enum identidadeGenero "sensivel"
@@ -122,6 +124,7 @@ erDiagram
 | Tabela | Para que serve |
 |---|---|
 | `usuario` | Pessoa da equipe com acesso ao painel. Guarda o hash da senha (nunca a senha), o papel (`ADMIN`, `TECNICO`, `EQUIPE`) e se está ativa. Usuários são desativados, não apagados. |
+| `tentativa_login` | Falhas de login (hash SHA-256 do e-mail, IP e data) para o limite de tentativas; registros com mais de 24 h são apagados. |
 | `sessao` | Sessão de login. Guarda só o hash (SHA-256) do token do cookie e a data de expiração (8 h). |
 | `triagem` | Interessado que ainda não é atendido: nome, telefone, CEP/bairro, programa, origem do contato e o resultado do estudo de território (status, observação, quem avaliou e quando). |
 | `convite` | Link único gerado para uma triagem aprovada. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. |

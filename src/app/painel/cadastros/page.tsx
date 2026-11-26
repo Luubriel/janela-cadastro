@@ -21,6 +21,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const sp = await searchParams;
   const ano = new Date().getFullYear();
 
+  const excluido = primeiro(sp.excluido) === "1";
   const busca = primeiro(sp.busca).trim().slice(0, 100);
   const programa = doEnum(Programa, primeiro(sp.programa));
   const status = doEnum(StatusInscricao, primeiro(sp.status));
@@ -106,6 +107,12 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           </Link>
         </div>
       </div>
+
+      {excluido && (
+        <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          Cadastro excluído definitivamente.
+        </p>
+      )}
 
       <form
         method="get"

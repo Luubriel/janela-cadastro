@@ -26,8 +26,9 @@ export async function criarObservacao(_e: EstadoAcao, formData: FormData): Promi
   const r = ObservacaoSchema.safeParse({ pessoaId: formData.get("pessoaId"), texto: formData.get("texto") });
   if (!r.success) return { erro: r.error.issues[0].message };
 
-  const pessoa = await prisma.pessoa.findUnique({ where: { id: r.data.pessoaId }, select: { id: true } });
+  const pessoa = await prisma.pessoa.findUnique({ where: { id: r.data.pessoaId }, select: { id: true, anonimizadaEm: true } });
   if (!pessoa) return { erro: "Cadastro não encontrado." };
+  if (pessoa.anonimizadaEm) return { erro: "Este cadastro foi anonimizado." };
 
   const obs = await prisma.observacaoTecnica.create({
     data: { pessoaId: pessoa.id, texto: r.data.texto, autorId: usuario.id },

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
 import { pessoaParaDados } from "@/lib/cadastro-ficha";
 import { exigirUsuario } from "@/lib/dal";
@@ -24,6 +24,7 @@ export default async function PaginaEditarFicha({ params }: PageProps<"/painel/c
     },
   });
   if (!pessoa) notFound();
+  if (pessoa.anonimizadaEm) redirect(`/painel/cadastros/${pessoa.id}`);
 
   const programa = pessoa.inscricoes.find((i) => i.programa === "FAMILIAS")?.programa ??
     pessoa.inscricoes[0]?.programa ?? "MULHERES";

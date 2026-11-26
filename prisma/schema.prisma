@@ -259,6 +259,9 @@ model Pessoa {
   origemCadastro OrigemCadastro @default(PAINEL)
   criadoEm       DateTime       @default(now())
   atualizadoEm   DateTime       @updatedAt
+  // Preenchido quando o cadastro foi anonimizado (direito do titular): sobram só inscrições e
+  // dados agregados para estatística.
+  anonimizadaEm  DateTime?
 
   membrosFamilia MembroFamiliar[]
   inscricoes     Inscricao[]

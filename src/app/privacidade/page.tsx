@@ -89,6 +89,14 @@ export default function PaginaPrivacidade() {
             Você pode, a qualquer momento (LGPD, art. 18): saber quais dados temos sobre você e pedir uma cópia;
             corrigir dados incorretos; pedir a exclusão dos dados; e retirar um consentimento que tenha dado.
           </p>
+          <p>
+            Ao pedir a exclusão, o administrador do sistema escolhe uma das duas formas: <strong>anonimizar</strong>{" "}
+            o cadastro (apagamos nome, documentos, contatos, endereço, informações de saúde, família e
+            observações; ficam apenas a inscrição e dados gerais, como bairro, cidade e ano de nascimento, sem
+            nenhuma ligação com você) ou <strong>excluir definitivamente</strong> tudo o que está ligado ao seu
+            cadastro. Nos dois casos os consentimentos deixam de valer e o registro de auditoria guarda apenas
+            que a ação ocorreu, sem seus dados.
+          </p>
           {/* TODO: informar aqui o contato oficial da ONG para pedidos de titulares (e-mail ou telefone). */}
           <p>
             Para fazer qualquer pedido, fale com a equipe da Associação Janela para o Futuro, pessoalmente ou

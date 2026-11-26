@@ -24,6 +24,8 @@ import {
 
 // Exportação completa, só para ADMIN. As observações técnicas NÃO fazem parte dela.
 // Dados sensíveis sem consentimento já são null no banco e continuam vazios aqui.
+// Cadastros anonimizados ficam fora de cadastros.csv (não há mais dados pessoais a exportar), mas
+// continuam em inscricoes.csv, identificados como "Cadastro anonimizado", para as estatísticas.
 
 const simNao = (v: boolean | null) => (v === null ? "" : v ? "Sim" : "Não");
 const rot = (m: Record<string, string>, v: string | null) => (v ? (m[v] ?? v) : "");
@@ -53,6 +55,7 @@ export async function GET(request: Request) {
 
 async function csvCadastros() {
   const pessoas = await prisma.pessoa.findMany({
+    where: { anonimizadaEm: null },
     orderBy: { criadoEm: "asc" },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },

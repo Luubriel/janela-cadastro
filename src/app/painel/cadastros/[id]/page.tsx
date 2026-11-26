@@ -45,6 +45,7 @@ import {
   FormTrocarTurno,
   type Vagas,
 } from "./controles";
+import { FormExcluir } from "./form-excluir";
 import { criarObservacao } from "./observacoes-actions";
 
 export const metadata: Metadata = { title: "Ficha" };
@@ -60,7 +61,7 @@ const lista = (valores: string[], rotulos: Record<string, string>, outros?: stri
 export default async function PaginaFicha({ params, searchParams }: PageProps<"/painel/cadastros/[id]">) {
   const usuario = await exigirUsuario();
   const { id } = await params;
-  const { editado } = await searchParams;
+  const { editado, anonimizado } = await searchParams;
 
   const pessoa = await prisma.pessoa.findUnique({
     where: { id },
@@ -97,6 +98,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     return { MANHA: VAGAS_POR_TURNO - usadas("MANHA"), TARDE: VAGAS_POR_TURNO - usadas("TARDE") };
   };
 
+  const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
   const anoAtual = new Date().getFullYear();
   const imagemAtual = pessoa.consentimentos.find((c) => c.tipo === "USO_IMAGEM");
@@ -129,10 +131,18 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
             </p>
           </div>
-          <Link href={`/painel/cadastros/${pessoa.id}/editar`} className="botao-primario inline-block">
-            Editar ficha
-          </Link>
+          {!anonimizada && (
+            <Link href={`/painel/cadastros/${pessoa.id}/editar`} className="botao-primario inline-block">
+              Editar ficha
+            </Link>
+          )}
         </div>
+        {pessoa.anonimizadaEm && (
+          <p role="status" className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
+            {anonimizado ? "Cadastro anonimizado. " : ""}Os dados pessoais desta ficha foram apagados em{" "}
+            {formatarData(pessoa.anonimizadaEm)}; restam só as inscrições e dados gerais para estatística.
+          </p>
+        )}
         {editado && (
           <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
             Ficha atualizada.
@@ -238,9 +248,13 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
       <Secao titulo="Identificação">
         <Dados>
           <Item rotulo="Telefone">
-            {pessoa.telefonePrincipal}
-            {pessoa.principalWhatsapp ? " (WhatsApp)" : ""}
-            {pessoa.telefoneSecundario ? ` · ${pessoa.telefoneSecundario}` : ""}
+            {pessoa.telefonePrincipal && (
+              <>
+                {pessoa.telefonePrincipal}
+                {pessoa.principalWhatsapp ? " (WhatsApp)" : ""}
+                {pessoa.telefoneSecundario ? ` · ${pessoa.telefoneSecundario}` : ""}
+              </>
+            )}
           </Item>
           <Item rotulo="E-mail">{pessoa.email}</Item>
           <Item rotulo="Endereço" largo>
@@ -387,7 +401,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         )}
       </Secao>
 
-      {verObservacoes && (
+      {verObservacoes && !anonimizada && (
         <Secao titulo="Vulnerabilidades sociofamiliares (preenchimento técnico)">
           <p className="text-sm text-slate-600">
             Visível apenas para Técnico e Administrador. Cada registro guarda o autor e a data.
@@ -420,6 +434,24 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               ))}
             </ul>
           )}
+        </Secao>
+      )}
+
+      {usuario.papel === "ADMIN" && (
+        <Secao titulo="Excluir cadastro">
+          <p className="text-sm text-slate-600">
+            Atende ao pedido de eliminação dos dados feito pela pessoa titular (LGPD, art. 18, VI). Só o
+            administrador vê esta seção, e a ação fica registrada na auditoria apenas com o identificador do
+            cadastro.
+          </p>
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-red-700 underline">
+              Anonimizar ou excluir este cadastro
+            </summary>
+            <div className="mt-4">
+              <FormExcluir pessoaId={pessoa.id} nomeCompleto={pessoa.nomeCompleto} jaAnonimizada={anonimizada} />
+            </div>
+          </details>
         </Secao>
       )}
     </div>

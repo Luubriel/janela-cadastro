@@ -12,7 +12,7 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 
 - **Contexto**: o sistema tem poucos usuários internos (a equipe), sem login social e sem cadastro público de contas. Bibliotecas de autenticação trazem muito mais do que o necessário.
 - **Decisão**: implementar login próprio: senha com **scrypt**, sessão no banco com **hash do token**, duração de 8 h, papéis `ADMIN`, `TECNICO` e `EQUIPE`, e uma camada única de verificação (`dal.ts`).
-- **Consequências**: poucas dependências e comportamento fácil de explicar e auditar. Em troca, a manutenção da segurança é nossa: não há limite de tentativas de login, recuperação de senha por e-mail nem autenticação em dois fatores (a troca de senha é feita pelo administrador ou na própria conta).
+- **Consequências**: poucas dependências e comportamento fácil de explicar e auditar. Em troca, a manutenção da segurança é nossa: não há recuperação de senha por e-mail nem autenticação em dois fatores (a troca de senha é feita pelo administrador, que define uma senha temporária, ou na própria conta). O limite de tentativas de login existe e é guardado no banco (veja [seguranca-e-lgpd.md](seguranca-e-lgpd.md)).
 
 ## 3. Cache Components desligado
 

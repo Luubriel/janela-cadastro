@@ -23,6 +23,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
         where: { id: pessoaId },
         select: {
           id: true,
+          anonimizadaEm: true,
           inscricoes: { select: { programa: true } },
           consentimentos: {
             where: { tipo: "DADOS_SENSIVEIS" },
@@ -34,6 +35,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
       })
     : null;
   if (!pessoa) return { erro: "Cadastro não encontrado." };
+  if (pessoa.anonimizadaEm) return { erro: "Este cadastro foi anonimizado e não pode ser editado." };
 
   const programa = pessoa.inscricoes.find((i) => i.programa === "FAMILIAS")?.programa ??
     pessoa.inscricoes[0]?.programa ?? "MULHERES";

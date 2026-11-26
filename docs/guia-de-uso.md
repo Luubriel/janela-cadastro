@@ -22,7 +22,7 @@ Este guia explica, passo a passo, como usar o sistema de cadastro da Janela para
 
 ![Tela de login](imagens/01-login.jpg)
 
-Se aparecer "E-mail ou senha incorretos", confira os dados. Se esquecer a senha, peça ao administrador (ele não consegue ver a sua senha, mas pode criar um acesso novo).
+Se aparecer "E-mail ou senha incorretos", confira os dados. Depois de 5 tentativas erradas aparece "Muitas tentativas": aguarde 15 minutos. Se esquecer a senha, peça ao administrador: ele não consegue ver a sua senha, mas define uma senha temporária em Usuários > Redefinir senha, e o sistema pede que você crie a sua própria no primeiro acesso.
 
 ![Tela inicial do painel](imagens/02-painel-inicial.jpg)
 
