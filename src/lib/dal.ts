@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Papel } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
-import { COOKIE_SESSAO } from "@/lib/sessao";
+import { COOKIE_SESSAO, DURACAO_MAXIMA_MS, INATIVIDADE_MS, INTERVALO_RENOVACAO_MS } from "@/lib/sessao";
 import { hashToken } from "@/lib/token";
 
 // Camada de acesso a dados (DAL): toda verificação de login passa por aqui.
@@ -27,6 +27,16 @@ export const getUsuarioAtual = cache(async (): Promise<UsuarioLogado | null> => 
   });
 
   if (!sessao || sessao.expiraEm < new Date() || !sessao.usuario.ativo) return null;
+
+  // Inatividade: renova a expiração no máximo a cada 15 min (e nunca além do limite absoluto de 8 h).
+  const agora = Date.now();
+  const ultimaRenovacao = sessao.expiraEm.getTime() - INATIVIDADE_MS;
+  const novaExpiracao = new Date(Math.min(agora + INATIVIDADE_MS, sessao.criadoEm.getTime() + DURACAO_MAXIMA_MS));
+  if (agora - ultimaRenovacao >= INTERVALO_RENOVACAO_MS && novaExpiracao > sessao.expiraEm) {
+    await prisma.sessao
+      .update({ where: { id: sessao.id }, data: { expiraEm: novaExpiracao } })
+      .catch(() => undefined); // se falhar, a sessão continua valendo até a expiração atual
+  }
 
   const { id, nome, email, papel, trocarSenha } = sessao.usuario;
   return { id, nome, email, papel, trocarSenha };

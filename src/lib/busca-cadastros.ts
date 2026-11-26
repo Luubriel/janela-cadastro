@@ -2,6 +2,9 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { soDigitos } from "@/lib/mascaras";
 
+/** Cookie curto com o termo da busca (nome ou CPF): assim o termo não vai para a URL (auditoria S-13). */
+export const COOKIE_BUSCA = "jpf_busca";
+
 /**
  * Ids das pessoas cujo nome (completo ou social) contém o termo, sem diferenciar acentos nem
  * maiúsculas, ou cujo CPF contém os dígitos informados (com ou sem pontuação).

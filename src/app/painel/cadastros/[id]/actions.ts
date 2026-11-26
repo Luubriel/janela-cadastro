@@ -6,6 +6,7 @@ import { Programa, Turno } from "@/generated/prisma/enums";
 import { registrarLog } from "@/lib/auditoria";
 import { dataValida } from "@/lib/cadastro";
 import { exigirUsuario } from "@/lib/dal";
+import { erroParaLog } from "@/lib/erro-log";
 import { foraDaFaixaFamilias, hojeSaoPaulo, idadeNaData, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_TURNO } from "@/lib/rotulos";
@@ -68,7 +69,7 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
     atualizarTela(r.pessoaId);
     return { sucesso: reativando ? "Inscrição reativada." : "Inscrição aprovada." };
   } catch (e) {
-    console.error("Falha ao ativar inscrição", e);
+    console.error("Falha ao ativar inscrição:", erroParaLog(e));
     return { erro: ERRO_GENERICO };
   }
 }
@@ -118,7 +119,7 @@ export async function trocarTurno(_e: EstadoAcao, formData: FormData): Promise<E
     atualizarTela(r.pessoaId);
     return { sucesso: "Turno alterado." };
   } catch (e) {
-    console.error("Falha ao trocar turno", e);
+    console.error("Falha ao trocar turno:", erroParaLog(e));
     return { erro: ERRO_GENERICO };
   }
 }
@@ -182,7 +183,7 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
     if ((e as { code?: string })?.code === "P2002") {
       return { erro: "Esta pessoa já tem inscrição nesse programa e ano." };
     }
-    console.error("Falha ao criar inscrição", e);
+    console.error("Falha ao criar inscrição:", erroParaLog(e));
     return { erro: ERRO_GENERICO };
   }
   atualizarTela(pessoaId);

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { Programa, StatusInscricao, Turno } from "@/generated/prisma/enums";
-import { buscarIdsPorTermo } from "@/lib/busca-cadastros";
+import { buscarIdsPorTermo, COOKIE_BUSCA } from "@/lib/busca-cadastros";
 import { exigirUsuario } from "@/lib/dal";
 import { formatarData, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_PROGRAMA, ROTULO_STATUS_INSCRICAO, ROTULO_TURNO } from "@/lib/rotulos";
+import { filtrarCadastros } from "./busca-actions";
 
 export const metadata: Metadata = { title: "Cadastros" };
 
@@ -22,7 +24,9 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const ano = new Date().getFullYear();
 
   const excluido = primeiro(sp.excluido) === "1";
-  const busca = primeiro(sp.busca).trim().slice(0, 100);
+  // O termo vem do cookie curto gravado por `filtrarCadastros` (não da URL); `q=1` marca que há busca ativa.
+  const busca =
+    primeiro(sp.q) === "1" ? ((await cookies()).get(COOKIE_BUSCA)?.value ?? "").trim().slice(0, 100) : "";
   const programa = doEnum(Programa, primeiro(sp.programa));
   const status = doEnum(StatusInscricao, primeiro(sp.status));
   const turno = doEnum(Turno, primeiro(sp.turno));
@@ -65,7 +69,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
 
   function href(extra: Record<string, string | number | undefined>) {
     const p = new URLSearchParams();
-    const base = { busca, programa, status, turno, ...extra };
+    const base = { q: busca ? "1" : undefined, programa, status, turno, ...extra };
     for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== "") p.set(k, String(v));
     const qs = p.toString();
     return qs ? `/painel/cadastros?${qs}` : "/painel/cadastros";
@@ -115,8 +119,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       )}
 
       <form
-        method="get"
-        action="/painel/cadastros"
+        action={filtrarCadastros}
         className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
       >
         <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">

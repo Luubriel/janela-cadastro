@@ -11,6 +11,7 @@ import {
   type EstadoCadastro,
 } from "@/lib/cadastro-servidor";
 import { exigirUsuario } from "@/lib/dal";
+import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 
 /** Edita a ficha de quem já está cadastrado. Consentimentos e inscrições não são tocados. */
@@ -59,7 +60,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
     await registrarLog(usuario.id, "EDITAR_PESSOA", "Pessoa", pessoa.id);
   } catch (e) {
     if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
-    console.error("Falha ao editar cadastro", e);
+    console.error("Falha ao editar cadastro:", erroParaLog(e));
     return { erro: "Não foi possível salvar as alterações agora. Tente de novo em instantes." };
   }
 

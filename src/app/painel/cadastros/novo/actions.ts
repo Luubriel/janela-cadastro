@@ -11,6 +11,7 @@ import {
   type EstadoCadastro,
 } from "@/lib/cadastro-servidor";
 import { exigirUsuario } from "@/lib/dal";
+import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 
 /** Modo entrevista: a equipe preenche a ficha durante o atendimento. */
@@ -38,7 +39,7 @@ export async function criarCadastroPainel(
     await registrarLog(usuario.id, "CRIAR_PESSOA", "Pessoa", pessoaId);
   } catch (e) {
     if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
-    console.error("Falha ao gravar cadastro no painel", e);
+    console.error("Falha ao gravar cadastro no painel:", erroParaLog(e));
     return { erro: "Não foi possível salvar o cadastro agora. Tente de novo em instantes." };
   }
 
