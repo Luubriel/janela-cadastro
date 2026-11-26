@@ -1,0 +1,389 @@
+// Cadastro Único - Associação Janela para o Futuro
+// Modelo de dados baseado na ficha de cadastro em papel da instituição.
+// Tabelas ficam em snake_case no banco (@@map); campos seguem camelCase do Prisma.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =====================================================================
+// Equipe e acesso
+// =====================================================================
+
+enum Papel {
+  ADMIN // gerencia usuários e configurações
+  TECNICO // acesso completo, inclusive observações de vulnerabilidade
+  EQUIPE // cadastros e triagem, sem ver observações técnicas
+}
+
+model Usuario {
+  id        String   @id @default(uuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel    @default(EQUIPE)
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  sessoes             Sessao[]
+  triagensAvaliadas   Triagem[]           @relation("TriagemAvaliador")
+  convitesCriados     Convite[]
+  inscricoesAprovadas Inscricao[]
+  observacoes         ObservacaoTecnica[]
+  logs                LogAuditoria[]
+
+  @@map("usuario")
+}
+
+// O navegador guarda só um token aleatório; o banco guarda o hash (SHA-256) dele.
+model Sessao {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEm  DateTime
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+  @@map("sessao")
+}
+
+// =====================================================================
+// Programas, triagem e convite
+// =====================================================================
+
+enum Programa {
+  MULHERES
+  FAMILIAS
+  MAIS_50
+}
+
+enum OrigemInteresse {
+  SITE
+  WHATSAPP
+  INDICACAO
+  PRESENCIAL
+  OUTRO
+}
+
+enum StatusTriagem {
+  PENDENTE
+  APROVADA
+  FORA_DA_AREA
+  LISTA_ESPERA
+  RECUSADA
+}
+
+// Manifestação de interesse + resultado do estudo de território feito pela equipe.
+model Triagem {
+  id            String          @id @default(uuid())
+  nome          String
+  telefone      String
+  cep           String?
+  bairro        String?
+  programa      Programa
+  origem        OrigemInteresse @default(PRESENCIAL)
+  status        StatusTriagem   @default(PENDENTE)
+  observacao    String?
+  avaliadoPorId String?
+  avaliadoPor   Usuario?        @relation("TriagemAvaliador", fields: [avaliadoPorId], references: [id])
+  avaliadoEm    DateTime?
+  criadoEm      DateTime        @default(now())
+
+  convites Convite[]
+
+  @@index([status])
+  @@map("triagem")
+}
+
+// Link único enviado após a triagem aprovada. Só o hash do token fica no banco.
+model Convite {
+  id          String    @id @default(uuid())
+  tokenHash   String    @unique
+  programa    Programa
+  triagemId   String?
+  triagem     Triagem?  @relation(fields: [triagemId], references: [id])
+  criadoPorId String
+  criadoPor   Usuario   @relation(fields: [criadoPorId], references: [id])
+  expiraEm    DateTime
+  usadoEm     DateTime?
+  pessoaId    String?   @unique
+  pessoa      Pessoa?   @relation(fields: [pessoaId], references: [id])
+  criadoEm    DateTime  @default(now())
+
+  @@map("convite")
+}
+
+// =====================================================================
+// Ficha de cadastro (atendido)
+// =====================================================================
+
+enum Escolaridade {
+  NAO_ALFABETIZADO
+  FUNDAMENTAL_INCOMPLETO
+  FUNDAMENTAL_COMPLETO
+  MEDIO_INCOMPLETO
+  MEDIO_COMPLETO
+  SUPERIOR_INCOMPLETO
+  SUPERIOR_COMPLETO
+  POS_GRADUACAO
+}
+
+enum EstadoCivil {
+  SOLTEIRO
+  CASADO
+  UNIAO_ESTAVEL
+  DIVORCIADO
+  VIUVO
+}
+
+enum IdentidadeGenero {
+  HOMEM_CIS
+  HOMEM_TRANS
+  MULHER_CIS
+  MULHER_TRANS
+  NAO_BINARIO
+  PREFIRO_NAO_DECLARAR
+}
+
+enum Etnia {
+  BRANCA
+  PRETA
+  PARDA
+  AMARELA
+  INDIGENA
+  PREFIRO_NAO_DECLARAR
+}
+
+enum VinculosFamiliares {
+  BOM
+  FRAGILIZADOS
+  ROMPIDOS
+}
+
+enum Moradia {
+  PROPRIA
+  ALUGADA
+  OUTRO
+}
+
+enum SimNao {
+  SIM
+  NAO
+  NAO_SE_APLICA
+}
+
+enum OrigemCadastro {
+  CONVITE // preenchido pela própria pessoa pelo link
+  PAINEL // preenchido pela equipe durante o atendimento
+}
+
+model Pessoa {
+  id String @id @default(uuid())
+
+  // --- Identificação ---
+  nomeCompleto       String
+  nomeSocial         String?
+  cep                String?
+  logradouro         String?
+  numero             String?
+  complemento        String?
+  bairro             String?
+  cidade             String?
+  uf                 String?
+  telefonePrincipal  String
+  telefoneSecundario String?
+  principalWhatsapp  Boolean           @default(true)
+  email              String? // opcional
+  dataNascimento     DateTime          @db.Date
+  escolaridade       Escolaridade?
+  estadoCivil        EstadoCivil?
+  rg                 String?
+  cpf                String?           @unique
+  cidadeNascimento   String?
+  identidadeGenero   IdentidadeGenero?
+  etnia              Etnia?
+  trabalha           Boolean?
+  ocupacao           String?
+
+  // --- Composição familiar / rede de apoio ---
+  vinculosFamiliares VinculosFamiliares?
+  redeApoio          String[] // FAMILIA, ONG, AMIGOS, OUTROS
+  redeApoioOutros    String?
+
+  // --- Condições socioeconômicas ---
+  crasReferencia     String?
+  recebeBeneficio    Boolean?
+  beneficios         String[] // BOLSA_FAMILIA, BPC, ...
+  beneficiosOutros   String?
+  rendaFamiliarTotal Decimal? @db.Decimal(10, 2)
+  moradia            Moradia?
+  moradiaOutro       String?
+  instalacoes        String[] // AGUA, LUZ, ESGOTO, INTERNET, GAS
+  meioTransporte     String[]
+  gastoTransporte    Decimal? @db.Decimal(10, 2) // pendente: confirmar com a ONG
+  despesasMensais    Decimal? @db.Decimal(10, 2)
+
+  // --- Documentos que possui ---
+  docCertidaoNascimento SimNao?
+  docIdentidadeFoto     SimNao?
+  docCpf                SimNao?
+  docCtps               SimNao?
+  docTituloEleitor      SimNao?
+  docAlistamentoMilitar SimNao?
+  docCartaoSus          SimNao?
+
+  // --- Convivência ---
+  lazer           String?
+  gruposParticipa String[] // TORCIDA, JOVENS, CONVIVENCIA, VOLUNTARIOS, OUTROS
+  gruposOutros    String?
+
+  // --- Saúde (dados sensíveis - LGPD art. 5º, II) ---
+  problemaSaude     Boolean?
+  problemaSaudeQual String?
+  deficiencia       Boolean?
+  deficienciaQual   String?
+  ubsReferencia     String?
+
+  // --- Crianças (pendente: confirmar com a ONG) ---
+  escola String?
+  serie  String?
+
+  origemCadastro OrigemCadastro @default(PAINEL)
+  criadoEm       DateTime       @default(now())
+  atualizadoEm   DateTime       @updatedAt
+
+  membrosFamilia MembroFamiliar[]
+  inscricoes     Inscricao[]
+  consentimentos Consentimento[]
+  observacoes    ObservacaoTecnica[]
+  convite        Convite?
+
+  @@index([nomeCompleto])
+  @@map("pessoa")
+}
+
+model MembroFamiliar {
+  id             String    @id @default(uuid())
+  pessoaId       String
+  pessoa         Pessoa    @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  nome           String
+  parentesco     String
+  dataNascimento DateTime? @db.Date
+  trabalha       Boolean?
+  renda          Decimal?  @db.Decimal(10, 2)
+
+  @@index([pessoaId])
+  @@map("membro_familiar")
+}
+
+// =====================================================================
+// Inscrição em programa, termos e observações técnicas
+// =====================================================================
+
+enum Turno {
+  MANHA
+  TARDE
+}
+
+enum StatusInscricao {
+  PRE_INSCRITA
+  ATIVA
+  LISTA_ESPERA
+  DESLIGADA
+}
+
+model Inscricao {
+  id                         String          @id @default(uuid())
+  pessoaId                   String
+  pessoa                     Pessoa          @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  programa                   Programa
+  ano                        Int
+  turno                      Turno? // usado no programa FAMILIAS (15 vagas por turno)
+  status                     StatusInscricao @default(PRE_INSCRITA)
+  // Data em que a equipe também lançou a pessoa no sistema da Gerando Falcões.
+  cadastradaGerandoFalcoesEm DateTime?
+  aprovadoPorId              String?
+  aprovadoPor                Usuario?        @relation(fields: [aprovadoPorId], references: [id])
+  aprovadoEm                 DateTime?
+  criadoEm                   DateTime        @default(now())
+
+  @@unique([pessoaId, programa, ano])
+  @@index([programa, ano, status])
+  @@map("inscricao")
+}
+
+enum TipoConsentimento {
+  CONDICIONALIDADES // termo de ciência das condicionalidades de atendimento
+  DADOS_SENSIVEIS // LGPD art. 11 (saúde, deficiência, etnia, gênero)
+  USO_IMAGEM // ECA + LGPD art. 14 (autorização dos responsáveis)
+}
+
+model Consentimento {
+  id              String            @id @default(uuid())
+  pessoaId        String
+  pessoa          Pessoa            @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  tipo            TipoConsentimento
+  versaoTermo     String
+  aceito          Boolean
+  nomeResponsavel String
+  aceitoEm        DateTime          @default(now())
+  revogadoEm      DateTime?
+
+  @@index([pessoaId, tipo])
+  @@map("consentimento")
+}
+
+// "Vulnerabilidades sócio familiares (preenchimento técnico)": texto livre,
+// visível apenas para TECNICO/ADMIN. Cada registro guarda autor e data.
+model ObservacaoTecnica {
+  id       String   @id @default(uuid())
+  pessoaId String
+  pessoa   Pessoa   @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  texto    String
+  autorId  String
+  autor    Usuario  @relation(fields: [autorId], references: [id])
+  criadoEm DateTime @default(now())
+
+  @@index([pessoaId])
+  @@map("observacao_tecnica")
+}
+
+// =====================================================================
+// Listas configuráveis e auditoria
+// =====================================================================
+
+enum TipoOpcao {
+  CRAS
+  UBS
+  BAIRRO_ATENDIDO
+}
+
+// Listas que a própria ONG mantém (CRAS, UBS e bairros da área de atendimento).
+model OpcaoLista {
+  id    String    @id @default(uuid())
+  tipo  TipoOpcao
+  nome  String
+  ativo Boolean   @default(true)
+
+  @@unique([tipo, nome])
+  @@map("opcao_lista")
+}
+
+model LogAuditoria {
+  id         String   @id @default(uuid())
+  usuarioId  String?
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id])
+  acao       String // ex.: LOGIN, CRIAR_PESSOA, VER_OBSERVACOES, EXPORTAR
+  entidade   String?
+  entidadeId String?
+  criadoEm   DateTime @default(now())
+
+  @@index([entidade, entidadeId])
+  @@map("log_auditoria")
+}
