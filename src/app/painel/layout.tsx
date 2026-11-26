@@ -9,6 +9,8 @@ const MENU = [
   { href: "/painel/cadastros", rotulo: "Cadastros" },
 ];
 
+const MENU_ADMIN = [{ href: "/painel/usuarios", rotulo: "Usuários" }];
+
 export default async function LayoutPainel({ children }: LayoutProps<"/painel">) {
   // O layout só busca o usuário para o cabeçalho; cada página e Server Action
   // também chama exigirUsuario(), porque layouts não re-renderizam ao navegar.
@@ -22,16 +24,16 @@ export default async function LayoutPainel({ children }: LayoutProps<"/painel">)
             Janela para o Futuro
           </Link>
           <nav className="flex gap-4 text-sm">
-            {MENU.map((item) => (
+            {[...MENU, ...(usuario.papel === "ADMIN" ? MENU_ADMIN : [])].map((item) => (
               <Link key={item.href} href={item.href} className="text-slate-600 hover:text-slate-900">
                 {item.rotulo}
               </Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-slate-600">
-              {usuario.nome} · {ROTULO_PAPEL[usuario.papel]}
-            </span>
+            <Link href="/painel/minha-conta" className="text-slate-600 hover:text-slate-900">
+              {usuario.nome} · {ROTULO_PAPEL[usuario.papel]} (minha conta)
+            </Link>
             <form action={sair}>
               <button type="submit" className="text-slate-600 underline hover:text-slate-900">
                 Sair
