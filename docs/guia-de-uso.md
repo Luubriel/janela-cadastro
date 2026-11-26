@@ -32,28 +32,28 @@ A tela inicial mostra quantas triagens estão pendentes, quantas pessoas estão 
 
 1. No menu, clique em **Triagem**.
 2. Preencha o formulário do interessado: nome, telefone, CEP ou bairro, programa (Mulheres, Famílias ou 50+) e como a pessoa chegou até a ONG.
-3. Clique para salvar. A pessoa entra na fila como **Pendente**.
+3. Clique em **Cadastrar interessado**. A pessoa entra na fila como **Pendente**.
 
 ![Formulário de novo interessado](imagens/03-triagem-novo-interessado.jpg)
 
 Para registrar o resultado do estudo de território:
 
-1. Encontre a pessoa na fila e abra o item dela.
+1. Encontre a pessoa na fila (use as abas Pendente, Aprovada etc.) e clique em **Registrar resultado**.
 2. Escolha o resultado: **Aprovada**, **Fora da área**, **Lista de espera** ou **Recusada**.
-3. Se quiser, escreva uma observação e salve.
+3. Se quiser, escreva uma observação e clique em **Salvar resultado**.
 
 Se você digitar o bairro, o sistema mostra se ele está na lista de bairros atendidos ("Bairro na área atendida" ou "Bairro fora da lista"). É só uma ajuda: a decisão é sua.
 
 ![Lista de triagem com resultado](imagens/04-triagem-resultado.jpg)
 
-Dados digitados errado podem ser corrigidos enquanto a triagem estiver **Pendente**.
+Dados digitados errado podem ser corrigidos em **Corrigir dados**, enquanto a triagem estiver **Pendente**. Depois de salvo, o resultado pode ser alterado em **Reavaliar**.
 
 ## 3. Gerar e enviar o convite
 
 O convite é um **link único**. Quem recebe consegue preencher a ficha, sem precisar de senha.
 
 1. Na Triagem, abra uma pessoa com resultado **Aprovada**.
-2. Clique em **Gerar convite**.
+2. Clique em **Gerar convite** (se já houver um convite antes, o botão se chama **Gerar novo convite**).
 3. O link aparece **uma única vez**. Clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
 
 ![Convite gerado com botões de copiar e WhatsApp](imagens/05-convite-gerado.jpg)
@@ -76,7 +76,7 @@ Quando a pessoa termina, a ficha aparece em **Cadastros**, como **Pré-inscrita*
 
 ![Ficha do atendido](imagens/07-ficha-atendido.jpg)
 
-Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencial), use o botão de novo cadastro na lista e preencha as etapas da ficha. Para corrigir algo, use o botão de editar na ficha.
+Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencial), clique em **Novo cadastro** na lista e preencha as etapas da ficha. Para corrigir algo, abra a ficha e clique em **Editar ficha**.
 
 ![Formulário de cadastro em etapas](imagens/08-formulario-etapas.jpg)
 
@@ -85,9 +85,9 @@ Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencia
 Na ficha, na seção **Inscrições**:
 
 1. Clique em **Aprovar** para ativar a inscrição.
-2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Cada turno tem **15 vagas**. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
+2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Cada turno tem **15 vagas** e a tela mostra quantas ainda restam. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
 3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
-4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano**.
+4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano** e clique em **Criar inscrição**.
 
 ![Aprovar inscrição e escolher turno](imagens/09-aprovar-turno.jpg)
 
@@ -95,8 +95,8 @@ Na ficha, na seção **Inscrições**:
 
 Só quem tem perfil **Técnico** ou **Administrador** vê esta parte. Ela fica no fim da ficha, em "Vulnerabilidades sociofamiliares (preenchimento técnico)".
 
-1. Escreva a observação.
-2. Salve. Fica registrado quem escreveu e quando.
+1. Escreva a observação no campo "Nova observação".
+2. Clique em **Adicionar observação**. Fica registrado quem escreveu e quando.
 
 Observações **não podem ser editadas** depois de salvas. Cada vez que alguém abre essa área, o sistema anota (para proteger as famílias). Ela não aparece na exportação.
 
@@ -107,8 +107,8 @@ Observações **não podem ser editadas** depois de salvas. Cada vez que alguém
 Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcões, o painel prepara um **resumo** para copiar.
 
 1. Na ficha de uma mulher inscrita em Mulheres, abra o **Resumo para a Gerando Falcões**.
-2. Cada informação tem um botão **Copiar**. Cole no sistema da parceira.
-3. Depois de lançar, clique em **Marcar como lançada** e informe a data. Para desfazer, use **Desmarcar**.
+2. Cada informação tem um botão **Copiar**, e o botão **Copiar tudo** copia o resumo inteiro. Cole no sistema da parceira.
+3. Depois de lançar, volte à ficha, confira a **Data do lançamento** e clique em **Marcar como lançada**. Para desfazer, use **Desmarcar**.
 
 ![Resumo para a Gerando Falcões](imagens/11-resumo-gerando-falcoes.jpg)
 
@@ -124,7 +124,7 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 ## 9. Gerenciar usuários (administrador)
 
 1. No menu, clique em **Usuários**.
-2. Para criar um acesso: informe nome, e-mail, **papel** e uma senha inicial (mínimo de 10 caracteres). Repasse a senha à pessoa.
+2. Para criar um acesso, em **Novo usuário**, informe nome, e-mail, **papel** e uma senha inicial (mínimo de 10 caracteres) e clique em **Criar usuário**. Repasse a senha à pessoa.
 3. Papéis: **Equipe** (cadastros e triagem), **Técnico** (também vê observações técnicas) e **Administrador** (também gerencia usuários, listas e exportação).
 4. Para tirar o acesso de alguém, clique em **Desativar**. Ninguém é apagado, para manter o histórico. **Reativar** devolve o acesso.
 
@@ -133,7 +133,7 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 ## 10. Gerenciar as listas de CRAS, UBS e bairros (administrador)
 
 1. No menu, clique em **Listas**.
-2. Adicione os **CRAS**, as **UBS** e os **bairros da área de atendimento**.
+2. Digite o nome e clique em **Adicionar** nas três listas: **CRAS**, **UBS** e **bairros da área de atendimento**. Para corrigir um nome, edite o campo e clique em **Salvar nome**.
 3. Essas opções aparecem como sugestão nos formulários. Para tirar uma opção, use **Desativar** (os cadastros antigos não mudam).
 
 ![Listas configuráveis](imagens/14-listas.jpg)
@@ -142,7 +142,7 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 
 1. Clique no seu nome no alto da tela (**minha conta**).
 2. Informe a senha atual, a nova (mínimo de 10 caracteres) e repita a nova.
-3. Salve. Seu acesso em outros aparelhos será encerrado.
+3. Clique em **Trocar senha**. Seu acesso em outros aparelhos será encerrado.
 
 ![Troca de senha](imagens/15-trocar-senha.jpg)
 
