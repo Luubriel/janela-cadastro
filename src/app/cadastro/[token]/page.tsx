@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { FormularioCadastro } from "@/components/formulario-cadastro";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_PROGRAMA } from "@/lib/rotulos";
 import { hashToken } from "@/lib/token";
+import { enviarCadastroConvite } from "./actions";
 
 // Rota pública (sem login) e sempre dinâmica: a validade do link nunca pode vir de cache.
 export const dynamic = "force-dynamic";
@@ -23,18 +25,21 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
   const valido = convite && !convite.usadoEm && convite.expiraEm > new Date();
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <main className="flex flex-1 justify-center px-4 py-6 sm:py-12">
+      <div className="h-fit w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <p className="text-sm font-medium text-emerald-700">Associação Janela para o Futuro</p>
         {valido ? (
           <>
-            <h1 className="mb-3 text-2xl font-semibold">Bem-vinda(o) ao cadastro</h1>
-            <p className="text-slate-700">
+            <h1 className="mb-1 text-2xl font-semibold">Cadastro</h1>
+            <p className="mb-5 text-slate-700">
               Programa: <strong>{ROTULO_PROGRAMA[convite.programa]}</strong>
             </p>
-            <p className="mt-4 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
-              O formulário de cadastro estará disponível em breve. Guarde este link.
-            </p>
+            <FormularioCadastro
+              modo="convite"
+              acao={enviarCadastroConvite}
+              programa={convite.programa}
+              token={token}
+            />
           </>
         ) : (
           <>

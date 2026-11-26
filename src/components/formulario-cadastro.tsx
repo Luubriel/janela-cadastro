@@ -1,0 +1,960 @@
+"use client";
+
+import Link from "next/link";
+import { startTransition, useActionState, useRef, useState } from "react";
+import { Programa } from "@/generated/prisma/enums";
+import {
+  calcularIdade,
+  DADOS_INICIAIS,
+  type DadosCadastro,
+  formatarMoeda,
+  hojeISO,
+  MAX_MEMBROS,
+  MEMBRO_VAZIO,
+  type MembroForm,
+  somarRendas,
+  TITULO_ETAPA,
+  TOTAL_ETAPAS,
+  type TriEstado,
+  validarEtapa,
+} from "@/lib/cadastro";
+import type { EstadoCadastro } from "@/lib/cadastro-servidor";
+import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
+import {
+  DOCUMENTOS,
+  ROTULO_BENEFICIO,
+  ROTULO_ESCOLARIDADE,
+  ROTULO_ESTADO_CIVIL,
+  ROTULO_ETNIA,
+  ROTULO_GRUPO,
+  ROTULO_IDENTIDADE_GENERO,
+  ROTULO_INSTALACAO,
+  ROTULO_MORADIA,
+  ROTULO_PROGRAMA,
+  ROTULO_REDE_APOIO,
+  ROTULO_SIM_NAO,
+  ROTULO_TRANSPORTE,
+  ROTULO_VINCULOS,
+} from "@/lib/rotulos";
+
+type Acao = (estado: EstadoCadastro, formData: FormData) => Promise<EstadoCadastro>;
+
+type Props = {
+  acao: Acao;
+  /** "convite": página pública (programa vem do convite). "painel": modo entrevista (escolhe o programa). */
+  modo: "convite" | "painel";
+  programa?: Programa;
+  /** Token do convite, enviado junto com o formulário. */
+  token?: string;
+};
+
+const SIM_NAO: [string, string][] = [
+  ["SIM", "Sim"],
+  ["NAO", "Não"],
+];
+
+export function FormularioCadastro({ acao, modo, programa, token }: Props) {
+  const escolherPrograma = modo === "painel";
+  // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
+  const [dados, setDados] = useState<DadosCadastro>({ ...DADOS_INICIAIS, programa: programa ?? "" });
+  const [etapa, setEtapa] = useState(1);
+  const [erro, setErro] = useState<string | null>(null);
+  const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
+  const cepAtual = useRef("");
+  const topo = useRef<HTMLDivElement>(null);
+
+  const [estado, enviar, enviando] = useActionState(
+    async (anterior: EstadoCadastro, formData: FormData) => {
+      const r = await acao(anterior, formData);
+      if (r?.erro) {
+        setErro(r.erro);
+        if (r.etapa) setEtapa(r.etapa);
+      }
+      return r;
+    },
+    undefined,
+  );
+
+  const programaAtual = (programa ?? dados.programa) as Programa | "";
+  const familias = programaAtual === "FAMILIAS";
+
+  function set<K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) {
+    setDados((d) => ({ ...d, [campo]: valor }));
+  }
+
+  function irParaTopo() {
+    topo.current?.scrollIntoView({ block: "start" });
+  }
+
+  function mudarEtapa(nova: number) {
+    setErro(null);
+    setEtapa(nova);
+    requestAnimationFrame(irParaTopo);
+  }
+
+  function avancar() {
+    const problema = validarEtapa(etapa, dados, escolherPrograma);
+    if (problema) {
+      setErro(problema);
+      return;
+    }
+    mudarEtapa(etapa + 1);
+  }
+
+  function submeter(e: React.FormEvent) {
+    e.preventDefault();
+    if (etapa < TOTAL_ETAPAS) return avancar();
+    for (let i = 1; i < TOTAL_ETAPAS; i++) {
+      const problema = validarEtapa(i, dados, escolherPrograma);
+      if (problema) {
+        setErro(problema);
+        setEtapa(i);
+        return;
+      }
+    }
+    setErro(null);
+    const fd = new FormData();
+    fd.set("dados", JSON.stringify(dados));
+    if (token) fd.set("token", token);
+    if (escolherPrograma) fd.set("programa", dados.programa);
+    startTransition(() => enviar(fd));
+  }
+
+  async function buscarCep(valor: string) {
+    const mascarado = mascaraCep(valor);
+    set("cep", mascarado);
+    const digitos = soDigitos(mascarado);
+    cepAtual.current = digitos;
+    if (digitos.length !== 8) {
+      setCepEstado("");
+      return;
+    }
+    setCepEstado("buscando");
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${digitos}/json/`);
+      if (!resp.ok) throw new Error("falha");
+      const j = (await resp.json()) as {
+        erro?: boolean | string;
+        logradouro?: string;
+        bairro?: string;
+        localidade?: string;
+        uf?: string;
+      };
+      if (cepAtual.current !== digitos) return; // o CEP mudou enquanto buscava
+      if (j.erro) {
+        setCepEstado("inexistente");
+        return;
+      }
+      setDados((d) => ({
+        ...d,
+        logradouro: j.logradouro ?? "",
+        bairro: j.bairro ?? "",
+        cidade: j.localidade ?? "",
+        uf: j.uf ?? "",
+      }));
+      setCepEstado("");
+    } catch {
+      if (cepAtual.current === digitos) setCepEstado("erro");
+    }
+  }
+
+  function alternar(campo: "redeApoio" | "beneficios" | "instalacoes" | "meioTransporte" | "gruposParticipa", codigo: string) {
+    setDados((d) => ({
+      ...d,
+      [campo]: d[campo].includes(codigo) ? d[campo].filter((c) => c !== codigo) : [...d[campo], codigo],
+    }));
+  }
+
+  function setMembro(i: number, parcial: Partial<MembroForm>) {
+    setDados((d) => ({ ...d, membros: d.membros.map((m, j) => (j === i ? { ...m, ...parcial } : m)) }));
+  }
+
+  if (estado?.sucesso) {
+    return (
+      <div role="status" className="py-4 text-center">
+        <p className="text-3xl">✓</p>
+        <h1 className="mt-2 text-2xl font-semibold">
+          {modo === "convite" ? "Cadastro enviado!" : "Cadastro salvo!"}
+        </h1>
+        {modo === "convite" ? (
+          <p className="mt-3 text-slate-700">
+            A equipe da Janela para o Futuro vai entrar em contato. Obrigado, {estado.sucesso.nome.split(" ")[0]}!
+          </p>
+        ) : (
+          <>
+            <p className="mt-3 text-slate-700">
+              O cadastro de <strong>{estado.sucesso.nome}</strong> foi salvo como pré-inscrição.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <button type="button" onClick={() => window.location.reload()} className="botao-primario">
+                Novo cadastro
+              </button>
+              <Link href="/painel/cadastros" className="rounded-md border border-slate-300 px-4 py-2 font-medium">
+                Ver cadastros
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const idade = calcularIdade(dados.dataNascimento);
+  const somaRendas = somarRendas(dados.membros);
+
+  return (
+    <form onSubmit={submeter} noValidate className="flex flex-col gap-5">
+      <div ref={topo} className="scroll-mt-4">
+        <p className="text-sm font-medium text-emerald-700">
+          Etapa {etapa} de {TOTAL_ETAPAS}
+        </p>
+        <h2 className="text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={TOTAL_ETAPAS}
+          aria-valuenow={etapa}
+        >
+          <div className="h-full bg-emerald-600 transition-all" style={{ width: `${(etapa / TOTAL_ETAPAS) * 100}%` }} />
+        </div>
+      </div>
+
+      {etapa === 1 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {escolherPrograma && (
+            <Campo rotulo="Programa *" className="sm:col-span-2">
+              <select
+                value={dados.programa}
+                onChange={(e) => set("programa", e.target.value as Programa)}
+                className="campo"
+              >
+                <option value="" disabled>
+                  Selecione...
+                </option>
+                {Object.values(Programa).map((p) => (
+                  <option key={p} value={p}>
+                    {ROTULO_PROGRAMA[p]}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          )}
+
+          <Campo rotulo="Nome completo *" className="sm:col-span-2">
+            <input
+              value={dados.nomeCompleto}
+              onChange={(e) => set("nomeCompleto", e.target.value)}
+              autoComplete="name"
+              className="campo"
+            />
+          </Campo>
+          <Campo rotulo="Nome social (se houver)" className="sm:col-span-2">
+            <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
+          </Campo>
+
+          <Campo rotulo="Data de nascimento *">
+            <input
+              type="date"
+              max={hojeISO()}
+              value={dados.dataNascimento}
+              onChange={(e) => set("dataNascimento", e.target.value)}
+              className="campo"
+            />
+            {idade !== null && <Dica>Idade: {idade} {idade === 1 ? "ano" : "anos"}</Dica>}
+          </Campo>
+
+          <Campo rotulo="CPF (opcional)">
+            <input
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={dados.cpf}
+              onChange={(e) => set("cpf", mascaraCpf(e.target.value))}
+              className="campo"
+            />
+          </Campo>
+
+          <Campo rotulo="RG (opcional)">
+            <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
+          </Campo>
+          <Campo rotulo="Cidade onde nasceu">
+            <input
+              value={dados.cidadeNascimento}
+              onChange={(e) => set("cidadeNascimento", e.target.value)}
+              className="campo"
+            />
+          </Campo>
+
+          <Campo rotulo="Telefone principal *">
+            <input
+              type="tel"
+              inputMode="numeric"
+              placeholder="(11) 91234-5678"
+              autoComplete="tel"
+              value={dados.telefonePrincipal}
+              onChange={(e) => set("telefonePrincipal", mascaraTelefone(e.target.value))}
+              className="campo"
+            />
+          </Campo>
+          <Grupo rotulo="Esse telefone é WhatsApp?">
+            <Opcoes
+              nome="principalWhatsapp"
+              valor={dados.principalWhatsapp}
+              opcoes={SIM_NAO}
+              onChange={(v) => set("principalWhatsapp", v as TriEstado)}
+            />
+          </Grupo>
+
+          <Campo rotulo="Telefone secundário (opcional)">
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={dados.telefoneSecundario}
+              onChange={(e) => set("telefoneSecundario", mascaraTelefone(e.target.value))}
+              className="campo"
+            />
+          </Campo>
+          <Campo rotulo="E-mail (opcional)">
+            <input
+              type="email"
+              autoComplete="email"
+              value={dados.email}
+              onChange={(e) => set("email", e.target.value)}
+              className="campo"
+            />
+          </Campo>
+
+          <Campo rotulo="CEP">
+            <input
+              inputMode="numeric"
+              placeholder="00000-000"
+              autoComplete="postal-code"
+              value={dados.cep}
+              onChange={(e) => buscarCep(e.target.value)}
+              className="campo"
+            />
+            {cepEstado === "buscando" && <Dica>Buscando endereço...</Dica>}
+            {cepEstado === "inexistente" && <Dica>CEP não encontrado. Preencha o endereço abaixo.</Dica>}
+            {cepEstado === "erro" && (
+              <Dica>Não foi possível buscar o CEP agora. Preencha o endereço abaixo.</Dica>
+            )}
+          </Campo>
+          <Campo rotulo="Rua / logradouro">
+            <input value={dados.logradouro} onChange={(e) => set("logradouro", e.target.value)} className="campo" />
+          </Campo>
+          <Campo rotulo="Número">
+            <input value={dados.numero} onChange={(e) => set("numero", e.target.value)} className="campo" />
+          </Campo>
+          <Campo rotulo="Complemento">
+            <input value={dados.complemento} onChange={(e) => set("complemento", e.target.value)} className="campo" />
+          </Campo>
+          <Campo rotulo="Bairro">
+            <input value={dados.bairro} onChange={(e) => set("bairro", e.target.value)} className="campo" />
+          </Campo>
+          <div className="grid grid-cols-[1fr_5rem] gap-3">
+            <Campo rotulo="Cidade">
+              <input value={dados.cidade} onChange={(e) => set("cidade", e.target.value)} className="campo" />
+            </Campo>
+            <Campo rotulo="UF">
+              <input
+                maxLength={2}
+                value={dados.uf}
+                onChange={(e) => set("uf", e.target.value.toUpperCase())}
+                className="campo"
+              />
+            </Campo>
+          </div>
+
+          <Campo rotulo="Escolaridade">
+            <Seletor valor={dados.escolaridade} rotulos={ROTULO_ESCOLARIDADE} onChange={(v) => set("escolaridade", v)} />
+          </Campo>
+          <Campo rotulo="Estado civil">
+            <Seletor valor={dados.estadoCivil} rotulos={ROTULO_ESTADO_CIVIL} onChange={(v) => set("estadoCivil", v)} />
+          </Campo>
+          <Campo rotulo="Identidade de gênero">
+            <Seletor
+              valor={dados.identidadeGenero}
+              rotulos={ROTULO_IDENTIDADE_GENERO}
+              onChange={(v) => set("identidadeGenero", v)}
+            />
+          </Campo>
+          <Campo rotulo="Etnia">
+            <Seletor valor={dados.etnia} rotulos={ROTULO_ETNIA} onChange={(v) => set("etnia", v)} />
+          </Campo>
+
+          <Grupo rotulo="Trabalha?">
+            <Opcoes
+              nome="trabalha"
+              valor={dados.trabalha}
+              opcoes={SIM_NAO}
+              onChange={(v) => set("trabalha", v as TriEstado)}
+            />
+          </Grupo>
+          {dados.trabalha === "SIM" && (
+            <Campo rotulo="Ocupação">
+              <input value={dados.ocupacao} onChange={(e) => set("ocupacao", e.target.value)} className="campo" />
+            </Campo>
+          )}
+
+          {familias && (
+            <>
+              <Campo rotulo="Escola (opcional)">
+                <input value={dados.escola} onChange={(e) => set("escola", e.target.value)} className="campo" />
+              </Campo>
+              <Campo rotulo="Série (opcional)">
+                <input value={dados.serie} onChange={(e) => set("serie", e.target.value)} className="campo" />
+              </Campo>
+            </>
+          )}
+        </div>
+      )}
+
+      {etapa === 2 && (
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-medium">Pessoas que moram com você</p>
+            {dados.membros.length === 0 && (
+              <p className="text-sm text-slate-600">Ninguém adicionado. Se mora sozinho(a), siga para o próximo passo.</p>
+            )}
+            {dados.membros.map((m, i) => {
+              const idadeMembro = calcularIdade(m.dataNascimento);
+              return (
+                <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+                  <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
+                  <Campo rotulo="Nome *">
+                    <input value={m.nome} onChange={(e) => setMembro(i, { nome: e.target.value })} className="campo" />
+                  </Campo>
+                  <Campo rotulo="Parentesco *">
+                    <input
+                      value={m.parentesco}
+                      onChange={(e) => setMembro(i, { parentesco: e.target.value })}
+                      placeholder="ex.: filho(a), mãe, esposo(a)"
+                      className="campo"
+                    />
+                  </Campo>
+                  <Campo rotulo="Data de nascimento">
+                    <input
+                      type="date"
+                      max={hojeISO()}
+                      value={m.dataNascimento}
+                      onChange={(e) => setMembro(i, { dataNascimento: e.target.value })}
+                      className="campo"
+                    />
+                    {idadeMembro !== null && <Dica>Idade: {idadeMembro} {idadeMembro === 1 ? "ano" : "anos"}</Dica>}
+                  </Campo>
+                  <Campo rotulo="Renda mensal (R$)">
+                    <input
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={m.renda}
+                      onChange={(e) => setMembro(i, { renda: e.target.value })}
+                      className="campo"
+                    />
+                  </Campo>
+                  <Grupo rotulo="Trabalha?">
+                    <Opcoes
+                      nome={`membro-trabalha-${i}`}
+                      valor={m.trabalha}
+                      opcoes={SIM_NAO}
+                      onChange={(v) => setMembro(i, { trabalha: v as TriEstado })}
+                    />
+                  </Grupo>
+                  <div className="flex items-end sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setDados((d) => ({ ...d, membros: d.membros.filter((_, j) => j !== i) }))}
+                      className="rounded-md px-3 py-2 text-sm text-red-700 underline"
+                    >
+                      Remover pessoa
+                    </button>
+                  </div>
+                </fieldset>
+              );
+            })}
+            {dados.membros.length < MAX_MEMBROS && (
+              <button
+                type="button"
+                onClick={() => setDados((d) => ({ ...d, membros: [...d.membros, { ...MEMBRO_VAZIO }] }))}
+                className="rounded-md border border-dashed border-emerald-600 px-4 py-3 font-medium text-emerald-800"
+              >
+                + adicionar pessoa
+              </button>
+            )}
+          </div>
+
+          <Grupo rotulo="Vínculos familiares">
+            <Opcoes
+              nome="vinculosFamiliares"
+              valor={dados.vinculosFamiliares}
+              opcoes={Object.entries(ROTULO_VINCULOS)}
+              onChange={(v) => set("vinculosFamiliares", v)}
+              vertical
+            />
+          </Grupo>
+
+          <Grupo rotulo="Rede de apoio (marque todas que se aplicam)">
+            <Marcadores
+              valores={dados.redeApoio}
+              rotulos={ROTULO_REDE_APOIO}
+              onToggle={(c) => alternar("redeApoio", c)}
+            />
+          </Grupo>
+          {dados.redeApoio.includes("OUTROS") && (
+            <Campo rotulo="Quais outros?">
+              <input value={dados.redeApoioOutros} onChange={(e) => set("redeApoioOutros", e.target.value)} className="campo" />
+            </Campo>
+          )}
+        </div>
+      )}
+
+      {etapa === 3 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo rotulo="CRAS de referência" className="sm:col-span-2">
+            <input value={dados.crasReferencia} onChange={(e) => set("crasReferencia", e.target.value)} className="campo" />
+          </Campo>
+
+          <Grupo rotulo="Recebe algum benefício?" className="sm:col-span-2">
+            <Opcoes
+              nome="recebeBeneficio"
+              valor={dados.recebeBeneficio}
+              opcoes={SIM_NAO}
+              onChange={(v) => set("recebeBeneficio", v as TriEstado)}
+            />
+          </Grupo>
+          {dados.recebeBeneficio === "SIM" && (
+            <>
+              <Grupo rotulo="Quais?" className="sm:col-span-2">
+                <Marcadores
+                  valores={dados.beneficios}
+                  rotulos={ROTULO_BENEFICIO}
+                  onToggle={(c) => alternar("beneficios", c)}
+                />
+              </Grupo>
+              {dados.beneficios.includes("OUTROS") && (
+                <Campo rotulo="Qual outro benefício?" className="sm:col-span-2">
+                  <input
+                    value={dados.beneficiosOutros}
+                    onChange={(e) => set("beneficiosOutros", e.target.value)}
+                    className="campo"
+                  />
+                </Campo>
+              )}
+            </>
+          )}
+
+          <Campo rotulo="Renda familiar total por mês (R$)" className="sm:col-span-2">
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={dados.rendaFamiliarTotal}
+              onChange={(e) => set("rendaFamiliarTotal", e.target.value)}
+              className="campo"
+            />
+            {somaRendas > 0 && (
+              <p className="text-sm font-normal text-slate-600">
+                Soma das rendas informadas na etapa 2: {formatarMoeda(somaRendas)}.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => set("rendaFamiliarTotal", somaRendas.toFixed(2).replace(".", ","))}
+                >
+                  Usar este valor
+                </button>
+              </p>
+            )}
+          </Campo>
+
+          <Grupo rotulo="Moradia" className="sm:col-span-2">
+            <Opcoes
+              nome="moradia"
+              valor={dados.moradia}
+              opcoes={Object.entries(ROTULO_MORADIA)}
+              onChange={(v) => set("moradia", v)}
+            />
+          </Grupo>
+          {dados.moradia === "OUTRO" && (
+            <Campo rotulo="Qual?" className="sm:col-span-2">
+              <input value={dados.moradiaOutro} onChange={(e) => set("moradiaOutro", e.target.value)} className="campo" />
+            </Campo>
+          )}
+
+          <Grupo rotulo="A moradia tem (marque o que tiver)" className="sm:col-span-2">
+            <Marcadores
+              valores={dados.instalacoes}
+              rotulos={ROTULO_INSTALACAO}
+              onToggle={(c) => alternar("instalacoes", c)}
+            />
+          </Grupo>
+
+          <Grupo rotulo="Meio de transporte" className="sm:col-span-2">
+            <Marcadores
+              valores={dados.meioTransporte}
+              rotulos={ROTULO_TRANSPORTE}
+              onToggle={(c) => alternar("meioTransporte", c)}
+            />
+          </Grupo>
+          <Campo rotulo="Gasto mensal com transporte (R$)">
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={dados.gastoTransporte}
+              onChange={(e) => set("gastoTransporte", e.target.value)}
+              className="campo"
+            />
+          </Campo>
+          <Campo rotulo="Despesas mensais da família (R$)">
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={dados.despesasMensais}
+              onChange={(e) => set("despesasMensais", e.target.value)}
+              className="campo"
+            />
+          </Campo>
+        </div>
+      )}
+
+      {etapa === 4 && (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-slate-600">Você tem os documentos abaixo?</p>
+          {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => (
+            <Grupo key={campo} rotulo={rotulo}>
+              <Opcoes
+                nome={campo}
+                valor={dados[campo as keyof DadosCadastro] as string}
+                opcoes={Object.entries(ROTULO_SIM_NAO)}
+                onChange={(v) => set(campo as keyof DadosCadastro, v as never)}
+              />
+            </Grupo>
+          ))}
+        </div>
+      )}
+
+      {etapa === 5 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo rotulo="O que você faz para o lazer?" className="sm:col-span-2">
+            <input value={dados.lazer} onChange={(e) => set("lazer", e.target.value)} className="campo" />
+          </Campo>
+
+          <Grupo rotulo="Participa de algum grupo? (marque todos que se aplicam)" className="sm:col-span-2">
+            <Marcadores
+              valores={dados.gruposParticipa}
+              rotulos={ROTULO_GRUPO}
+              onToggle={(c) => alternar("gruposParticipa", c)}
+            />
+          </Grupo>
+          {dados.gruposParticipa.includes("OUTROS") && (
+            <Campo rotulo="Quais outros grupos?" className="sm:col-span-2">
+              <input value={dados.gruposOutros} onChange={(e) => set("gruposOutros", e.target.value)} className="campo" />
+            </Campo>
+          )}
+
+          <Grupo rotulo="Tem algum problema de saúde?">
+            <Opcoes
+              nome="problemaSaude"
+              valor={dados.problemaSaude}
+              opcoes={SIM_NAO}
+              onChange={(v) => set("problemaSaude", v as TriEstado)}
+            />
+          </Grupo>
+          {dados.problemaSaude === "SIM" && (
+            <Campo rotulo="Qual?">
+              <input value={dados.problemaSaudeQual} onChange={(e) => set("problemaSaudeQual", e.target.value)} className="campo" />
+            </Campo>
+          )}
+
+          <Grupo rotulo="Tem alguma deficiência?">
+            <Opcoes
+              nome="deficiencia"
+              valor={dados.deficiencia}
+              opcoes={SIM_NAO}
+              onChange={(v) => set("deficiencia", v as TriEstado)}
+            />
+          </Grupo>
+          {dados.deficiencia === "SIM" && (
+            <Campo rotulo="Qual?">
+              <input value={dados.deficienciaQual} onChange={(e) => set("deficienciaQual", e.target.value)} className="campo" />
+            </Campo>
+          )}
+
+          <Campo rotulo="UBS de referência" className="sm:col-span-2">
+            <input value={dados.ubsReferencia} onChange={(e) => set("ubsReferencia", e.target.value)} className="campo" />
+          </Campo>
+        </div>
+      )}
+
+      {etapa === 6 && <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />}
+
+      {erro && (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {erro}
+        </p>
+      )}
+
+      <div className="flex gap-3">
+        {etapa > 1 && (
+          <button
+            type="button"
+            onClick={() => mudarEtapa(etapa - 1)}
+            disabled={enviando}
+            className="rounded-md border border-slate-300 bg-white px-5 py-3 font-medium"
+          >
+            Voltar
+          </button>
+        )}
+        <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
+          {etapa < TOTAL_ETAPAS ? "Próximo" : enviando ? "Enviando..." : "Enviar cadastro"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Resumo (etapa 6)
+// ---------------------------------------------------------------------
+
+function Resumo({
+  dados,
+  programa,
+  irParaEtapa,
+}: {
+  dados: DadosCadastro;
+  programa: Programa | "";
+  irParaEtapa: (n: number) => void;
+}) {
+  const sn = (v: string) => (v === "SIM" ? "Sim" : v === "NAO" ? "Não" : "");
+  const lista = (valores: string[], rotulos: Record<string, string>, outros?: string) =>
+    valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : rotulos[c])).join(", ");
+  const idade = calcularIdade(dados.dataNascimento);
+  const endereco = [
+    [dados.logradouro, dados.numero].filter(Boolean).join(", "),
+    dados.complemento,
+    dados.bairro,
+    [dados.cidade, dados.uf].filter(Boolean).join("/"),
+    dados.cep,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const rendaMembros = dados.membros.filter((m) => m.nome.trim() || m.parentesco.trim());
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-slate-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
+
+      <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
+        <Linha rotulo="Programa" valor={programa ? ROTULO_PROGRAMA[programa] : ""} />
+        <Linha rotulo="Nome" valor={dados.nomeCompleto} />
+        <Linha rotulo="Nome social" valor={dados.nomeSocial} />
+        <Linha rotulo="Nascimento" valor={dados.dataNascimento ? `${dados.dataNascimento.split("-").reverse().join("/")}${idade !== null ? ` (${idade} anos)` : ""}` : ""} />
+        <Linha rotulo="CPF" valor={dados.cpf} />
+        <Linha rotulo="RG" valor={dados.rg} />
+        <Linha rotulo="Telefone" valor={`${dados.telefonePrincipal}${dados.principalWhatsapp === "SIM" ? " (WhatsApp)" : ""}`} />
+        <Linha rotulo="Telefone 2" valor={dados.telefoneSecundario} />
+        <Linha rotulo="E-mail" valor={dados.email} />
+        <Linha rotulo="Endereço" valor={endereco} />
+        <Linha rotulo="Cidade natal" valor={dados.cidadeNascimento} />
+        <Linha rotulo="Escolaridade" valor={ROTULO_ESCOLARIDADE[dados.escolaridade] ?? ""} />
+        <Linha rotulo="Estado civil" valor={ROTULO_ESTADO_CIVIL[dados.estadoCivil] ?? ""} />
+        <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />
+        <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />
+        <Linha rotulo="Trabalha" valor={[sn(dados.trabalha), dados.trabalha === "SIM" ? dados.ocupacao : ""].filter(Boolean).join(" · ")} />
+        {programa === "FAMILIAS" && <Linha rotulo="Escola / série" valor={[dados.escola, dados.serie].filter(Boolean).join(" · ")} />}
+      </Secao>
+
+      <Secao titulo="Família e rede de apoio" etapa={2} editar={irParaEtapa}>
+        {rendaMembros.map((m, i) => (
+          <Linha
+            key={i}
+            rotulo={`Pessoa ${i + 1}`}
+            valor={[m.nome, m.parentesco, m.renda ? `R$ ${m.renda}` : ""].filter(Boolean).join(" · ")}
+          />
+        ))}
+        <Linha rotulo="Vínculos" valor={ROTULO_VINCULOS[dados.vinculosFamiliares] ?? ""} />
+        <Linha rotulo="Rede de apoio" valor={lista(dados.redeApoio, ROTULO_REDE_APOIO, dados.redeApoioOutros)} />
+      </Secao>
+
+      <Secao titulo="Situação socioeconômica" etapa={3} editar={irParaEtapa}>
+        <Linha rotulo="CRAS" valor={dados.crasReferencia} />
+        <Linha rotulo="Benefícios" valor={dados.recebeBeneficio === "SIM" ? lista(dados.beneficios, ROTULO_BENEFICIO, dados.beneficiosOutros) || "Sim" : sn(dados.recebeBeneficio)} />
+        <Linha rotulo="Renda familiar" valor={dados.rendaFamiliarTotal ? `R$ ${dados.rendaFamiliarTotal}` : ""} />
+        <Linha rotulo="Moradia" valor={[ROTULO_MORADIA[dados.moradia], dados.moradia === "OUTRO" ? dados.moradiaOutro : ""].filter(Boolean).join(": ")} />
+        <Linha rotulo="Instalações" valor={lista(dados.instalacoes, ROTULO_INSTALACAO)} />
+        <Linha rotulo="Transporte" valor={lista(dados.meioTransporte, ROTULO_TRANSPORTE)} />
+        <Linha rotulo="Gasto transporte" valor={dados.gastoTransporte ? `R$ ${dados.gastoTransporte}` : ""} />
+        <Linha rotulo="Despesas" valor={dados.despesasMensais ? `R$ ${dados.despesasMensais}` : ""} />
+      </Secao>
+
+      <Secao titulo="Documentos" etapa={4} editar={irParaEtapa}>
+        {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => (
+          <Linha key={campo} rotulo={rotulo} valor={ROTULO_SIM_NAO[dados[campo as keyof DadosCadastro] as string] ?? ""} />
+        ))}
+      </Secao>
+
+      <Secao titulo="Convivência e saúde" etapa={5} editar={irParaEtapa}>
+        <Linha rotulo="Lazer" valor={dados.lazer} />
+        <Linha rotulo="Grupos" valor={lista(dados.gruposParticipa, ROTULO_GRUPO, dados.gruposOutros)} />
+        <Linha rotulo="Problema de saúde" valor={[sn(dados.problemaSaude), dados.problemaSaude === "SIM" ? dados.problemaSaudeQual : ""].filter(Boolean).join(": ")} />
+        <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
+        <Linha rotulo="UBS" valor={dados.ubsReferencia} />
+      </Secao>
+    </div>
+  );
+}
+
+function Secao({
+  titulo,
+  etapa,
+  editar,
+  children,
+}: {
+  titulo: string;
+  etapa: number;
+  editar: (n: number) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-lg border border-slate-200 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="font-semibold">{titulo}</h3>
+        <button type="button" onClick={() => editar(etapa)} className="text-sm text-emerald-800 underline">
+          Editar
+        </button>
+      </div>
+      <dl className="grid gap-1 text-sm">{children}</dl>
+    </section>
+  );
+}
+
+function Linha({ rotulo, valor }: { rotulo: string; valor: string | undefined }) {
+  if (!valor) return null;
+  return (
+    <div className="grid grid-cols-[7.5rem_1fr] gap-2">
+      <dt className="text-slate-500">{rotulo}</dt>
+      <dd className="break-words">{valor}</dd>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Peças de formulário
+// ---------------------------------------------------------------------
+
+function Campo({
+  rotulo,
+  className = "",
+  children,
+}: {
+  rotulo: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className={`flex flex-col gap-1 text-sm font-medium ${className}`}>
+      {rotulo}
+      {children}
+    </label>
+  );
+}
+
+function Dica({ children }: { children: React.ReactNode }) {
+  return <span className="text-sm font-normal text-slate-600">{children}</span>;
+}
+
+function Grupo({
+  rotulo,
+  className = "",
+  children,
+}: {
+  rotulo: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <fieldset className={`flex flex-col gap-2 ${className}`}>
+      <legend className="mb-1 text-sm font-medium">{rotulo}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+const PILULA =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-base has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50";
+
+function Opcoes({
+  nome,
+  valor,
+  opcoes,
+  onChange,
+  vertical,
+}: {
+  nome: string;
+  valor: string;
+  opcoes: [string, string][];
+  onChange: (v: string) => void;
+  vertical?: boolean;
+}) {
+  return (
+    <div className={vertical ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
+      {opcoes.map(([codigo, rotulo]) => (
+        <label key={codigo} className={PILULA}>
+          <input
+            type="radio"
+            name={nome}
+            checked={valor === codigo}
+            onChange={() => onChange(codigo)}
+            className="size-4 accent-emerald-700"
+          />
+          {rotulo}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Marcadores({
+  valores,
+  rotulos,
+  onToggle,
+}: {
+  valores: string[];
+  rotulos: Record<string, string>;
+  onToggle: (codigo: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {Object.entries(rotulos).map(([codigo, rotulo]) => (
+        <label key={codigo} className={PILULA}>
+          <input
+            type="checkbox"
+            checked={valores.includes(codigo)}
+            onChange={() => onToggle(codigo)}
+            className="size-4 accent-emerald-700"
+          />
+          {rotulo}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Seletor({
+  valor,
+  rotulos,
+  onChange,
+}: {
+  valor: string;
+  rotulos: Record<string, string>;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <select value={valor} onChange={(e) => onChange(e.target.value)} className="campo">
+      <option value="">Selecione...</option>
+      {Object.entries(rotulos).map(([codigo, rotulo]) => (
+        <option key={codigo} value={codigo}>
+          {rotulo}
+        </option>
+      ))}
+    </select>
+  );
+}
