@@ -1,0 +1,173 @@
+# Guia de uso para a equipe
+
+Este guia explica, passo a passo, como usar o sistema de cadastro da Janela para o Futuro. Não é preciso saber de computação. Use o celular ou o computador.
+
+> Os prints entram na pasta `docs/imagens/`. A lista dos nomes esperados está no fim deste guia.
+
+## O caminho de uma pessoa, em resumo
+
+1. A pessoa mostra interesse (WhatsApp, indicação, presencial...).
+2. Você registra o nome dela na **Triagem** e confere se ela mora na área atendida.
+3. Se sim, você gera um **convite** (um link) e envia pelo WhatsApp.
+4. A pessoa preenche a ficha no celular.
+5. Você confere o cadastro e **aprova** a inscrição.
+
+---
+
+## 1. Entrar no sistema
+
+1. Abra o endereço do sistema no navegador.
+2. Digite o seu **e-mail** e a sua **senha** e clique em **Entrar**.
+3. Para sair, clique em **Sair** no alto da tela. Faça isso sempre que terminar, principalmente em computador compartilhado. Por segurança, o sistema também desconecta sozinho depois de 8 horas.
+
+![Tela de login](imagens/01-login.jpg)
+
+Se aparecer "E-mail ou senha incorretos", confira os dados. Se esquecer a senha, peça ao administrador (ele não consegue ver a sua senha, mas pode criar um acesso novo).
+
+![Tela inicial do painel](imagens/02-painel-inicial.jpg)
+
+A tela inicial mostra quantas triagens estão pendentes, quantas pessoas estão cadastradas e quantas vagas já foram usadas em cada turno (por exemplo, 12 / 15).
+
+## 2. Cadastrar um interessado e fazer a triagem
+
+1. No menu, clique em **Triagem**.
+2. Preencha o formulário do interessado: nome, telefone, CEP ou bairro, programa (Mulheres, Famílias ou 50+) e como a pessoa chegou até a ONG.
+3. Clique para salvar. A pessoa entra na fila como **Pendente**.
+
+![Formulário de novo interessado](imagens/03-triagem-novo-interessado.jpg)
+
+Para registrar o resultado do estudo de território:
+
+1. Encontre a pessoa na fila e abra o item dela.
+2. Escolha o resultado: **Aprovada**, **Fora da área**, **Lista de espera** ou **Recusada**.
+3. Se quiser, escreva uma observação e salve.
+
+Se você digitar o bairro, o sistema mostra se ele está na lista de bairros atendidos ("Bairro na área atendida" ou "Bairro fora da lista"). É só uma ajuda: a decisão é sua.
+
+![Lista de triagem com resultado](imagens/04-triagem-resultado.jpg)
+
+Dados digitados errado podem ser corrigidos enquanto a triagem estiver **Pendente**.
+
+## 3. Gerar e enviar o convite
+
+O convite é um **link único**. Quem recebe consegue preencher a ficha, sem precisar de senha.
+
+1. Na Triagem, abra uma pessoa com resultado **Aprovada**.
+2. Clique em **Gerar convite**.
+3. O link aparece **uma única vez**. Clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
+
+![Convite gerado com botões de copiar e WhatsApp](imagens/05-convite-gerado.jpg)
+
+Pontos importantes:
+
+- O link vale **7 dias** e só pode ser usado **uma vez**.
+- Se o link se perder ou vencer, gere um novo. O anterior para de funcionar.
+- Se a pessoa já preencheu a ficha, não é preciso gerar outro.
+
+## 4. Acompanhar o cadastro
+
+Quando a pessoa termina, a ficha aparece em **Cadastros**, como **Pré-inscrita**.
+
+1. No menu, clique em **Cadastros**.
+2. Use a **busca** (nome, nome social ou CPF; não precisa de acento) e os filtros de programa, status e turno.
+3. Clique no nome para abrir a ficha completa.
+
+![Lista de cadastros com busca e filtros](imagens/06-lista-cadastros.jpg)
+
+![Ficha do atendido](imagens/07-ficha-atendido.jpg)
+
+Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencial), use o botão de novo cadastro na lista e preencha as etapas da ficha. Para corrigir algo, use o botão de editar na ficha.
+
+![Formulário de cadastro em etapas](imagens/08-formulario-etapas.jpg)
+
+## 5. Aprovar a inscrição e escolher o turno
+
+Na ficha, na seção **Inscrições**:
+
+1. Clique em **Aprovar** para ativar a inscrição.
+2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Cada turno tem **15 vagas**. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
+3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
+4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano**.
+
+![Aprovar inscrição e escolher turno](imagens/09-aprovar-turno.jpg)
+
+## 6. Observações técnicas
+
+Só quem tem perfil **Técnico** ou **Administrador** vê esta parte. Ela fica no fim da ficha, em "Vulnerabilidades sociofamiliares (preenchimento técnico)".
+
+1. Escreva a observação.
+2. Salve. Fica registrado quem escreveu e quando.
+
+Observações **não podem ser editadas** depois de salvas. Cada vez que alguém abre essa área, o sistema anota (para proteger as famílias). Ela não aparece na exportação.
+
+![Observações técnicas na ficha](imagens/10-observacoes-tecnicas.jpg)
+
+## 7. Lançar na Gerando Falcões (programa Mulheres)
+
+Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcões, o painel prepara um **resumo** para copiar.
+
+1. Na ficha de uma mulher inscrita em Mulheres, abra o **Resumo para a Gerando Falcões**.
+2. Cada informação tem um botão **Copiar**. Cole no sistema da parceira.
+3. Depois de lançar, clique em **Marcar como lançada** e informe a data. Para desfazer, use **Desmarcar**.
+
+![Resumo para a Gerando Falcões](imagens/11-resumo-gerando-falcoes.jpg)
+
+## 8. Exportar os dados (administrador)
+
+1. Em **Cadastros**, clique em **Exportar CSV (cadastros)** ou **Exportar CSV (inscrições)**.
+2. O arquivo baixado abre no Excel.
+
+![Botões de exportação](imagens/12-exportar-csv.jpg)
+
+Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-mail ou WhatsApp e apague quando não precisar mais. Cada exportação fica registrada.
+
+## 9. Gerenciar usuários (administrador)
+
+1. No menu, clique em **Usuários**.
+2. Para criar um acesso: informe nome, e-mail, **papel** e uma senha inicial (mínimo de 10 caracteres). Repasse a senha à pessoa.
+3. Papéis: **Equipe** (cadastros e triagem), **Técnico** (também vê observações técnicas) e **Administrador** (também gerencia usuários, listas e exportação).
+4. Para tirar o acesso de alguém, clique em **Desativar**. Ninguém é apagado, para manter o histórico. **Reativar** devolve o acesso.
+
+![Gestão de usuários](imagens/13-usuarios.jpg)
+
+## 10. Gerenciar as listas de CRAS, UBS e bairros (administrador)
+
+1. No menu, clique em **Listas**.
+2. Adicione os **CRAS**, as **UBS** e os **bairros da área de atendimento**.
+3. Essas opções aparecem como sugestão nos formulários. Para tirar uma opção, use **Desativar** (os cadastros antigos não mudam).
+
+![Listas configuráveis](imagens/14-listas.jpg)
+
+## 11. Trocar a senha
+
+1. Clique no seu nome no alto da tela (**minha conta**).
+2. Informe a senha atual, a nova (mínimo de 10 caracteres) e repita a nova.
+3. Salve. Seu acesso em outros aparelhos será encerrado.
+
+![Troca de senha](imagens/15-trocar-senha.jpg)
+
+---
+
+## Imagens esperadas
+
+Copie os prints para a pasta `docs/imagens/` com estes nomes:
+
+| Arquivo | O que mostrar |
+|---|---|
+| `01-login.jpg` | Tela de login |
+| `02-painel-inicial.jpg` | Início do painel com os números |
+| `03-triagem-novo-interessado.jpg` | Formulário de novo interessado na Triagem |
+| `04-triagem-resultado.jpg` | Lista de triagem e escolha do resultado |
+| `05-convite-gerado.jpg` | Convite gerado, com "Copiar link" e "Abrir no WhatsApp" |
+| `06-lista-cadastros.jpg` | Lista de cadastros com busca e filtros |
+| `07-ficha-atendido.jpg` | Ficha completa de uma pessoa |
+| `08-formulario-etapas.jpg` | Formulário em etapas (visão do celular) |
+| `09-aprovar-turno.jpg` | Seção Inscrições com aprovação e turno |
+| `10-observacoes-tecnicas.jpg` | Seção de observações técnicas |
+| `11-resumo-gerando-falcoes.jpg` | Resumo com botões Copiar |
+| `12-exportar-csv.jpg` | Botões de exportação |
+| `13-usuarios.jpg` | Tela de usuários |
+| `14-listas.jpg` | Tela de listas |
+| `15-trocar-senha.jpg` | Tela de minha conta |
+
+Use dados **fictícios** nos prints; nunca mostre dados reais de atendidos.

@@ -94,10 +94,27 @@ Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadas
 
 ## Status
 
-- [x] Modelo de dados
-- [x] Login, sessões e painel inicial
-- [ ] Triagem e geração de convites
-- [ ] Formulário de cadastro em etapas
-- [ ] Lista de cadastros, ficha e controle de vagas
-- [ ] Exportação CSV
-- [ ] Deploy (Vercel + Neon)
+Entregue (issues fechadas):
+
+- [x] Modelo de dados, login, sessões e painel inicial
+- [x] Gestão de usuários da equipe (#3)
+- [x] Triagem de interessados (#4) e convite com link único (#5)
+- [x] Formulário de cadastro em etapas (#6) e termos e consentimentos (#7)
+- [x] Lista de cadastros com busca e filtros (#8)
+- [x] Ficha do atendido, inscrição e controle de vagas (#9)
+- [x] Observações técnicas de vulnerabilidade (#10)
+- [x] Exportação CSV (#12)
+- [x] Resumo para a Gerando Falcões (#13)
+- [x] Listas configuráveis de CRAS, UBS e bairros (#14)
+- [x] Política de privacidade (#15)
+
+Em andamento ou pendente:
+
+- [ ] Documentação e relatório (#16): a documentação técnica está em [`docs/`](docs/); falta o relatório acadêmico
+- [ ] Publicação (Vercel + Neon) (#2), subdomínio (#17) e validação com a ONG (#11)
+- [ ] Dúvidas da ficha para a ONG confirmar (#1)
+- [ ] Trabalhos futuros: formulário de interesse no site (#18), criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
+
+## Documentação
+
+Veja a pasta [`docs/`](docs/README.md): [problema e solução](docs/problema-e-solucao.md), [arquitetura](docs/arquitetura.md), [modelo de dados](docs/modelo-de-dados.md), [segurança e LGPD](docs/seguranca-e-lgpd.md), [guia de uso](docs/guia-de-uso.md) e [decisões](docs/decisoes.md).
