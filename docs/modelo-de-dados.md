@@ -161,7 +161,7 @@ erDiagram
 
 - `usuario.email`, `sessao.tokenHash`, `convite.tokenHash`, `pessoa.cpf` e `triagem.pessoaId` são **únicos** (cada triagem gera no máximo um cadastro e cada cadastro vem de no máximo uma triagem).
 - `inscricao`: única por `(pessoaId, programaId, ano)`.
-- `programa`: `codigo` único; nome único sem diferenciar maiúsculas (índice `programa_nome_minusculo_key` em `lower(nome)`, criado na migração SQL porque o Prisma não representa índice por expressão); o nome não pode ser vazio (`CHECK`). A inscrição aponta para o programa com `ON DELETE RESTRICT`: um programa em uso não pode ser apagado. As colunas `programaId` de triagem e convite são obsoletas desde a #46 (opcionais, `ON DELETE SET NULL`) e saem numa migração destrutiva separada.
+- `programa`: `codigo` único; nome único sem diferenciar maiúsculas (índice `programa_nome_minusculo_key` em `lower(nome)`, criado na migração SQL porque o Prisma não representa índice por expressão); o nome não pode ser vazio (`CHECK`). A inscrição aponta para o programa com `ON DELETE RESTRICT`: um programa em uso não pode ser apagado. Triagem e convite não têm mais programa (colunas removidas na #46).
 - `opcao_lista`: única por `(tipo, nome)`.
 - Apagar uma `pessoa` apaga em cascata seus membros familiares, inscrições, consentimentos, observações e as crianças ligadas a ela (`responsavelId`, `ON DELETE CASCADE`); apagar uma criança deixa `membro_familiar.criancaId` vazio (`SET NULL`), mas a exclusão pelo painel também tira a linha da composição. Apagar um `usuario` apaga suas sessões. Apagar uma `pessoa` deixa `triagem.pessoaId` vazio (`SET NULL`).
 - `membro_familiar.criancaId` é único: cada criança participante está em uma só linha da composição.
@@ -201,4 +201,4 @@ Até dezembro de 2026, o programa era um enum (`MULHERES`, `FAMILIAS`, `MAIS_50`
 ## Histórico: triagem a distância, sem programa (#46)
 
 1. `20261203140000_triagem_a_distancia` (aditiva, antes do deploy): acrescenta `REDE_SOCIAL` e `PLACA` ao enum `OrigemInteresse` (`ALTER TYPE ... ADD VALUE`, que roda em transação no PostgreSQL 12+ desde que o valor novo não seja usado na mesma transação); cria em `triagem` as colunas `cidade`, `motivo`, `enviadaPeloSite` e `pessoaId` (única, com chave `ON DELETE SET NULL`), preenchendo `pessoaId` a partir dos convites já usados; torna `programaId` opcional em `triagem` e `convite`; cria a tabela `envio_triagem_publica`. O código antigo continua funcionando sobre esse banco.
-2. Remoção de `programaId` de `triagem` e `convite` (destrutiva, depois do deploy do código novo, que não lê essas colunas).
+2. `20261203150000_remove_programa_triagem_convite` (destrutiva, depois do deploy do código novo, que não lê essas colunas): apaga `programaId` de `triagem` e `convite`.

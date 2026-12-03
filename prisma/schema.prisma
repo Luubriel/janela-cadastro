@@ -73,8 +73,6 @@ model Programa {
   codigo   String?  @unique
   criadoEm DateTime @default(now())
 
-  triagens   Triagem[]
-  convites   Convite[]
   inscricoes Inscricao[]
 
   @@map("programa")
@@ -111,9 +109,6 @@ model Triagem {
   bairro          String?
   // "Conte em poucas palavras o que você procura" (opcional, texto curto).
   motivo          String?
-  // Obsoleto desde a #46: a triagem não tem mais programa. Fica opcional (dados antigos) até ser removido.
-  programaId      String?
-  programa        Programa?       @relation(fields: [programaId], references: [id])
   origem          OrigemInteresse @default(PRESENCIAL)
   // true quando veio do formulário público (/triagem), sem ninguém da equipe.
   enviadaPeloSite Boolean         @default(false)
@@ -136,9 +131,6 @@ model Triagem {
 model Convite {
   id          String    @id @default(uuid())
   tokenHash   String    @unique
-  // Obsoleto desde a #46 (o convite não tem mais programa); opcional até ser removido.
-  programaId  String?
-  programa    Programa? @relation(fields: [programaId], references: [id])
   triagemId   String?
   triagem     Triagem?  @relation(fields: [triagemId], references: [id])
   criadoPorId String
