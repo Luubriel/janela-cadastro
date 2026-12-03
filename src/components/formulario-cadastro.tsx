@@ -19,6 +19,7 @@ import {
   validarEtapa,
 } from "@/lib/cadastro";
 import type { EstadoCadastro } from "@/lib/cadastro-servidor";
+import { CAMPO, obrigatorio, opcional } from "@/lib/campos-ficha";
 import { CONDICIONALIDADES, DADOS_SENSIVEIS, ROTULO_NOME_ACEITE, USO_IMAGEM } from "@/lib/termos";
 import { mascaraCep, mascaraCpf, mascaraNis, mascaraTelefone, reaisParaMoeda, soDigitos } from "@/lib/mascaras";
 import {
@@ -273,7 +274,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             Estes são os dados do(a) <strong>responsável</strong> pela família. As crianças entram na próxima etapa,
             na composição familiar.
           </p>
-          <Campo rotulo="Nome completo *" className="sm:col-span-2">
+          <Campo rotulo={obrigatorio(CAMPO.nomeCompleto)} className="sm:col-span-2">
             <input
               value={dados.nomeCompleto}
               onChange={(e) => set("nomeCompleto", e.target.value)}
@@ -281,11 +282,11 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Campo rotulo="Nome social (opcional)" className="sm:col-span-2">
+          <Campo rotulo={opcional(CAMPO.nomeSocial)} className="sm:col-span-2">
             <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
           </Campo>
 
-          <Campo rotulo="Data de nascimento *">
+          <Campo rotulo={obrigatorio(CAMPO.dataNascimento)}>
             <CampoData nascimento value={dados.dataNascimento} onChange={(v) => set("dataNascimento", v)} />
             {idadeResponsavel !== null && idadeResponsavel < 18 && (
               <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -294,7 +295,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               </p>
             )}
           </Campo>
-          <Campo rotulo="CPF *">
+          <Campo rotulo={obrigatorio(CAMPO.cpf)}>
             <input
               inputMode="numeric"
               placeholder="000.000.000-00"
@@ -303,7 +304,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Campo rotulo="NIS da família (opcional)">
+          <Campo rotulo={opcional(CAMPO.nis)}>
             <input
               inputMode="numeric"
               placeholder="000.00000.00-0"
@@ -313,11 +314,11 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
             <Dica>Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável.</Dica>
           </Campo>
-          <Campo rotulo="RG (opcional)">
+          <Campo rotulo={opcional(CAMPO.rg)}>
             <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
           </Campo>
 
-          <Campo rotulo="Telefone principal *">
+          <Campo rotulo={obrigatorio(CAMPO.telefonePrincipal)}>
             <input
               type="tel"
               inputMode="numeric"
@@ -328,7 +329,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Grupo rotulo="Esse telefone é WhatsApp?">
+          <Grupo rotulo={CAMPO.principalWhatsapp}>
             <Opcoes
               nome="principalWhatsapp"
               valor={dados.principalWhatsapp}
@@ -336,7 +337,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               onChange={(v) => set("principalWhatsapp", v as TriEstado)}
             />
           </Grupo>
-          <Campo rotulo="Telefone secundário (opcional)">
+          <Campo rotulo={opcional(CAMPO.telefoneSecundario)}>
             <input
               type="tel"
               inputMode="numeric"
@@ -345,7 +346,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Campo rotulo="E-mail (opcional)">
+          <Campo rotulo={opcional(CAMPO.email)}>
             <input
               type="email"
               autoComplete="email"
@@ -355,7 +356,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Campo>
 
-          <Campo rotulo="CEP *">
+          <Campo rotulo={obrigatorio(CAMPO.cep)}>
             <input
               ref={campoCep}
               inputMode="numeric"
@@ -372,23 +373,23 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               <Dica>Não foi possível buscar o CEP agora. Preencha o endereço abaixo.</Dica>
             )}
           </Campo>
-          <Campo rotulo="Rua / logradouro">
+          <Campo rotulo={CAMPO.logradouro}>
             <input value={dados.logradouro} onChange={(e) => set("logradouro", e.target.value)} className="campo" />
           </Campo>
-          <Campo rotulo="Número">
+          <Campo rotulo={CAMPO.numero}>
             <input value={dados.numero} onChange={(e) => set("numero", e.target.value)} className="campo" />
           </Campo>
-          <Campo rotulo="Complemento">
+          <Campo rotulo={CAMPO.complemento}>
             <input value={dados.complemento} onChange={(e) => set("complemento", e.target.value)} className="campo" />
           </Campo>
-          <Campo rotulo="Bairro">
+          <Campo rotulo={CAMPO.bairro}>
             <input value={dados.bairro} onChange={(e) => set("bairro", e.target.value)} className="campo" />
           </Campo>
           <div className="grid grid-cols-[1fr_5rem] gap-3">
-            <Campo rotulo="Cidade">
+            <Campo rotulo={CAMPO.cidade}>
               <input value={dados.cidade} onChange={(e) => set("cidade", e.target.value)} className="campo" />
             </Campo>
-            <Campo rotulo="UF">
+            <Campo rotulo={CAMPO.uf}>
               <input
                 maxLength={2}
                 value={dados.uf}
@@ -397,7 +398,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               />
             </Campo>
           </div>
-          <Campo rotulo="Cidade onde nasceu (opcional)">
+          <Campo rotulo={opcional(CAMPO.cidadeNascimento)}>
             <input
               value={dados.cidadeNascimento}
               onChange={(e) => set("cidadeNascimento", e.target.value)}
@@ -405,24 +406,24 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Campo>
 
-          <Campo rotulo="Escolaridade">
+          <Campo rotulo={CAMPO.escolaridade}>
             <Seletor valor={dados.escolaridade} rotulos={ROTULO_ESCOLARIDADE} onChange={(v) => set("escolaridade", v)} />
           </Campo>
-          <Campo rotulo="Estado civil">
+          <Campo rotulo={CAMPO.estadoCivil}>
             <Seletor valor={dados.estadoCivil} rotulos={ROTULO_ESTADO_CIVIL} onChange={(v) => set("estadoCivil", v)} />
           </Campo>
-          <Campo rotulo="Identidade de gênero">
+          <Campo rotulo={CAMPO.identidadeGenero}>
             <Seletor
               valor={dados.identidadeGenero}
               rotulos={ROTULO_IDENTIDADE_GENERO}
               onChange={(v) => set("identidadeGenero", v)}
             />
           </Campo>
-          <Campo rotulo="Etnia">
+          <Campo rotulo={CAMPO.etnia}>
             <Seletor valor={dados.etnia} rotulos={ROTULO_ETNIA} onChange={(v) => set("etnia", v)} />
           </Campo>
 
-          <Grupo rotulo="Trabalha?">
+          <Grupo rotulo={CAMPO.trabalha}>
             <Opcoes
               nome="trabalha"
               valor={dados.trabalha}
@@ -431,7 +432,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.trabalha === "SIM" && (
-            <Campo rotulo="Ocupação">
+            <Campo rotulo={CAMPO.ocupacao}>
               <input value={dados.ocupacao} onChange={(e) => set("ocupacao", e.target.value)} className="campo" />
             </Campo>
           )}
@@ -441,7 +442,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
       {etapa === 2 && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
-            <p className="text-sm font-medium">Pessoas que moram com você</p>
+            <p className="text-sm font-medium">{CAMPO.membros}</p>
             <p className="text-sm text-gray-600">
               Inclua as crianças. Para cada criança que vai participar das atividades da ONG, marque a opção e
               preencha os dados dela.
@@ -452,10 +453,10 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             {dados.membros.map((m, i) => (
               <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
                 <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
-                <Campo rotulo="Nome *">
+                <Campo rotulo={obrigatorio(CAMPO.membroNome)}>
                   <input value={m.nome} onChange={(e) => setMembro(i, { nome: e.target.value })} className="campo" />
                 </Campo>
-                <Campo rotulo="Parentesco *">
+                <Campo rotulo={obrigatorio(CAMPO.parentesco)}>
                   <input
                     value={m.parentesco}
                     onChange={(e) => setMembro(i, { parentesco: e.target.value })}
@@ -463,10 +464,10 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                     className="campo"
                   />
                 </Campo>
-                <Campo rotulo="Data de nascimento *">
+                <Campo rotulo={obrigatorio(CAMPO.dataNascimento)}>
                   <CampoData nascimento value={m.dataNascimento} onChange={(v) => setMembro(i, { dataNascimento: v })} />
                 </Campo>
-                <Grupo rotulo="Trabalha?">
+                <Grupo rotulo={CAMPO.trabalha}>
                   <Opcoes
                     nome={`membro-trabalha-${i}`}
                     valor={m.trabalha}
@@ -481,7 +482,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                     onChange={(e) => setMembro(i, { participa: e.target.checked })}
                     className="size-5 accent-marca-600"
                   />
-                  Criança que vai participar das atividades da ONG
+                  {CAMPO.participa}
                 </label>
                 {m.participa && (
                   <CamposCrianca membro={m} i={i} setMembro={setMembro} alternarMotivo={alternarMotivo} />
@@ -508,7 +509,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             )}
           </div>
 
-          <Grupo rotulo="Rede de apoio (marque todas que se aplicam)">
+          <Grupo rotulo={`${CAMPO.redeApoio} (marque todas que se aplicam)`}>
             <Marcadores
               valores={dados.redeApoio}
               rotulos={ROTULO_REDE_APOIO}
@@ -516,12 +517,12 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.redeApoio.includes("OUTROS") && (
-            <Campo rotulo="Quais outros?">
+            <Campo rotulo={CAMPO.redeApoioOutros}>
               <input value={dados.redeApoioOutros} onChange={(e) => set("redeApoioOutros", e.target.value)} className="campo" />
             </Campo>
           )}
 
-          <Grupo rotulo="Participa de algum grupo? (marque todos que se aplicam)">
+          <Grupo rotulo={`${CAMPO.gruposParticipa} (marque todos que se aplicam)`}>
             <Marcadores
               valores={dados.gruposParticipa}
               rotulos={ROTULO_GRUPO}
@@ -529,7 +530,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.gruposParticipa.includes("OUTROS") && (
-            <Campo rotulo="Quais outros grupos?">
+            <Campo rotulo={CAMPO.gruposOutros}>
               <input value={dados.gruposOutros} onChange={(e) => set("gruposOutros", e.target.value)} className="campo" />
             </Campo>
           )}
@@ -538,7 +539,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
 
       {etapa === 3 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-          <Campo rotulo="CRAS de referência *" className="sm:col-span-2">
+          <Campo rotulo={obrigatorio(CAMPO.crasReferencia)} className="sm:col-span-2">
             <input
               list="sugestoes-cras"
               value={dados.crasReferencia}
@@ -549,7 +550,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             <Dica>Escolha da lista ou digite o nome do CRAS.</Dica>
           </Campo>
 
-          <Grupo rotulo="Recebe algum benefício?" className="sm:col-span-2">
+          <Grupo rotulo={CAMPO.recebeBeneficio} className="sm:col-span-2">
             <Opcoes
               nome="recebeBeneficio"
               valor={dados.recebeBeneficio}
@@ -559,7 +560,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
           </Grupo>
           {dados.recebeBeneficio === "SIM" && (
             <>
-              <Grupo rotulo="Quais?" className="sm:col-span-2">
+              <Grupo rotulo={CAMPO.beneficios} className="sm:col-span-2">
                 <Marcadores
                   valores={dados.beneficios}
                   rotulos={ROTULO_BENEFICIO}
@@ -567,7 +568,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                 />
               </Grupo>
               {dados.beneficios.includes("OUTROS") && (
-                <Campo rotulo="Qual outro benefício?" className="sm:col-span-2">
+                <Campo rotulo={CAMPO.beneficiosOutros} className="sm:col-span-2">
                   <input
                     value={dados.beneficiosOutros}
                     onChange={(e) => set("beneficiosOutros", e.target.value)}
@@ -578,16 +579,16 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             </>
           )}
 
-          <Campo rotulo="Renda familiar total por mês (R$)">
+          <Campo rotulo={CAMPO.rendaFamiliarTotal}>
             <CampoMoeda value={dados.rendaFamiliarTotal} onChange={(v) => set("rendaFamiliarTotal", v)} />
             <Dica>Some a renda de todas as pessoas da casa.</Dica>
           </Campo>
-          <Campo rotulo="Despesas mensais da família (R$)">
+          <Campo rotulo={CAMPO.despesasMensais}>
             <CampoMoeda value={dados.despesasMensais} onChange={(v) => set("despesasMensais", v)} />
             <Dica>Inclua aluguel, contas, alimentação e transporte.</Dica>
           </Campo>
 
-          <Grupo rotulo="Moradia" className="sm:col-span-2">
+          <Grupo rotulo={CAMPO.moradia} className="sm:col-span-2">
             <Opcoes
               nome="moradia"
               valor={dados.moradia}
@@ -596,12 +597,12 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.moradia === "OUTRO" && (
-            <Campo rotulo="Qual?" className="sm:col-span-2">
+            <Campo rotulo={CAMPO.moradiaOutro} className="sm:col-span-2">
               <input value={dados.moradiaOutro} onChange={(e) => set("moradiaOutro", e.target.value)} className="campo" />
             </Campo>
           )}
 
-          <Grupo rotulo="A moradia tem (marque o que tiver)" className="sm:col-span-2">
+          <Grupo rotulo={`${CAMPO.instalacoes} (marque o que tiver)`} className="sm:col-span-2">
             <Marcadores
               valores={dados.instalacoes}
               rotulos={ROTULO_INSTALACAO}
@@ -609,7 +610,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
 
-          <Grupo rotulo="Meio de transporte" className="sm:col-span-2">
+          <Grupo rotulo={CAMPO.meioTransporte} className="sm:col-span-2">
             <Marcadores
               valores={dados.meioTransporte}
               rotulos={ROTULO_TRANSPORTE}
@@ -637,7 +638,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
 
       {etapa === 5 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-          <Grupo rotulo="Tem algum problema de saúde?">
+          <Grupo rotulo={CAMPO.problemaSaude}>
             <Opcoes
               nome="problemaSaude"
               valor={dados.problemaSaude}
@@ -646,12 +647,12 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.problemaSaude === "SIM" && (
-            <Campo rotulo="Qual?">
+            <Campo rotulo={CAMPO.problemaSaudeQual}>
               <input value={dados.problemaSaudeQual} onChange={(e) => set("problemaSaudeQual", e.target.value)} className="campo" />
             </Campo>
           )}
 
-          <Grupo rotulo="Tem alguma deficiência?">
+          <Grupo rotulo={CAMPO.deficiencia}>
             <Opcoes
               nome="deficiencia"
               valor={dados.deficiencia}
@@ -660,12 +661,12 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             />
           </Grupo>
           {dados.deficiencia === "SIM" && (
-            <Campo rotulo="Qual?">
+            <Campo rotulo={CAMPO.deficienciaQual}>
               <input value={dados.deficienciaQual} onChange={(e) => set("deficienciaQual", e.target.value)} className="campo" />
             </Campo>
           )}
 
-          <Campo rotulo="UBS de referência *" className="sm:col-span-2">
+          <Campo rotulo={obrigatorio(CAMPO.ubsReferencia)} className="sm:col-span-2">
             <input
               list="sugestoes-ubs"
               value={dados.ubsReferencia}
@@ -676,7 +677,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
             <Dica>Escolha da lista ou digite o nome da UBS.</Dica>
           </Campo>
 
-          <Campo rotulo="O que você faz para o lazer?" className="sm:col-span-2">
+          <Campo rotulo={CAMPO.lazer} className="sm:col-span-2">
             <input value={dados.lazer} onChange={(e) => set("lazer", e.target.value)} className="campo" />
           </Campo>
         </div>
@@ -767,10 +768,10 @@ function CamposCrianca({
           Atenção: o SCFV atende crianças de {TEXTO_FAIXA_SCFV}. Você pode continuar; a equipe vai conferir.
         </p>
       )}
-      <Campo rotulo="Escola *" className="sm:col-span-2">
+      <Campo rotulo={obrigatorio(CAMPO.escola)} className="sm:col-span-2">
         <input value={m.escola} onChange={(e) => setMembro(i, { escola: e.target.value })} className="campo" />
       </Campo>
-      <Campo rotulo="Série/ano *">
+      <Campo rotulo={obrigatorio(CAMPO.serie)}>
         <input
           value={m.serie}
           onChange={(e) => setMembro(i, { serie: e.target.value })}
@@ -778,14 +779,14 @@ function CamposCrianca({
           className="campo"
         />
       </Campo>
-      <Campo rotulo="Turno/horário da escola *">
+      <Campo rotulo={obrigatorio(CAMPO.periodoEscolar)}>
         <Seletor
           valor={m.periodoEscolar}
           rotulos={ROTULO_PERIODO_ESCOLAR}
           onChange={(v) => setMembro(i, { periodoEscolar: v })}
         />
       </Campo>
-      <Grupo rotulo="Turno desejado na ONG *">
+      <Grupo rotulo={obrigatorio(CAMPO.turnoDesejado)}>
         <Opcoes
           nome={`membro-turno-${i}`}
           valor={m.turnoDesejado}
@@ -793,7 +794,7 @@ function CamposCrianca({
           onChange={(v) => setMembro(i, { turnoDesejado: v })}
         />
       </Grupo>
-      <Campo rotulo="NIS da criança *">
+      <Campo rotulo={obrigatorio(CAMPO.nisCrianca)}>
         <input
           inputMode="numeric"
           placeholder="000.00000.00-0"
@@ -802,12 +803,12 @@ function CamposCrianca({
           className="campo"
         />
       </Campo>
-      <Grupo rotulo="Motivo da procura * (marque todos que se aplicam)" className="sm:col-span-2">
+      <Grupo rotulo={`${CAMPO.motivoProcura} * (marque todos que se aplicam)`} className="sm:col-span-2">
         <p className="text-sm text-gray-600">Informação sigilosa: só a equipe da ONG vê, e só na ficha.</p>
         <Marcadores valores={m.motivoProcura} rotulos={MOTIVOS_PROCURA_SCFV} onToggle={(c) => alternarMotivo(i, c)} />
       </Grupo>
       {m.motivoProcura.includes("OUTROS") && (
-        <Campo rotulo="Qual outro motivo? *" className="sm:col-span-2">
+        <Campo rotulo={obrigatorio(CAMPO.motivoProcuraOutro)} className="sm:col-span-2">
           <input
             value={m.motivoProcuraOutro}
             onChange={(e) => setMembro(i, { motivoProcuraOutro: e.target.value })}

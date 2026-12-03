@@ -50,9 +50,24 @@ summary {
   scroll-margin-bottom: 8rem;
 }
 
+/* Impressão (#21): folha A4. Menus e botões usam a classe print:hidden. O fundo branco vem depois de body. */
+@page {
+  size: A4;
+  margin: 12mm 12mm 14mm;
+}
+
 body {
   background: var(--color-fundo);
   color: var(--color-gray-900); /* #101828, igual ao texto do site */
+}
+
+@media print {
+  html {
+    font-size: 100%;
+  }
+  body {
+    background: white;
+  }
 }
 
 /* Foco sempre visível, em qualquer elemento interativo (teclado). */

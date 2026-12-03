@@ -207,12 +207,19 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             )}
           </div>
           {!anonimizada && (
-            <Link
-              href={`/painel/cadastros/${responsavel ? responsavel.id : pessoa.id}/editar`}
-              className="botao-primario inline-block"
-            >
-              {responsavel ? "Editar na ficha do responsável" : "Editar ficha"}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              {!responsavel && (
+                <Link href={`/painel/cadastros/${pessoa.id}/imprimir`} className="botao-secundario">
+                  Imprimir ficha
+                </Link>
+              )}
+              <Link
+                href={`/painel/cadastros/${responsavel ? responsavel.id : pessoa.id}/editar`}
+                className="botao-primario inline-block"
+              >
+                {responsavel ? "Editar na ficha do responsável" : "Editar ficha"}
+              </Link>
+            </div>
           )}
         </div>
         {pessoa.anonimizadaEm && (

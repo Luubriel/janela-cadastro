@@ -88,6 +88,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `CRIAR_OBSERVACAO` | nova observação técnica |
 | `VER_OBSERVACOES` | abertura das observações (no máximo uma vez a cada 10 minutos por pessoa e usuário) |
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
+| `IMPRIMIR_FICHA`, `IMPRIMIR_FICHA_SIGILOSOS` | abertura da versão de impressão da ficha do responsável; a segunda quando a equipe marcou "Incluir informações sigilosas" (observações técnicas e motivo da procura) |
 | `VER_MOTIVO_PROCURA` | abertura do motivo da procura de uma criança (ficha da criança ou edição da ficha do responsável) |
 | `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes` e `motivos-procura`, que ele contém) |
 | `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS e UBS |
@@ -168,3 +169,12 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 - **Publicação**: o sistema já está no ar com HTTPS (https://janela-cadastro.vercel.app). Antes de usar dados reais, confirmar que o administrador de produção usa uma senha própria e forte (e não a de exemplo do `.env.example`).
 - **Prazo de guarda da triagem**: dados de quem foi recusado, ficou fora da área ou nunca respondeu (inclusive as triagens enviadas pelo site) não têm prazo definido (definir com a ONG, por exemplo 12 meses, e incluir a limpeza).
 - **Pedidos de exclusão ou correção**: a edição e a exclusão/anonimização existem no painel (só ADMIN). Falta a ONG definir quem recebe e responde aos pedidos dos titulares, e em quanto tempo. Para a **cópia dos dados** do titular (art. 18, II), o ADMIN usa a exportação e entrega só as linhas daquela pessoa.
+
+## Impressão da ficha
+
+A ficha impressa (#21) é uma cópia fora do sistema: não tem senha nem registro de quem lê. Por isso:
+
+- Por padrão ela **não** leva as observações técnicas nem o motivo da procura. Para incluí-los, a equipe marca "Incluir informações sigilosas" na tela de impressão, que mostra um aviso de cuidado com o papel; a folha sai com a faixa "Contém informações sigilosas".
+- Cada abertura da versão de impressão grava `IMPRIMIR_FICHA` ou, com os dados sigilosos, `IMPRIMIR_FICHA_SIGILOSOS` (a ação diferente é a indicação, porque o log não tem campo de detalhe).
+- Dados sensíveis (saúde, deficiência, gênero, etnia) só aparecem com o consentimento vigente, como na tela.
+- A ficha em branco não tem dados pessoais. Depois de digitada no sistema, a ficha em papel preenchida deve ser guardada em local trancado ou destruída, conforme o prazo de guarda.

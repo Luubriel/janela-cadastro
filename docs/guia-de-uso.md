@@ -139,6 +139,11 @@ Observações **não podem ser editadas** depois de salvas. Cada vez que alguém
 
 ![Observações técnicas na ficha](imagens/10-observacoes-tecnicas.jpg)
 
+### Imprimir a ficha ou usar a ficha em branco
+
+- **Ficha preenchida**: na ficha do responsável, clique em **Imprimir ficha** e depois em **Imprimir** (escolha papel A4, ou "Salvar como PDF"). A folha traz os dados da família, as crianças, os termos aceitos e as linhas de assinatura. As observações técnicas e o motivo da procura **não** saem no papel, a não ser que você marque **Incluir informações sigilosas** e clique em **Atualizar a folha**; nesse caso, não deixe a folha na impressora e guarde-a trancada. Cada impressão fica registrada.
+- **Sem internet**: na página inicial do painel, abra a **ficha em branco** e imprima algumas cópias com antecedência. Ela tem os mesmos campos e termos do formulário; depois, passe os dados para o sistema pela triagem (**Preencher cadastro agora**).
+
 ## 7. Lançar na Gerando Falcões (programa Decolagem)
 
 Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcões, o painel prepara um **resumo** para copiar.

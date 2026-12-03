@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {process.env.NEXT_PUBLIC_AMBIENTE === "demo" && (
           <div
             role="note"
-            className="sticky top-0 z-50 border-b border-amber-300 bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900"
+            className="sticky top-0 z-50 border-b print:static border-amber-300 bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900"
           >
             Ambiente de demonstração · dados fictícios
           </div>

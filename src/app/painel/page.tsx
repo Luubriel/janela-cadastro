@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { exigirUsuario } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { usaTurno } from "@/lib/programa-scfv";
@@ -68,6 +69,16 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
             </li>
           ))}
         </ul>
+      </section>
+      <section>
+        <h2 className="mb-1 text-lg font-semibold">Sem internet?</h2>
+        <p className="text-gray-600">
+          Imprima a{" "}
+          <Link href="/painel/ficha-em-branco" className="text-marca-700 underline">
+            ficha em branco
+          </Link>{" "}
+          para preencher à mão e passe os dados para o sistema depois.
+        </p>
       </section>
     </div>
   );
