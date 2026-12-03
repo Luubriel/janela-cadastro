@@ -2,6 +2,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { DADOS_INICIAIS, type DadosCadastro, type TriEstado } from "@/lib/cadastro";
+import { reaisParaMoeda } from "@/lib/mascaras";
 
 export type PessoaComMembros = Prisma.PessoaGetPayload<{
   include: { membrosFamilia: { include: { crianca: true } } };
@@ -9,7 +10,8 @@ export type PessoaComMembros = Prisma.PessoaGetPayload<{
 
 const tri = (v: boolean | null): TriEstado => (v === null ? "" : v ? "SIM" : "NAO");
 const data = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
-const dinheiro = (v: { toFixed: (n: number) => string } | null) => (v === null ? "" : v.toFixed(2).replace(".", ","));
+/** Decimal salvo -> "1.500,00", o formato do campo em R$ (zero fica "0,00"). */
+const dinheiro = (v: { toFixed: (n: number) => string } | null) => (v === null ? "" : (reaisParaMoeda(v.toFixed(2)) ?? ""));
 
 /** Ficha do responsável (com as crianças participantes da composição familiar) para o formulário de edição. */
 export function pessoaParaDados(p: PessoaComMembros, dadosSensiveisAceito: boolean): DadosCadastro {

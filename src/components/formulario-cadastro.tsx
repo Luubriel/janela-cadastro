@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CampoData } from "@/components/campo-data";
+import { CampoMoeda } from "@/components/campo-moeda";
 import type { PeriodoEscolar, Turno } from "@/generated/prisma/enums";
 import { foraDaFaixaScfv, MOTIVOS_PROCURA_SCFV, rotulosMotivoProcura, TEXTO_FAIXA_SCFV } from "@/lib/programa-scfv";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/lib/cadastro";
 import type { EstadoCadastro } from "@/lib/cadastro-servidor";
 import { CONDICIONALIDADES, DADOS_SENSIVEIS, ROTULO_NOME_ACEITE, USO_IMAGEM } from "@/lib/termos";
-import { mascaraCep, mascaraCpf, mascaraNis, mascaraTelefone, soDigitos } from "@/lib/mascaras";
+import { mascaraCep, mascaraCpf, mascaraNis, mascaraTelefone, reaisParaMoeda, soDigitos } from "@/lib/mascaras";
 import {
   DOCUMENTOS,
   ROTULO_BENEFICIO,
@@ -575,23 +576,11 @@ export function FormularioCadastro({ acao, modo, token, dadosIniciais, pessoaId,
           )}
 
           <Campo rotulo="Renda familiar total por mês (R$)">
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={dados.rendaFamiliarTotal}
-              onChange={(e) => set("rendaFamiliarTotal", e.target.value)}
-              className="campo"
-            />
+            <CampoMoeda value={dados.rendaFamiliarTotal} onChange={(v) => set("rendaFamiliarTotal", v)} />
             <Dica>Some a renda de todas as pessoas da casa.</Dica>
           </Campo>
           <Campo rotulo="Despesas mensais da família (R$)">
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={dados.despesasMensais}
-              onChange={(e) => set("despesasMensais", e.target.value)}
-              className="campo"
-            />
+            <CampoMoeda value={dados.despesasMensais} onChange={(v) => set("despesasMensais", v)} />
             <Dica>Inclua aluguel, contas, alimentação e transporte.</Dica>
           </Campo>
 
@@ -886,6 +875,7 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
   const sn = (v: string) => (v === "SIM" ? "Sim" : v === "NAO" ? "Não" : "");
   const lista = (valores: string[], rotulos: Record<string, string>, outros?: string) =>
     valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : rotulos[c])).join(", ");
+  const reais = (v: string) => (v ? `R$ ${reaisParaMoeda(v) ?? v}` : "");
   const sensiveis = dados.consentimentoDadosSensiveis === "SIM";
   const idade = calcularIdade(dados.dataNascimento);
   const endereco = [
@@ -958,11 +948,11 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
       <Secao titulo="Situação socioeconômica" etapa={3} editar={irParaEtapa}>
         <Linha rotulo="CRAS" valor={dados.crasReferencia} />
         <Linha rotulo="Benefícios" valor={dados.recebeBeneficio === "SIM" ? lista(dados.beneficios, ROTULO_BENEFICIO, dados.beneficiosOutros) || "Sim" : sn(dados.recebeBeneficio)} />
-        <Linha rotulo="Renda familiar" valor={dados.rendaFamiliarTotal ? `R$ ${dados.rendaFamiliarTotal}` : ""} />
+        <Linha rotulo="Renda familiar" valor={reais(dados.rendaFamiliarTotal)} />
         <Linha rotulo="Moradia" valor={[ROTULO_MORADIA[dados.moradia], dados.moradia === "OUTRO" ? dados.moradiaOutro : ""].filter(Boolean).join(": ")} />
         <Linha rotulo="Instalações" valor={lista(dados.instalacoes, ROTULO_INSTALACAO)} />
         <Linha rotulo="Transporte" valor={lista(dados.meioTransporte, ROTULO_TRANSPORTE)} />
-        <Linha rotulo="Despesas" valor={dados.despesasMensais ? `R$ ${dados.despesasMensais}` : ""} />
+        <Linha rotulo="Despesas" valor={reais(dados.despesasMensais)} />
       </Secao>
 
       <Secao titulo="Documentos" etapa={4} editar={irParaEtapa}>

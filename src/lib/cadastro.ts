@@ -1,7 +1,7 @@
 // Tipos e funções da ficha de cadastro usados no navegador (formulário) e no servidor (validação).
 // Todos os valores do formulário são strings/arrays de strings: o servidor converte e valida.
 
-import { soDigitos } from "@/lib/mascaras";
+import { reaisParaMoeda, soDigitos } from "@/lib/mascaras";
 
 export type TriEstado = "" | "SIM" | "NAO";
 
@@ -294,15 +294,12 @@ export function calcularIdade(nascimento: string): number | null {
 }
 
 /**
- * Converte um valor em reais digitado pela pessoa ("1.234,56", "1234,5", "800") em "1234.56".
+ * Converte um valor em reais ("R$ 1.234,56", "1234,5", "800") em "1234.56" (o "800" sem vírgula é R$ 800,00).
  * Retorna "" se estiver vazio e null se for inválido.
  */
 export function parseMoeda(valor: string): string | null {
-  let v = valor.replace(/R\$|\s/g, "");
-  if (v === "") return "";
-  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
-  return /^\d{1,8}(\.\d{1,2})?$/.test(v) ? v : null;
+  const v = reaisParaMoeda(valor);
+  return v ? v.replace(/\./g, "").replace(",", ".") : v;
 }
 
 export function formatarMoeda(valor: number) {
