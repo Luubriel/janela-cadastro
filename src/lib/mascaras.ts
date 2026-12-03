@@ -29,6 +29,15 @@ export function mascaraCpf(valor: string) {
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
 
+/** NIS (PIS/PASEP/NIT): 000.00000.00-0 */
+export function mascaraNis(valor: string) {
+  const d = soDigitos(valor).slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 8) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 10) return `${d.slice(0, 3)}.${d.slice(3, 8)}.${d.slice(8)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 8)}.${d.slice(8, 10)}-${d.slice(10)}`;
+}
+
 /** Para comparar textos sem acentos, sem maiúsculas e sem espaços sobrando. */
 export function normalizarTexto(valor: string) {
   return valor

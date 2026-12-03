@@ -8,7 +8,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { verificarBancoDemo } from "./guarda-demo.mjs";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
-import type { StatusInscricao, StatusTriagem, Turno } from "../src/generated/prisma/enums";
+import type { PeriodoEscolar, StatusInscricao, StatusTriagem, Turno } from "../src/generated/prisma/enums";
 import { gerarHashSenha } from "../src/lib/senha";
 import { gerarToken, hashToken } from "../src/lib/token";
 import { VERSAO_TERMOS } from "../src/lib/termos";
@@ -43,6 +43,14 @@ function cpf(n: number) {
   const t = [...base, d1, d2].join("");
   return `${t.slice(0, 3)}.${t.slice(3, 6)}.${t.slice(6, 9)}-${t.slice(9)}`;
 }
+/** NIS válido (dígito verificador do PIS/PASEP) gerado a partir de um número; fictício. */
+function nis(n: number) {
+  const base = String(1200000000 + ((n * 104729 + 7) % 799999999)).slice(0, 10).split("").map(Number);
+  const pesos = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const resto = 11 - (base.reduce((s, d, i) => s + d * pesos[i], 0) % 11);
+  const t = [...base, resto >= 10 ? 0 : resto].join("");
+  return `${t.slice(0, 3)}.${t.slice(3, 8)}.${t.slice(8, 10)}-${t.slice(10)}`;
+}
 const fone = (n: number) => `(11) 90000-${String(n).padStart(4, "0")}`;
 const cyc = <T>(a: T[], i: number) => a[i % a.length];
 
@@ -63,35 +71,77 @@ const PROGRAMAS = {
 type ChavePrograma = keyof typeof PROGRAMAS;
 
 type Consent = "sim" | "nao";
+
+/** Criança participante (#44): Pessoa simples ligada ao responsável, inscrita no SCFV. */
+type Crianca = {
+  nome: string;
+  nascimento: Date;
+  periodo: PeriodoEscolar; // turno/horário da escola
+  turnoDesejado: Turno;
+  motivo: string[]; // códigos de MOTIVOS_PROCURA_SCFV (lista provisória)
+  motivoOutro?: string;
+  status?: StatusInscricao; // sem status: ainda não inscrita no SCFV
+  turno?: Turno; // turno confirmado na aprovação
+  aprovadaHa?: number;
+};
+
+/** Ficha do RESPONSÁVEL (adulto). `programa`: inscrição do próprio responsável (opcional). */
 type Spec = {
   nome: string;
-  programa: ChavePrograma;
   nascimento: Date;
-  status: StatusInscricao;
-  turno?: Turno;
-  responsavel?: string; // SCFV: quem aceita os termos (a ficha é da criança)
+  programa?: ChavePrograma;
+  status?: StatusInscricao;
+  criancas?: Crianca[];
   sens?: Consent; // dados sensíveis
-  imagem?: Consent; // uso de imagem
+  imagem?: Consent; // uso de imagem (vale para as crianças)
   gf?: number; // Decolagem: lançada na Gerando Falcões há N dias
   convite?: boolean; // veio pelo link do convite
   semCpf?: boolean;
   nomeSocial?: string;
-  homem?: boolean; // adultos: identidade de gênero fictícia coerente com o nome
+  homem?: boolean; // identidade de gênero fictícia coerente com o nome
   criadaHa: number;
   aprovadaHa?: number;
 };
 
+// Famílias do SCFV: o cadastro é da mãe/responsável; as crianças estão na composição familiar.
 const SCFV: Spec[] = [
-  { nome: "Lucas Almeida Exemplo", programa: "SCFV", nascimento: nasc(8, 3), status: "ATIVA", turno: "MANHA", responsavel: "Fernanda Almeida Exemplo", convite: true, criadaHa: 38, aprovadaHa: 35 },
-  { nome: "Helena Costa Exemplo", programa: "SCFV", nascimento: nasc(7, 1), status: "ATIVA", turno: "MANHA", responsavel: "Juliana Costa Exemplo", convite: true, criadaHa: 36, aprovadaHa: 33 },
-  { nome: "Miguel Ferreira Exemplo", programa: "SCFV", nascimento: nasc(10, 5), status: "ATIVA", turno: "MANHA", responsavel: "Rosana Ferreira Exemplo", criadaHa: 34, aprovadaHa: 31 },
-  { nome: "Alice Ribeiro Exemplo", programa: "SCFV", nascimento: nasc(6, 8), status: "ATIVA", turno: "MANHA", responsavel: "Adriana Ribeiro Exemplo", imagem: "nao", criadaHa: 33, aprovadaHa: 30 },
-  { nome: "Davi Santos Exemplo", programa: "SCFV", nascimento: nasc(9, 2), status: "ATIVA", turno: "MANHA", responsavel: "Cristiane Santos Exemplo", criadaHa: 30, aprovadaHa: 27 },
-  { nome: "Laura Martins Exemplo", programa: "SCFV", nascimento: nasc(11, 4), status: "ATIVA", turno: "MANHA", responsavel: "Simone Martins Exemplo", criadaHa: 28, aprovadaHa: 25 },
-  { nome: "Pedro Carvalho Exemplo", programa: "SCFV", nascimento: nasc(8, 9), status: "ATIVA", turno: "TARDE", responsavel: "Eliane Carvalho Exemplo", imagem: "nao", criadaHa: 26, aprovadaHa: 22 },
-  { nome: "Sofia Gomes Exemplo", programa: "SCFV", nascimento: nasc(7, 6), status: "ATIVA", turno: "TARDE", responsavel: "Patrícia Gomes Exemplo", criadaHa: 24, aprovadaHa: 20 },
-  { nome: "Arthur Nascimento Exemplo", programa: "SCFV", nascimento: nasc(10, 1), status: "ATIVA", turno: "TARDE", responsavel: "Viviane Nascimento Exemplo", criadaHa: 21, aprovadaHa: 18 },
-  { nome: "Valentina Barros Exemplo", programa: "SCFV", nascimento: nasc(6, 2), status: "PRE_INSCRITA", responsavel: "Daniele Barros Exemplo", sens: "nao", criadaHa: 4 },
+  { nome: "Fernanda Almeida Exemplo", nascimento: data("1988-03-14"), convite: true, criadaHa: 38, criancas: [
+    { nome: "Lucas Almeida Exemplo", nascimento: nasc(8, 3), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["ISOLAMENTO"], status: "ATIVA", turno: "MANHA", aprovadaHa: 35 },
+  ] },
+  { nome: "Juliana Costa Exemplo", nascimento: data("1990-07-02"), convite: true, criadaHa: 36, criancas: [
+    { nome: "Helena Costa Exemplo", nascimento: nasc(7, 1), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["VIOLENCIA_NEGLIGENCIA"], status: "ATIVA", turno: "MANHA", aprovadaHa: 33 },
+    { nome: "Rafael Costa Exemplo", nascimento: nasc(10, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["VIOLENCIA_NEGLIGENCIA", "FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 33 },
+  ] },
+  { nome: "Rosana Ferreira Exemplo", nascimento: data("1984-11-20"), criadaHa: 34, criancas: [
+    { nome: "Miguel Ferreira Exemplo", nascimento: nasc(10, 5), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["TRABALHO_INFANTIL"], status: "ATIVA", turno: "MANHA", aprovadaHa: 31 },
+  ] },
+  { nome: "Adriana Ribeiro Exemplo", nascimento: data("1993-05-09"), imagem: "nao", criadaHa: 33, criancas: [
+    { nome: "Alice Ribeiro Exemplo", nascimento: nasc(6, 8), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["OUTROS"], motivoOutro: "Mãe trabalha o dia todo e a criança fica sozinha no contraturno", status: "ATIVA", turno: "MANHA", aprovadaHa: 30 },
+  ] },
+  { nome: "Cristiane Santos Exemplo", nascimento: data("1986-01-30"), criadaHa: 30, criancas: [
+    { nome: "Davi Santos Exemplo", nascimento: nasc(9, 2), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["ISOLAMENTO"], status: "ATIVA", turno: "MANHA", aprovadaHa: 27 },
+    { nome: "Laura Santos Exemplo", nascimento: nasc(11, 4), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], status: "ATIVA", turno: "TARDE", aprovadaHa: 27 },
+  ] },
+  { nome: "Eliane Carvalho Exemplo", nascimento: data("1991-09-17"), imagem: "nao", criadaHa: 26, criancas: [
+    { nome: "Pedro Carvalho Exemplo", nascimento: nasc(8, 9), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["MEDIDA_PROTECAO_ECA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 22 },
+  ] },
+  // Responsável também inscrita no Programa do Leite.
+  { nome: "Patrícia Gomes Exemplo", nascimento: data("1987-12-03"), programa: "LEITE", status: "ATIVA", aprovadaHa: 20, criadaHa: 24, criancas: [
+    { nome: "Sofia Gomes Exemplo", nascimento: nasc(7, 6), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["DEFICIENCIA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 20 },
+  ] },
+  { nome: "Viviane Nascimento Exemplo", nascimento: data("1982-04-25"), criadaHa: 21, criancas: [
+    { nome: "Arthur Nascimento Exemplo", nascimento: nasc(10, 1), periodo: "INTEGRAL", turnoDesejado: "TARDE", motivo: ["FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 18 },
+  ] },
+  // Pré-inscrita: aparece "Aprovar" com o turno desejado já sugerido.
+  { nome: "Daniele Barros Exemplo", nascimento: data("1995-08-11"), sens: "nao", criadaHa: 4, criancas: [
+    { nome: "Valentina Barros Exemplo", nascimento: nasc(6, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], status: "PRE_INSCRITA" },
+  ] },
+  // Família recém-cadastrada pelo link: as crianças ainda não foram inscritas ("Inscrever no SCFV" na ficha);
+  // Kauã tem 12 anos (aviso de faixa etária).
+  { nome: "Simone Martins Exemplo", nascimento: data("1989-02-27"), convite: true, criadaHa: 1, criancas: [
+    { nome: "Isabela Martins Exemplo", nascimento: nasc(8, 0), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
+    { nome: "Kauã Martins Exemplo", nascimento: nasc(12, 1), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
+  ] },
 ];
 
 const DECOLAGEM: Spec[] = [
@@ -226,20 +276,47 @@ async function main() {
   }
   log(admin.id, "CRIAR_OPCAO", haDias(55), "OpcaoLista");
 
-  // ---------------- Pessoas, inscrições, consentimentos, família ----------------
+  // ---------------- Responsáveis, crianças, inscrições, consentimentos, família ----------------
   const todos = [...SCFV, ...DECOLAGEM, ...FAMILIAS, ...LEITE, ...MAIS_50];
   const pessoaPorNome = new Map<string, string>();
   let seq = 0;
-  const idsPessoa: string[] = [];
+  let seqCrianca = 0;
+
+  const inscrever = async (
+    pessoaId: string,
+    programa: ChavePrograma,
+    status: StatusInscricao,
+    quando: Date,
+    extra: { turno?: Turno; gf?: number; aprovadaHa?: number; n: number },
+  ) => {
+    const aprovador = extra.n % 2 ? tecnico.id : equipe.id;
+    const insc = await prisma.inscricao.create({
+      data: {
+        pessoaId,
+        programaId: programaId[programa],
+        ano: ANO,
+        status,
+        turno: status === "ATIVA" ? (extra.turno ?? null) : null,
+        cadastradaGerandoFalcoesEm: extra.gf ? haDias(extra.gf, 12) : null,
+        aprovadoPorId: extra.aprovadaHa ? aprovador : null,
+        aprovadoEm: extra.aprovadaHa ? haDias(extra.aprovadaHa) : null,
+        criadoEm: quando,
+      },
+    });
+    log(equipe.id, "ALTERAR_INSCRICAO", quando, "Inscricao", insc.id);
+    if (extra.aprovadaHa) log(aprovador, "APROVAR_INSCRICAO", haDias(extra.aprovadaHa), "Inscricao", insc.id);
+    if (status === "LISTA_ESPERA" || status === "DESLIGADA") log(equipe.id, "ALTERAR_INSCRICAO", haDias(5), "Inscricao", insc.id);
+    if (extra.gf) log(equipe.id, "ALTERAR_INSCRICAO", haDias(extra.gf, 12), "Inscricao", insc.id);
+  };
 
   for (const s of todos) {
     seq++;
-    const crianca = s.programa === "SCFV";
     const sensivel = (s.sens ?? "sim") === "sim";
     const bairro = cyc(BAIRROS, seq);
-    const hojeAnos = Math.floor((agora - s.nascimento.getTime()) / (365.25 * DIA));
     const ocupacao = cyc(["Diarista", "Auxiliar de limpeza", "Cozinheira", "Vendedora autônoma", "Costureira", "Cuidadora"], seq);
     const quando = haDias(s.criadaHa);
+    const primeiro = s.nome.split(" ")[0];
+    const origem = s.convite ? "CONVITE" : "PAINEL";
     const pessoa = await prisma.pessoa.create({
       data: {
         nomeCompleto: s.nome,
@@ -254,18 +331,20 @@ async function main() {
         telefonePrincipal: fone(seq),
         telefoneSecundario: seq % 3 === 0 ? fone(500 + seq) : null,
         principalWhatsapp: seq % 5 !== 0,
-        email: !crianca && seq % 2 === 0 ? `pessoa${seq}@exemplo.org` : null,
+        email: seq % 2 === 0 ? `pessoa${seq}@exemplo.org` : null,
         dataNascimento: s.nascimento,
-        escolaridade: crianca ? "FUNDAMENTAL_INCOMPLETO" : cyc(["FUNDAMENTAL_COMPLETO", "MEDIO_INCOMPLETO", "MEDIO_COMPLETO", "FUNDAMENTAL_INCOMPLETO"] as const, seq),
-        estadoCivil: crianca ? "SOLTEIRO" : cyc(["SOLTEIRO", "CASADO", "UNIAO_ESTAVEL", "DIVORCIADO", "VIUVO"] as const, seq),
+        escolaridade: cyc(["FUNDAMENTAL_COMPLETO", "MEDIO_INCOMPLETO", "MEDIO_COMPLETO", "FUNDAMENTAL_INCOMPLETO"] as const, seq),
+        estadoCivil: cyc(["SOLTEIRO", "CASADO", "UNIAO_ESTAVEL", "DIVORCIADO", "VIUVO"] as const, seq),
         rg: s.semCpf ? null : `${10 + seq}.${200 + seq}.${300 + seq}-${seq % 10}`,
         cpf: s.semCpf ? null : cpf(seq),
+        nis: seq % 3 === 0 ? null : nis(seq),
         cidadeNascimento: seq % 3 === 0 ? "Salvador" : "Cidade Exemplo",
-        identidadeGenero: sensivel ? (crianca ? cyc(["HOMEM_CIS", "MULHER_CIS"] as const, seq) : s.homem ? "HOMEM_CIS" : "MULHER_CIS") : null,
+        identidadeGenero: sensivel ? (s.homem ? "HOMEM_CIS" : "MULHER_CIS") : null,
         etnia: sensivel ? cyc(["PARDA", "PRETA", "BRANCA", "PARDA"] as const, seq) : null,
-        trabalha: crianca ? null : seq % 4 !== 0,
-        ocupacao: crianca ? null : seq % 4 !== 0 ? ocupacao : null,
+        trabalha: seq % 4 !== 0,
+        ocupacao: seq % 4 !== 0 ? ocupacao : null,
         redeApoio: cyc([["FAMILIA"], ["FAMILIA", "ONG"], ["AMIGOS"], ["FAMILIA", "AMIGOS"]], seq),
+        gruposParticipa: seq % 3 === 0 ? ["CONVIVENCIA"] : [],
         crasReferencia: cyc(CRAS, seq),
         recebeBeneficio: seq % 3 !== 0,
         beneficios: seq % 3 !== 0 ? cyc([["BOLSA_FAMILIA"], ["BOLSA_FAMILIA", "AUXILIO_GAS"], ["BPC"]], seq) : [],
@@ -278,35 +357,58 @@ async function main() {
         docIdentidadeFoto: seq % 6 === 0 ? "NAO" : "SIM",
         docCpf: s.semCpf ? "NAO" : "SIM",
         docCartaoSus: "SIM",
-        docCtps: crianca ? "NAO_SE_APLICA" : "SIM",
-        lazer: cyc(["Passeio no parque", "Futebol com os vizinhos", "Assistir TV em família", "Igreja aos domingos"], seq),
-        gruposParticipa: seq % 3 === 0 ? ["CONVIVENCIA"] : [],
+        docCtps: "SIM",
         problemaSaude: sensivel ? seq % 5 === 0 : null,
         problemaSaudeQual: sensivel && seq % 5 === 0 ? "Hipertensão acompanhada na UBS" : null,
         deficiencia: sensivel ? false : null,
         ubsReferencia: cyc(UBS, seq),
-        escola: crianca ? "E.M. Exemplo Jardim Esperança" : null,
-        serie: crianca ? `${Math.max(1, hojeAnos - 5)}º ano` : null,
-        periodoEscolar: crianca ? cyc(["MANHA", "TARDE", "MANHA", "INTEGRAL", "TARDE", "NAO_ESTUDA"] as const, seq) : null,
-        origemCadastro: s.convite ? "CONVITE" : "PAINEL",
+        lazer: cyc(["Passeio no parque", "Futebol com os vizinhos", "Assistir TV em família", "Igreja aos domingos"], seq),
+        origemCadastro: origem,
         criadoEm: quando,
-        membrosFamilia: {
-          create: crianca
-            ? [
-                { nome: s.responsavel!, parentesco: "Mãe", dataNascimento: data(`${1982 + (seq % 10)}-0${1 + (seq % 8)}-15`), trabalha: seq % 2 === 0, renda: new Prisma.Decimal(cyc([1320, 900, 1650], seq)) },
-                { nome: `Irmão(ã) de ${s.nome.split(" ")[0]} Exemplo`, parentesco: "Irmão(ã)", dataNascimento: nasc(3 + (seq % 12)), trabalha: false, renda: null },
-              ]
-            : [
-                { nome: `Filho(a) de ${s.nome.split(" ")[0]} Exemplo`, parentesco: "Filho(a)", dataNascimento: nasc(5 + (seq % 15)), trabalha: false, renda: null },
-                ...(seq % 2 === 0 ? [{ nome: `Companheiro(a) de ${s.nome.split(" ")[0]} Exemplo`, parentesco: "Companheiro(a)", dataNascimento: nasc(30 + (seq % 10)), trabalha: true, renda: new Prisma.Decimal(1800) }] : []),
-              ],
-        },
       },
     });
-    idsPessoa.push(pessoa.id);
     pessoaPorNome.set(`${s.nome}#${seq}`, pessoa.id);
 
-    const aceitante = s.responsavel ?? s.nomeSocial ?? s.nome;
+    // Composição familiar: crianças participantes (Pessoa própria, ligada ao responsável) e demais membros.
+    for (const c of s.criancas ?? []) {
+      seqCrianca++;
+      const anos = Math.floor((agora - c.nascimento.getTime()) / (365.25 * DIA));
+      const crianca = await prisma.pessoa.create({
+        data: {
+          responsavelId: pessoa.id,
+          nomeCompleto: c.nome,
+          telefonePrincipal: "",
+          dataNascimento: c.nascimento,
+          escola: cyc(["E.M. Exemplo Jardim Esperança", "E.E. Exemplo Vila Nova", "E.M. Exemplo Recanto Verde"], seqCrianca),
+          serie: `${Math.min(9, Math.max(1, anos - 5))}º ano`,
+          periodoEscolar: c.periodo,
+          turnoDesejado: c.turnoDesejado,
+          nis: nis(100 + seqCrianca),
+          motivoProcura: c.motivo,
+          motivoProcuraOutro: c.motivoOutro ?? null,
+          origemCadastro: origem,
+          criadoEm: quando,
+        },
+      });
+      pessoaPorNome.set(`${c.nome}#c${seqCrianca}`, crianca.id);
+      await prisma.membroFamiliar.create({
+        data: { pessoaId: pessoa.id, nome: c.nome, parentesco: "Filho(a)", dataNascimento: c.nascimento, trabalha: false, criancaId: crianca.id },
+      });
+      if (c.status) {
+        await inscrever(crianca.id, "SCFV", c.status, quando, { turno: c.turno, aprovadaHa: c.aprovadaHa, n: seqCrianca });
+      }
+    }
+    const outros = s.criancas
+      ? [{ nome: `Bebê de ${primeiro} Exemplo`, parentesco: "Filho(a)", dataNascimento: nasc(2), trabalha: false }]
+      : [
+          { nome: `Filho(a) de ${primeiro} Exemplo`, parentesco: "Filho(a)", dataNascimento: nasc(5 + (seq % 15)), trabalha: false },
+          ...(seq % 2 === 0
+            ? [{ nome: `Companheiro(a) de ${primeiro} Exemplo`, parentesco: "Companheiro(a)", dataNascimento: nasc(30 + (seq % 10)), trabalha: true }]
+            : []),
+        ];
+    await prisma.membroFamiliar.createMany({ data: outros.map((m) => ({ ...m, pessoaId: pessoa.id })) });
+
+    const aceitante = s.nomeSocial ?? s.nome;
     const aceitoEm = haDias(s.criadaHa, 15);
     await prisma.consentimento.createMany({
       data: [
@@ -316,25 +418,11 @@ async function main() {
       ],
     });
 
-    const insc = await prisma.inscricao.create({
-      data: {
-        pessoaId: pessoa.id,
-        programaId: programaId[s.programa],
-        ano: ANO,
-        status: s.status,
-        turno: s.status === "ATIVA" ? (s.turno ?? null) : null,
-        cadastradaGerandoFalcoesEm: s.gf ? haDias(s.gf, 12) : null,
-        aprovadoPorId: s.aprovadaHa ? (seq % 2 ? tecnico.id : equipe.id) : null,
-        aprovadoEm: s.aprovadaHa ? haDias(s.aprovadaHa) : null,
-        criadoEm: quando,
-      },
-    });
     if (s.convite) log(null, "CADASTRO_VIA_CONVITE", quando, "Pessoa", pessoa.id);
     else log(equipe.id, "CRIAR_PESSOA", quando, "Pessoa", pessoa.id);
-    if (s.aprovadaHa) log(seq % 2 ? tecnico.id : equipe.id, "APROVAR_INSCRICAO", haDias(s.aprovadaHa), "Inscricao", insc.id);
-    if (s.status === "LISTA_ESPERA") log(equipe.id, "ALTERAR_INSCRICAO", haDias(s.criadaHa - 1), "Inscricao", insc.id);
-    if (s.status === "DESLIGADA") log(equipe.id, "ALTERAR_INSCRICAO", haDias(10), "Inscricao", insc.id);
-    if (s.gf) log(equipe.id, "ALTERAR_INSCRICAO", haDias(s.gf, 12), "Inscricao", insc.id);
+    if (s.programa && s.status) {
+      await inscrever(pessoa.id, s.programa, s.status, quando, { gf: s.gf, aprovadaHa: s.aprovadaHa, n: seq });
+    }
   }
 
   // Pessoa anonimizada (direito do titular): só ficam a inscrição e dados agregados.
@@ -359,12 +447,13 @@ async function main() {
   type T = { nome: string; programa: ChavePrograma; status: StatusTriagem; bairro: string | null; origem: "SITE" | "WHATSAPP" | "INDICACAO" | "PRESENCIAL" | "OUTRO"; ha: number; obs?: string; convite?: "usado" | "valido" | "expirado"; pessoa?: string };
   const idDe = (nome: string, ordem = 0) => [...pessoaPorNome.entries()].filter(([k]) => k.startsWith(`${nome}#`))[ordem]?.[1];
   const triagens: T[] = [
-    { nome: "Lucas Almeida Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "INDICACAO", ha: 40, convite: "usado", pessoa: idDe("Lucas Almeida Exemplo") },
-    { nome: "Helena Costa Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Vila Nova Aurora", origem: "PRESENCIAL", ha: 38, convite: "usado", pessoa: idDe("Helena Costa Exemplo") },
+    { nome: "Fernanda Almeida Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "INDICACAO", ha: 40, convite: "usado", pessoa: idDe("Fernanda Almeida Exemplo") },
+    { nome: "Juliana Costa Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Vila Nova Aurora", origem: "PRESENCIAL", ha: 38, convite: "usado", pessoa: idDe("Juliana Costa Exemplo") },
+    { nome: "Simone Martins Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Recanto Verde", origem: "WHATSAPP", ha: 3, convite: "usado", pessoa: idDe("Simone Martins Exemplo") },
     { nome: "Renata Barbosa Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Parque das Flores", origem: "SITE", ha: 5, convite: "usado", pessoa: idDe("Renata Barbosa Exemplo") },
     { nome: "Luciana Duarte Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Recanto Verde", origem: "WHATSAPP", ha: 17, convite: "usado", pessoa: idDe("Luciana Duarte Exemplo") },
     { nome: "Eduarda Lopes Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Jardim Primavera", origem: "WHATSAPP", ha: 1, convite: "valido" },
-    { nome: "Rafael Souza Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "PRESENCIAL", ha: 20, convite: "expirado" },
+    { nome: "Rafaela Souza Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "PRESENCIAL", ha: 20, convite: "expirado" },
     { nome: "Camila Nunes Exemplo", programa: "DECOLAGEM", status: "PENDENTE", bairro: "Vila Nova Aurora", origem: "SITE", ha: 1 },
     { nome: "Gustavo Lima Exemplo", programa: "SCFV", status: "PENDENTE", bairro: "Parque das Flores", origem: "INDICACAO", ha: 0 },
     { nome: "Bruno Cardoso Exemplo", programa: "MAIS_50", status: "FORA_DA_AREA", bairro: "Centro de Outra Cidade", origem: "SITE", ha: 9, obs: "Mora em outro município, fora da área de atendimento." },
@@ -418,7 +507,7 @@ async function main() {
   // ---------------- Observações técnicas (só ADMIN/TECNICO veem) ----------------
   const obs: [string, string, number][] = [
     [idDe("Joana Pereira Exemplo")!, "Relata sobrecarga com o cuidado de três filhos e dificuldade de renda. Encaminhada ao CRAS para revisão do cadastro único.", 30],
-    [idDe("Miguel Ferreira Exemplo")!, "Família informa dificuldade de transporte nos dias de atendimento. Combinado reforçar contato com a mãe antes de cada encontro.", 25],
+    [idDe("Rosana Ferreira Exemplo")!, "Família informa dificuldade de transporte nos dias de atendimento. Combinado reforçar contato com a mãe antes de cada encontro.", 25],
     [idDe("Maria das Dores Silva Exemplo")!, "Participou bem do primeiro grupo; demonstrou interesse em oficina de costura. Acompanhar frequência.", 18],
   ];
   for (const [pessoaId, texto, ha] of obs) {

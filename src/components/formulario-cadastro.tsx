@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CampoData } from "@/components/campo-data";
-import type { PeriodoEscolar } from "@/generated/prisma/enums";
-import { ehScfv, foraDaFaixaScfv, TEXTO_FAIXA_SCFV } from "@/lib/programa-scfv";
-import type { ProgramaOpcao } from "@/lib/programas";
+import type { PeriodoEscolar, Turno } from "@/generated/prisma/enums";
+import { foraDaFaixaScfv, MOTIVOS_PROCURA_SCFV, rotulosMotivoProcura, TEXTO_FAIXA_SCFV } from "@/lib/programa-scfv";
 import {
   calcularIdade,
   DADOS_INICIAIS,
   type DadosCadastro,
-  formatarMoeda,
   MAX_MEMBROS,
   MEMBRO_VAZIO,
   type MembroForm,
-  somarRendas,
   TITULO_ETAPA,
   TOTAL_ETAPAS,
   type TriEstado,
@@ -22,7 +19,7 @@ import {
 } from "@/lib/cadastro";
 import type { EstadoCadastro } from "@/lib/cadastro-servidor";
 import { CONDICIONALIDADES, DADOS_SENSIVEIS, ROTULO_NOME_ACEITE, USO_IMAGEM } from "@/lib/termos";
-import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
+import { mascaraCep, mascaraCpf, mascaraNis, mascaraTelefone, soDigitos } from "@/lib/mascaras";
 import {
   DOCUMENTOS,
   ROTULO_BENEFICIO,
@@ -37,6 +34,7 @@ import {
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
   ROTULO_TRANSPORTE,
+  ROTULO_TURNO,
 } from "@/lib/rotulos";
 
 type Acao = (estado: EstadoCadastro, formData: FormData) => Promise<EstadoCadastro>;
@@ -44,14 +42,11 @@ type Acao = (estado: EstadoCadastro, formData: FormData) => Promise<EstadoCadast
 type Props = {
   acao: Acao;
   /**
-   * "convite": página pública (programa vem do convite). "painel": modo entrevista (escolhe o programa).
-   * "edicao": ajuste de uma ficha já salva (sem termos: os consentimentos não são recriados).
+   * "convite": página pública. "painel": modo entrevista. "edicao": ajuste de uma ficha já salva (sem
+   * termos: os consentimentos não são recriados). A ficha é sempre do responsável; o formulário não
+   * inscreve em programa (o colaborador inscreve na ficha, #44).
    */
   modo: "convite" | "painel" | "edicao";
-  /** Programa fixo (convite e edição). Na edição, null se a pessoa não tiver inscrição. */
-  programa?: ProgramaOpcao | null;
-  /** Modo entrevista: programas ativos para escolher. */
-  programas?: ProgramaOpcao[];
   /** Modo edição: valores atuais da ficha e id da pessoa. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
@@ -66,17 +61,12 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, programa, programas = [], token, dadosIniciais, pessoaId, sugestoes }: Props) {
+export function FormularioCadastro({ acao, modo, token, dadosIniciais, pessoaId, sugestoes }: Props) {
   const edicao = modo === "edicao";
-  const escolherPrograma = modo === "painel";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
-  const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? { ...DADOS_INICIAIS, programa: programa?.id ?? "" });
+  const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? DADOS_INICIAIS);
   const [etapa, setEtapa] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
-  // Na edição, já abre o grupo se algum campo opcional estiver preenchido.
-  const [maisAberto, setMaisAberto] = useState(
-    Boolean(dadosIniciais && (dadosIniciais.nomeSocial || dadosIniciais.rg || dadosIniciais.cidadeNascimento || dadosIniciais.telefoneSecundario || dadosIniciais.email)),
-  );
   const alertaErro = useRef<HTMLParagraphElement>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
   const cepAtual = useRef("");
@@ -96,17 +86,13 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
     undefined,
   );
 
-  const programaAtual = programa ?? programas.find((p) => p.id === dados.programa) ?? null;
-  // Exceção fixa do SCFV (ficha da criança, escola e aviso de faixa etária): ver `programa-scfv.ts`.
-  const scfv = ehScfv(programaAtual);
+  const idadeResponsavel = calcularIdade(dados.dataNascimento);
 
   function set<K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) {
     setDados((d) => ({ ...d, [campo]: valor }));
   }
 
-  // Erros nos campos do grupo "Mais informações" abrem o grupo para a pessoa ver o campo.
   function mostrarErro(mensagem: string) {
-    if (/secundário|e-mail/i.test(mensagem)) setMaisAberto(true);
     // Erro de CEP (inclusive na edição de ficha antiga sem CEP): leva direto ao campo.
     setFocarCep(/CEP/.test(mensagem));
     setErro(mensagem);
@@ -129,8 +115,8 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
 
   function mudarEtapa(nova: number) {
     setErro(null);
-    // Adultos costumam aceitar por conta própria: sugere o próprio nome (editável).
-    if (!edicao && nova === TOTAL_ETAPAS && !dados.nomeResponsavel && !scfv) {
+    // Quem aceita os termos é o próprio responsável: sugere o nome dele (editável).
+    if (!edicao && nova === TOTAL_ETAPAS && !dados.nomeResponsavel) {
       set("nomeResponsavel", dados.nomeCompleto);
     }
     setEtapa(nova);
@@ -138,7 +124,7 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
   }
 
   function avancar() {
-    const problema = validarEtapa(etapa, dados, escolherPrograma);
+    const problema = validarEtapa(etapa, dados);
     if (problema) {
       mostrarErro(problema);
       return;
@@ -151,7 +137,7 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
     if (etapa < TOTAL_ETAPAS) return avancar();
     for (let i = 1; i <= TOTAL_ETAPAS; i++) {
       if (edicao && i === TOTAL_ETAPAS) continue; // os termos não são alterados na edição
-      const problema = validarEtapa(i, dados, escolherPrograma);
+      const problema = validarEtapa(i, dados);
       if (problema) {
         mostrarErro(problema);
         setEtapa(i);
@@ -163,7 +149,6 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
     fd.set("dados", JSON.stringify(dados));
     if (token) fd.set("token", token);
     if (pessoaId) fd.set("pessoaId", pessoaId);
-    if (escolherPrograma) fd.set("programa", dados.programa);
     startTransition(() => enviar(fd));
   }
 
@@ -216,6 +201,22 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
     setDados((d) => ({ ...d, membros: d.membros.map((m, j) => (j === i ? { ...m, ...parcial } : m)) }));
   }
 
+  function alternarMotivo(i: number, codigo: string) {
+    setDados((d) => ({
+      ...d,
+      membros: d.membros.map((m, j) =>
+        j !== i
+          ? m
+          : {
+              ...m,
+              motivoProcura: m.motivoProcura.includes(codigo)
+                ? m.motivoProcura.filter((c) => c !== codigo)
+                : [...m.motivoProcura, codigo],
+            },
+      ),
+    }));
+  }
+
   if (estado?.sucesso) {
     return (
       <div role="status" className="py-4 text-center">
@@ -230,23 +231,24 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
         ) : (
           <>
             <p className="mt-3 text-gray-700">
-              O cadastro de <strong>{estado.sucesso.nome}</strong> foi salvo como pré-inscrição.
+              O cadastro de <strong>{estado.sucesso.nome}</strong> foi salvo. Abra a ficha para inscrever a
+              família nos programas (no SCFV, cada criança participante é inscrita pela lista de crianças).
             </p>
-            <div className="mt-5 flex justify-center gap-3">
-              <button type="button" onClick={() => window.location.reload()} className="botao-primario">
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {estado.sucesso.id && (
+                <Link href={`/painel/cadastros/${estado.sucesso.id}`} className="botao-primario">
+                  Abrir ficha
+                </Link>
+              )}
+              <button type="button" onClick={() => window.location.reload()} className="botao-secundario">
                 Novo cadastro
               </button>
-              <Link href="/painel/cadastros" className="rounded-md border border-gray-300 px-4 py-2 font-medium">
-                Ver cadastros
-              </Link>
             </div>
           </>
         )}
       </div>
     );
   }
-
-  const somaRendas = somarRendas(dados.membros);
 
   return (
     <form onSubmit={submeter} noValidate className="flex flex-col gap-6">
@@ -263,25 +265,10 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
 
       {etapa === 1 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-          {escolherPrograma && (
-            <Campo rotulo="Programa *" className="sm:col-span-2">
-              <select
-                value={dados.programa}
-                onChange={(e) => set("programa", e.target.value)}
-                className="campo"
-              >
-                <option value="" disabled>
-                  Selecione...
-                </option>
-                {programas.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-          )}
-
+          <p className="text-sm text-gray-600 sm:col-span-2">
+            Estes são os dados do(a) <strong>responsável</strong> pela família. As crianças entram na próxima etapa,
+            na composição familiar.
+          </p>
           <Campo rotulo="Nome completo *" className="sm:col-span-2">
             <input
               value={dados.nomeCompleto}
@@ -290,18 +277,20 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               className="campo"
             />
           </Campo>
+          <Campo rotulo="Nome social (opcional)" className="sm:col-span-2">
+            <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
+          </Campo>
 
           <Campo rotulo="Data de nascimento *">
             <CampoData nascimento value={dados.dataNascimento} onChange={(v) => set("dataNascimento", v)} />
-            {scfv && foraDaFaixaScfv(dados.dataNascimento) && (
+            {idadeResponsavel !== null && idadeResponsavel < 18 && (
               <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Atenção: no SCFV, os dados desta ficha são da <strong>criança</strong> (de {TEXTO_FAIXA_SCFV}).
-                Confira se a data de nascimento é da criança. Você pode continuar; a equipe vai conferir.
+                Atenção: esta ficha é do(a) <strong>responsável</strong> ({idadeResponsavel} anos). Os dados da criança
+                vão na próxima etapa. Você pode continuar; a equipe vai conferir.
               </p>
             )}
           </Campo>
-
-          <Campo rotulo="CPF (opcional)">
+          <Campo rotulo="CPF *">
             <input
               inputMode="numeric"
               placeholder="000.000.000-00"
@@ -310,7 +299,19 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               className="campo"
             />
           </Campo>
-
+          <Campo rotulo="NIS da família (opcional)">
+            <input
+              inputMode="numeric"
+              placeholder="000.00000.00-0"
+              value={dados.nis}
+              onChange={(e) => set("nis", mascaraNis(e.target.value))}
+              className="campo"
+            />
+            <Dica>Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável.</Dica>
+          </Campo>
+          <Campo rotulo="RG (opcional)">
+            <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
+          </Campo>
 
           <Campo rotulo="Telefone principal *">
             <input
@@ -331,50 +332,24 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               onChange={(v) => set("principalWhatsapp", v as TriEstado)}
             />
           </Grupo>
-
-          <details
-            open={maisAberto}
-            onToggle={(e) => setMaisAberto(e.currentTarget.open)}
-            className="rounded-lg bg-gray-50 px-4 py-1 sm:col-span-2"
-          >
-            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-marca-700">
-              Mais informações (opcional)
-            </summary>
-            <div className="grid grid-cols-1 gap-5 pb-4 sm:grid-cols-2 sm:gap-4">
-              <Campo rotulo="Nome social (se houver)">
-                <input value={dados.nomeSocial} onChange={(e) => set("nomeSocial", e.target.value)} className="campo" />
-              </Campo>
-              <Campo rotulo="RG (opcional)">
-                <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
-              </Campo>
-              <Campo rotulo="Cidade onde nasceu">
-                <input
-                  value={dados.cidadeNascimento}
-                  onChange={(e) => set("cidadeNascimento", e.target.value)}
-                  className="campo"
-                />
-              </Campo>
-              <Campo rotulo="Telefone secundário (opcional)">
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  value={dados.telefoneSecundario}
-                  onChange={(e) => set("telefoneSecundario", mascaraTelefone(e.target.value))}
-                  className="campo"
-                />
-              </Campo>
-              <Campo rotulo="E-mail (opcional)">
-                <input
-                  type="email"
-                  autoComplete="email"
-                  value={dados.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  className="campo"
-                />
-              </Campo>
-            </div>
-          </details>
-
+          <Campo rotulo="Telefone secundário (opcional)">
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={dados.telefoneSecundario}
+              onChange={(e) => set("telefoneSecundario", mascaraTelefone(e.target.value))}
+              className="campo"
+            />
+          </Campo>
+          <Campo rotulo="E-mail (opcional)">
+            <input
+              type="email"
+              autoComplete="email"
+              value={dados.email}
+              onChange={(e) => set("email", e.target.value)}
+              className="campo"
+            />
+          </Campo>
 
           <Campo rotulo="CEP *">
             <input
@@ -418,6 +393,13 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               />
             </Campo>
           </div>
+          <Campo rotulo="Cidade onde nasceu (opcional)">
+            <input
+              value={dados.cidadeNascimento}
+              onChange={(e) => set("cidadeNascimento", e.target.value)}
+              className="campo"
+            />
+          </Campo>
 
           <Campo rotulo="Escolaridade">
             <Seletor valor={dados.escolaridade} rotulos={ROTULO_ESCOLARIDADE} onChange={(v) => set("escolaridade", v)} />
@@ -449,20 +431,6 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               <input value={dados.ocupacao} onChange={(e) => set("ocupacao", e.target.value)} className="campo" />
             </Campo>
           )}
-
-          {scfv && (
-            <>
-              <Campo rotulo="Escola onde a criança estuda (opcional)" className="sm:col-span-2">
-                <input value={dados.escola} onChange={(e) => set("escola", e.target.value)} className="campo" />
-              </Campo>
-              <Campo rotulo="Série/ano (opcional)">
-                <input value={dados.serie} onChange={(e) => set("serie", e.target.value)} className="campo" />
-              </Campo>
-              <Campo rotulo="Período em que a criança estuda (opcional)">
-                <Seletor valor={dados.periodoEscolar} rotulos={ROTULO_PERIODO_ESCOLAR} onChange={(v) => set("periodoEscolar", v)} />
-              </Campo>
-            </>
-          )}
         </div>
       )}
 
@@ -470,56 +438,61 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium">Pessoas que moram com você</p>
+            <p className="text-sm text-gray-600">
+              Inclua as crianças. Para cada criança que vai participar das atividades da ONG, marque a opção e
+              preencha os dados dela.
+            </p>
             {dados.membros.length === 0 && (
               <p className="text-sm text-gray-600">Ninguém adicionado. Se mora sozinho(a), siga para o próximo passo.</p>
             )}
-            {dados.membros.map((m, i) => {
-              return (
-                <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
-                  <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
-                  <Campo rotulo="Nome *">
-                    <input value={m.nome} onChange={(e) => setMembro(i, { nome: e.target.value })} className="campo" />
-                  </Campo>
-                  <Campo rotulo="Parentesco *">
-                    <input
-                      value={m.parentesco}
-                      onChange={(e) => setMembro(i, { parentesco: e.target.value })}
-                      placeholder="ex.: filho(a), mãe, esposo(a)"
-                      className="campo"
-                    />
-                  </Campo>
-                  <Campo rotulo="Data de nascimento">
-                    <CampoData nascimento value={m.dataNascimento} onChange={(v) => setMembro(i, { dataNascimento: v })} />
-                  </Campo>
-                  <Campo rotulo="Renda mensal (R$)">
-                    <input
-                      inputMode="decimal"
-                      placeholder="0,00"
-                      value={m.renda}
-                      onChange={(e) => setMembro(i, { renda: e.target.value })}
-                      className="campo"
-                    />
-                  </Campo>
-                  <Grupo rotulo="Trabalha?">
-                    <Opcoes
-                      nome={`membro-trabalha-${i}`}
-                      valor={m.trabalha}
-                      opcoes={SIM_NAO}
-                      onChange={(v) => setMembro(i, { trabalha: v as TriEstado })}
-                    />
-                  </Grupo>
-                  <div className="flex items-end sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setDados((d) => ({ ...d, membros: d.membros.filter((_, j) => j !== i) }))}
-                      className="rounded-md px-3 py-2 text-sm text-red-700 underline"
-                    >
-                      Remover pessoa
-                    </button>
-                  </div>
-                </fieldset>
-              );
-            })}
+            {dados.membros.map((m, i) => (
+              <fieldset key={i} className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">
+                <legend className="px-1 text-sm font-medium">Pessoa {i + 1}</legend>
+                <Campo rotulo="Nome *">
+                  <input value={m.nome} onChange={(e) => setMembro(i, { nome: e.target.value })} className="campo" />
+                </Campo>
+                <Campo rotulo="Parentesco *">
+                  <input
+                    value={m.parentesco}
+                    onChange={(e) => setMembro(i, { parentesco: e.target.value })}
+                    placeholder="ex.: filho(a), mãe, esposo(a)"
+                    className="campo"
+                  />
+                </Campo>
+                <Campo rotulo="Data de nascimento *">
+                  <CampoData nascimento value={m.dataNascimento} onChange={(v) => setMembro(i, { dataNascimento: v })} />
+                </Campo>
+                <Grupo rotulo="Trabalha?">
+                  <Opcoes
+                    nome={`membro-trabalha-${i}`}
+                    valor={m.trabalha}
+                    opcoes={SIM_NAO}
+                    onChange={(v) => setMembro(i, { trabalha: v as TriEstado })}
+                  />
+                </Grupo>
+                <label className={`${PILULA} sm:col-span-2`}>
+                  <input
+                    type="checkbox"
+                    checked={m.participa}
+                    onChange={(e) => setMembro(i, { participa: e.target.checked })}
+                    className="size-5 accent-marca-600"
+                  />
+                  Criança que vai participar das atividades da ONG
+                </label>
+                {m.participa && (
+                  <CamposCrianca membro={m} i={i} setMembro={setMembro} alternarMotivo={alternarMotivo} />
+                )}
+                <div className="flex items-end sm:col-span-2 sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setDados((d) => ({ ...d, membros: d.membros.filter((_, j) => j !== i) }))}
+                    className="rounded-md px-3 py-2 text-sm text-red-700 underline"
+                  >
+                    Remover pessoa
+                  </button>
+                </div>
+              </fieldset>
+            ))}
             {dados.membros.length < MAX_MEMBROS && (
               <button
                 type="button"
@@ -543,12 +516,25 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               <input value={dados.redeApoioOutros} onChange={(e) => set("redeApoioOutros", e.target.value)} className="campo" />
             </Campo>
           )}
+
+          <Grupo rotulo="Participa de algum grupo? (marque todos que se aplicam)">
+            <Marcadores
+              valores={dados.gruposParticipa}
+              rotulos={ROTULO_GRUPO}
+              onToggle={(c) => alternar("gruposParticipa", c)}
+            />
+          </Grupo>
+          {dados.gruposParticipa.includes("OUTROS") && (
+            <Campo rotulo="Quais outros grupos?">
+              <input value={dados.gruposOutros} onChange={(e) => set("gruposOutros", e.target.value)} className="campo" />
+            </Campo>
+          )}
         </div>
       )}
 
       {etapa === 3 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-          <Campo rotulo="CRAS de referência" className="sm:col-span-2">
+          <Campo rotulo="CRAS de referência *" className="sm:col-span-2">
             <input
               list="sugestoes-cras"
               value={dados.crasReferencia}
@@ -556,6 +542,7 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               className="campo"
             />
             <Sugestoes id="sugestoes-cras" nomes={sugestoes?.cras} />
+            <Dica>Escolha da lista ou digite o nome do CRAS.</Dica>
           </Campo>
 
           <Grupo rotulo="Recebe algum benefício?" className="sm:col-span-2">
@@ -595,18 +582,7 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               onChange={(e) => set("rendaFamiliarTotal", e.target.value)}
               className="campo"
             />
-            {somaRendas > 0 && (
-              <p className="text-sm font-normal text-gray-600">
-                Soma das rendas informadas na etapa 2: {formatarMoeda(somaRendas)}.{" "}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => set("rendaFamiliarTotal", somaRendas.toFixed(2).replace(".", ","))}
-                >
-                  Usar este valor
-                </button>
-              </p>
-            )}
+            <Dica>Some a renda de todas as pessoas da casa.</Dica>
           </Campo>
           <Campo rotulo="Despesas mensais da família (R$)">
             <input
@@ -669,23 +645,6 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
 
       {etapa === 5 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-          <Campo rotulo="O que você faz para o lazer?" className="sm:col-span-2">
-            <input value={dados.lazer} onChange={(e) => set("lazer", e.target.value)} className="campo" />
-          </Campo>
-
-          <Grupo rotulo="Participa de algum grupo? (marque todos que se aplicam)" className="sm:col-span-2">
-            <Marcadores
-              valores={dados.gruposParticipa}
-              rotulos={ROTULO_GRUPO}
-              onToggle={(c) => alternar("gruposParticipa", c)}
-            />
-          </Grupo>
-          {dados.gruposParticipa.includes("OUTROS") && (
-            <Campo rotulo="Quais outros grupos?" className="sm:col-span-2">
-              <input value={dados.gruposOutros} onChange={(e) => set("gruposOutros", e.target.value)} className="campo" />
-            </Campo>
-          )}
-
           <Grupo rotulo="Tem algum problema de saúde?">
             <Opcoes
               nome="problemaSaude"
@@ -714,7 +673,7 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
             </Campo>
           )}
 
-          <Campo rotulo="UBS de referência" className="sm:col-span-2">
+          <Campo rotulo="UBS de referência *" className="sm:col-span-2">
             <input
               list="sugestoes-ubs"
               value={dados.ubsReferencia}
@@ -722,20 +681,25 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
               className="campo"
             />
             <Sugestoes id="sugestoes-ubs" nomes={sugestoes?.ubs} />
+            <Dica>Escolha da lista ou digite o nome da UBS.</Dica>
+          </Campo>
+
+          <Campo rotulo="O que você faz para o lazer?" className="sm:col-span-2">
+            <input value={dados.lazer} onChange={(e) => set("lazer", e.target.value)} className="campo" />
           </Campo>
         </div>
       )}
 
       {etapa === 6 && (
         <>
-          <Resumo dados={dados} programa={programaAtual} irParaEtapa={mudarEtapa} />
+          <Resumo dados={dados} irParaEtapa={mudarEtapa} />
           {edicao ? (
             <p className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
               Os termos e consentimentos assinados não mudam por aqui. Para revogar a autorização de imagem, use a
               ficha.
             </p>
           ) : (
-            <Termos dados={dados} set={set} crianca={scfv} />
+            <Termos dados={dados} set={set} />
           )}
         </>
       )}
@@ -787,6 +751,82 @@ export function FormularioCadastro({ acao, modo, programa, programas = [], token
 // Progresso por etapas (bolinhas numeradas)
 // ---------------------------------------------------------------------
 const ROTULO_PROGRESSO = ["Você", "Família", "Casa e renda", "Documentos", "Saúde", "Revisão"];
+
+// ---------------------------------------------------------------------
+// Dados da criança participante (etapa 2)
+// ---------------------------------------------------------------------
+
+function CamposCrianca({
+  membro: m,
+  i,
+  setMembro,
+  alternarMotivo,
+}: {
+  membro: MembroForm;
+  i: number;
+  setMembro: (i: number, parcial: Partial<MembroForm>) => void;
+  alternarMotivo: (i: number, codigo: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 rounded-lg bg-marca-50 p-3 sm:col-span-2 sm:grid-cols-2">
+      <p className="text-sm font-semibold text-marca-800 sm:col-span-2">Dados da criança (todos obrigatórios)</p>
+      {foraDaFaixaScfv(m.dataNascimento) && (
+        <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">
+          Atenção: o SCFV atende crianças de {TEXTO_FAIXA_SCFV}. Você pode continuar; a equipe vai conferir.
+        </p>
+      )}
+      <Campo rotulo="Escola *" className="sm:col-span-2">
+        <input value={m.escola} onChange={(e) => setMembro(i, { escola: e.target.value })} className="campo" />
+      </Campo>
+      <Campo rotulo="Série/ano *">
+        <input
+          value={m.serie}
+          onChange={(e) => setMembro(i, { serie: e.target.value })}
+          placeholder="ex.: 3º ano"
+          className="campo"
+        />
+      </Campo>
+      <Campo rotulo="Turno/horário da escola *">
+        <Seletor
+          valor={m.periodoEscolar}
+          rotulos={ROTULO_PERIODO_ESCOLAR}
+          onChange={(v) => setMembro(i, { periodoEscolar: v })}
+        />
+      </Campo>
+      <Grupo rotulo="Turno desejado na ONG *">
+        <Opcoes
+          nome={`membro-turno-${i}`}
+          valor={m.turnoDesejado}
+          opcoes={Object.entries(ROTULO_TURNO)}
+          onChange={(v) => setMembro(i, { turnoDesejado: v })}
+        />
+      </Grupo>
+      <Campo rotulo="NIS da criança *">
+        <input
+          inputMode="numeric"
+          placeholder="000.00000.00-0"
+          value={m.nis}
+          onChange={(e) => setMembro(i, { nis: mascaraNis(e.target.value) })}
+          className="campo"
+        />
+      </Campo>
+      <Grupo rotulo="Motivo da procura * (marque todos que se aplicam)" className="sm:col-span-2">
+        <p className="text-sm text-gray-600">Informação sigilosa: só a equipe da ONG vê, e só na ficha.</p>
+        <Marcadores valores={m.motivoProcura} rotulos={MOTIVOS_PROCURA_SCFV} onToggle={(c) => alternarMotivo(i, c)} />
+      </Grupo>
+      {m.motivoProcura.includes("OUTROS") && (
+        <Campo rotulo="Qual outro motivo? *" className="sm:col-span-2">
+          <input
+            value={m.motivoProcuraOutro}
+            onChange={(e) => setMembro(i, { motivoProcuraOutro: e.target.value })}
+            className="campo"
+          />
+        </Campo>
+      )}
+    </div>
+  );
+}
+
 
 function Progresso({ etapa }: { etapa: number }) {
   return (
@@ -842,15 +882,7 @@ function Progresso({ etapa }: { etapa: number }) {
 // Resumo (etapa 6)
 // ---------------------------------------------------------------------
 
-function Resumo({
-  dados,
-  programa,
-  irParaEtapa,
-}: {
-  dados: DadosCadastro;
-  programa: ProgramaOpcao | null;
-  irParaEtapa: (n: number) => void;
-}) {
+function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n: number) => void }) {
   const sn = (v: string) => (v === "SIM" ? "Sim" : v === "NAO" ? "Não" : "");
   const lista = (valores: string[], rotulos: Record<string, string>, outros?: string) =>
     valores.map((c) => (c === "OUTROS" && outros ? `${rotulos[c]}: ${outros}` : rotulos[c])).join(", ");
@@ -865,18 +897,19 @@ function Resumo({
   ]
     .filter(Boolean)
     .join(" · ");
-  const rendaMembros = dados.membros.filter((m) => m.nome.trim() || m.parentesco.trim());
+  const membros = dados.membros.filter((m) => m.nome.trim() || m.parentesco.trim());
+  const data = (iso: string) => iso.split("-").reverse().join("/");
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
 
       <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
-        <Linha rotulo="Programa" valor={programa?.nome ?? ""} />
-        <Linha rotulo="Nome" valor={dados.nomeCompleto} />
+        <Linha rotulo="Responsável" valor={dados.nomeCompleto} />
         <Linha rotulo="Nome social" valor={dados.nomeSocial} />
         <Linha rotulo="Nascimento" valor={dados.dataNascimento ? `${dados.dataNascimento.split("-").reverse().join("/")}${idade !== null ? ` (${idade} anos)` : ""}` : ""} />
         <Linha rotulo="CPF" valor={dados.cpf} />
+        <Linha rotulo="NIS da família" valor={dados.nis} />
         <Linha rotulo="RG" valor={dados.rg} />
         <Linha rotulo="Telefone" valor={`${dados.telefonePrincipal}${dados.principalWhatsapp === "SIM" ? " (WhatsApp)" : ""}`} />
         <Linha rotulo="Telefone 2" valor={dados.telefoneSecundario} />
@@ -888,18 +921,38 @@ function Resumo({
         {sensiveis && <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />}
         {sensiveis && <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />}
         <Linha rotulo="Trabalha" valor={[sn(dados.trabalha), dados.trabalha === "SIM" ? dados.ocupacao : ""].filter(Boolean).join(" · ")} />
-        {ehScfv(programa) && <Linha rotulo="Escola / série / período" valor={[dados.escola, dados.serie, ROTULO_PERIODO_ESCOLAR[dados.periodoEscolar as PeriodoEscolar] ?? ""].filter(Boolean).join(" · ")} />}
       </Secao>
 
-      <Secao titulo="Família e rede de apoio" etapa={2} editar={irParaEtapa}>
-        {rendaMembros.map((m, i) => (
+      <Secao titulo="Composição familiar" etapa={2} editar={irParaEtapa}>
+        {membros.map((m, i) => (
           <Linha
             key={i}
             rotulo={`Pessoa ${i + 1}`}
-            valor={[m.nome, m.parentesco, m.renda ? `R$ ${m.renda}` : ""].filter(Boolean).join(" · ")}
+            valor={[m.nome, m.parentesco, m.dataNascimento ? data(m.dataNascimento) : "", m.participa ? "participa das atividades" : ""]
+              .filter(Boolean)
+              .join(" · ")}
           />
         ))}
+        {membros
+          .filter((m) => m.participa)
+          .map((m, i) => (
+            <Linha
+              key={`c${i}`}
+              rotulo={`Criança: ${m.nome.split(" ")[0]}`}
+              valor={[
+                m.escola,
+                m.serie,
+                `escola: ${ROTULO_PERIODO_ESCOLAR[m.periodoEscolar as PeriodoEscolar] ?? "—"}`,
+                `ONG: ${ROTULO_TURNO[m.turnoDesejado as Turno] ?? "—"}`,
+                m.nis ? `NIS ${m.nis}` : "",
+                `motivo: ${rotulosMotivoProcura(m.motivoProcura, m.motivoProcuraOutro).join(", ") || "—"}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          ))}
         <Linha rotulo="Rede de apoio" valor={lista(dados.redeApoio, ROTULO_REDE_APOIO, dados.redeApoioOutros)} />
+        <Linha rotulo="Grupos" valor={lista(dados.gruposParticipa, ROTULO_GRUPO, dados.gruposOutros)} />
       </Secao>
 
       <Secao titulo="Situação socioeconômica" etapa={3} editar={irParaEtapa}>
@@ -918,9 +971,7 @@ function Resumo({
         ))}
       </Secao>
 
-      <Secao titulo="Convivência e saúde" etapa={5} editar={irParaEtapa}>
-        <Linha rotulo="Lazer" valor={dados.lazer} />
-        <Linha rotulo="Grupos" valor={lista(dados.gruposParticipa, ROTULO_GRUPO, dados.gruposOutros)} />
+      <Secao titulo="Saúde e lazer" etapa={5} editar={irParaEtapa}>
         {sensiveis && (
           <Linha rotulo="Problema de saúde" valor={[sn(dados.problemaSaude), dados.problemaSaude === "SIM" ? dados.problemaSaudeQual : ""].filter(Boolean).join(": ")} />
         )}
@@ -931,6 +982,7 @@ function Resumo({
           <p className="text-gray-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
         )}
         <Linha rotulo="UBS" valor={dados.ubsReferencia} />
+        <Linha rotulo="Lazer" valor={dados.lazer} />
       </Secao>
     </div>
   );
@@ -939,12 +991,9 @@ function Resumo({
 function Termos({
   dados,
   set,
-  crianca,
 }: {
   dados: DadosCadastro;
   set: <K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) => void;
-  /** SCFV: a ficha é da criança, quem aceita é o responsável. */
-  crianca: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -995,8 +1044,8 @@ function Termos({
       </section>
 
       <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
-        <h4 className="font-semibold">{USO_IMAGEM.titulo} (opcional)</h4>
-        <p className="text-sm text-gray-700">{crianca ? USO_IMAGEM.textoCrianca : USO_IMAGEM.texto}</p>
+        <h4 className="font-semibold">{USO_IMAGEM.titulo} *</h4>
+        <p className="text-sm text-gray-700">{USO_IMAGEM.texto}</p>
         <Opcoes
           nome="autorizacaoImagem"
           valor={dados.autorizacaoImagem}
@@ -1008,7 +1057,7 @@ function Termos({
         />
       </section>
 
-      <Campo rotulo={`${crianca ? ROTULO_NOME_ACEITE.crianca : ROTULO_NOME_ACEITE.padrao} *`}>
+      <Campo rotulo={`${ROTULO_NOME_ACEITE} *`}>
         <input
           value={dados.nomeResponsavel}
           onChange={(e) => set("nomeResponsavel", e.target.value)}

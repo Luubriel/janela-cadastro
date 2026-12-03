@@ -28,7 +28,14 @@ import {
   ROTULO_TURNO,
   dicaTurnoPorPeriodoEscolar,
 } from "@/lib/rotulos";
-import { foraDaFaixaScfv, mensagemForaDaFaixaScfv, usaTurno } from "@/lib/programa-scfv";
+import {
+  ehScfv,
+  foraDaFaixaScfv,
+  mensagemForaDaFaixaScfv,
+  pendenciasCriancaScfv,
+  rotulosMotivoProcura,
+  usaTurno,
+} from "@/lib/programa-scfv";
 import { ehDecolagem } from "@/lib/programas";
 import { listarProgramas } from "@/lib/programas-servidor";
 import {
@@ -47,6 +54,7 @@ import {
   FormAtivar,
   FormConcederSensiveis,
   FormGerandoFalcoes,
+  FormInscreverScfv,
   FormNovaInscricao,
   FormTrocarTurno,
 } from "./controles";
@@ -57,6 +65,8 @@ export const metadata: Metadata = { title: "Ficha" };
 
 const moeda = (v: { toNumber: () => number } | null) =>
   v === null ? null : v.toNumber().toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const imagemAutorizada = (c: { aceito: boolean; revogadoEm: Date | null } | undefined) =>
+  Boolean(c && c.aceito && !c.revogadoEm);
 const simNao = (v: boolean | null) => (v === null ? null : v ? "Sim" : "Não");
 const lista = (valores: string[], rotulos: Record<string, string>, outros?: string | null) =>
   valores.length === 0
@@ -72,6 +82,49 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     where: { id },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
+      // Criança participante: o responsável (contato, endereço e a autorização de imagem, que vale para ela).
+      responsavel: {
+        select: {
+          id: true,
+          nomeCompleto: true,
+          nomeSocial: true,
+          telefonePrincipal: true,
+          principalWhatsapp: true,
+          logradouro: true,
+          numero: true,
+          complemento: true,
+          bairro: true,
+          cidade: true,
+          uf: true,
+          cep: true,
+          crasReferencia: true,
+          ubsReferencia: true,
+          consentimentos: { orderBy: { aceitoEm: "desc" } },
+        },
+      },
+      // Responsável: as crianças participantes, com escola, turnos e inscrições. O motivo da procura vem só
+      // para conferir se os dados estão completos (não é exibido aqui).
+      criancas: {
+        orderBy: { dataNascimento: "asc" },
+        select: {
+          id: true,
+          nomeCompleto: true,
+          dataNascimento: true,
+          anonimizadaEm: true,
+          responsavelId: true,
+          escola: true,
+          serie: true,
+          periodoEscolar: true,
+          turnoDesejado: true,
+          nis: true,
+          motivoProcura: true,
+          motivoProcuraOutro: true,
+          inscricoes: {
+            orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
+            select: { id: true, ano: true, status: true, turno: true, programa: { select: { id: true, nome: true, codigo: true } } },
+          },
+        },
+      },
       inscricoes: {
         orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
         include: {
@@ -103,12 +156,20 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   // Programas ativos, para "Inscrever em outro programa ou ano".
   const programasAtivos = await listarProgramas({ somenteAtivos: true });
+  const scfvAtivo = programasAtivos.find((p) => ehScfv(p));
+
+  const responsavel = pessoa.responsavel;
+  const ehCrianca = pessoa.responsavelId !== null;
+  // Motivo da procura (dado muito sensível de criança): só aqui, e o acesso fica no log.
+  if (ehCrianca && pessoa.motivoProcura.length > 0) {
+    await registrarLog(usuario.id, "VER_MOTIVO_PROCURA", "Pessoa", pessoa.id);
+  }
 
   const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
   const anoAtual = new Date().getFullYear();
   const imagemAtual = pessoa.consentimentos.find((c) => c.tipo === "USO_IMAGEM");
-  const imagemVigente = imagemAtual && imagemAtual.aceito && !imagemAtual.revogadoEm;
+  const imagemVigente = imagemAutorizada(imagemAtual);
   const sensiveis = pessoa.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
   const mostraSensiveis = sensiveis?.aceito && !sensiveis.revogadoEm;
 
@@ -136,10 +197,21 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               {idadeDe(pessoa.dataNascimento)} anos · cadastrada em {formatarData(pessoa.criadoEm)} (
               {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
             </p>
+            {responsavel && (
+              <p className="mt-1 w-fit rounded bg-marca-50 px-2 py-0.5 text-sm font-medium text-marca-800">
+                Criança de{" "}
+                <Link href={`/painel/cadastros/${responsavel.id}`} className="underline">
+                  {responsavel.nomeSocial ?? responsavel.nomeCompleto}
+                </Link>
+              </p>
+            )}
           </div>
           {!anonimizada && (
-            <Link href={`/painel/cadastros/${pessoa.id}/editar`} className="botao-primario inline-block">
-              Editar ficha
+            <Link
+              href={`/painel/cadastros/${responsavel ? responsavel.id : pessoa.id}/editar`}
+              className="botao-primario inline-block"
+            >
+              {responsavel ? "Editar na ficha do responsável" : "Editar ficha"}
             </Link>
           )}
         </div>
@@ -221,6 +293,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                       reativar={i.status === "DESLIGADA"}
                       acao={ativarInscricao}
                       dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+                      turnoSugerido={pessoa.turnoDesejado}
                       rotulo={i.status === "DESLIGADA" ? "Reativar" : i.status === "LISTA_ESPERA" ? "Ativar" : "Aprovar"}
                     />
                     {(i.status === "PRE_INSCRITA") && (
@@ -283,6 +356,149 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </div>
       </Secao>
 
+      {!ehCrianca && (pessoa.criancas.length > 0 || !anonimizada) && (
+        <Secao titulo="Crianças participantes">
+          {pessoa.criancas.length === 0 ? (
+            <p className="text-sm text-gray-600">
+              Nenhuma criança marcada para participar das atividades. Para inscrever no SCFV, edite a ficha e marque, na
+              composição familiar, a criança que vai participar.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {pessoa.criancas.map((c) => {
+                const faltam = pendenciasCriancaScfv(c);
+                const temScfvNoAno = c.inscricoes.some((i) => ehScfv(i.programa) && i.ano === anoAtual);
+                return (
+                  <li key={c.id} className="flex flex-col gap-2 rounded-lg border border-gray-200 p-3">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <Link href={`/painel/cadastros/${c.id}`} className="font-semibold text-marca-700 underline">
+                        {c.nomeCompleto}
+                      </Link>
+                      <span className="text-sm text-gray-600">{idadeDe(c.dataNascimento)} anos</span>
+                    </div>
+                    {!c.anonimizadaEm && (
+                      <p className="text-sm text-gray-700">
+                        {[
+                          [c.escola, c.serie].filter(Boolean).join(" · "),
+                          c.periodoEscolar && `escola: ${ROTULO_PERIODO_ESCOLAR[c.periodoEscolar]}`,
+                          c.turnoDesejado && `turno desejado na ONG: ${ROTULO_TURNO[c.turnoDesejado]}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "Sem dados da escola."}
+                      </p>
+                    )}
+                    {foraDaFaixaScfv(isoDeDataUtc(c.dataNascimento)) && (
+                      <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        {mensagemForaDaFaixaScfv(idadeDe(c.dataNascimento))} É só um aviso.
+                      </p>
+                    )}
+                    {c.inscricoes.length === 0 ? (
+                      <p className="text-sm text-gray-600">Sem inscrição.</p>
+                    ) : (
+                      <ul className="text-sm">
+                        {c.inscricoes.map((i) => (
+                          <li key={i.id}>
+                            {i.programa.nome} · {i.ano} · {ROTULO_STATUS_INSCRICAO[i.status]}
+                            {i.turno ? ` · turno: ${ROTULO_TURNO[i.turno]}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!c.anonimizadaEm && scfvAtivo && !temScfvNoAno && (
+                      faltam.length > 0 ? (
+                        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                          Para inscrever no {scfvAtivo.nome}, complete os dados da criança ({faltam.join(", ")}) em
+                          Editar ficha.
+                        </p>
+                      ) : (
+                        <FormInscreverScfv
+                          criancaId={c.id}
+                          programaId={scfvAtivo.id}
+                          anos={[anoAtual, anoAtual + 1]}
+                          acao={criarInscricao}
+                        />
+                      )
+                    )}
+                    {!c.anonimizadaEm && c.inscricoes.some((i) => i.status !== "ATIVA" && i.status !== "DESLIGADA") && (
+                      <Link href={`/painel/cadastros/${c.id}`} className="w-fit text-sm text-marca-700 underline">
+                        Aprovar e escolher o turno na ficha da criança
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Secao>
+      )}
+
+      {ehCrianca ? (
+        <>
+          <Secao titulo="Dados da criança">
+            <Dados>
+              <Item rotulo="Data de nascimento">{formatarDataUtc(pessoa.dataNascimento)}</Item>
+              <Item rotulo="NIS da criança">{pessoa.nis}</Item>
+              <Item rotulo="Escola">{pessoa.escola}</Item>
+              <Item rotulo="Série/ano">{pessoa.serie}</Item>
+              <Item rotulo="Turno/horário da escola">
+                {pessoa.periodoEscolar && ROTULO_PERIODO_ESCOLAR[pessoa.periodoEscolar]}
+              </Item>
+              <Item rotulo="Turno desejado na ONG">{pessoa.turnoDesejado && ROTULO_TURNO[pessoa.turnoDesejado]}</Item>
+              <Item rotulo="Motivo da procura (sigiloso)" largo>
+                {pessoa.motivoProcura.length > 0 && (
+                  <ul className="list-disc pl-5">
+                    {rotulosMotivoProcura(pessoa.motivoProcura, pessoa.motivoProcuraOutro).map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                )}
+              </Item>
+            </Dados>
+            <p className="text-xs text-gray-500">
+              O motivo da procura é dado sigiloso: aparece só nesta ficha, para a equipe, e cada acesso fica registrado.
+            </p>
+          </Secao>
+
+          {responsavel && (
+            <Secao titulo="Responsável">
+              <Dados>
+                <Item rotulo="Nome">
+                  <Link href={`/painel/cadastros/${responsavel.id}`} className="text-marca-700 underline">
+                    {responsavel.nomeSocial ?? responsavel.nomeCompleto}
+                  </Link>
+                </Item>
+                <Item rotulo="Telefone">
+                  {responsavel.telefonePrincipal &&
+                    `${responsavel.telefonePrincipal}${responsavel.principalWhatsapp ? " (WhatsApp)" : ""}`}
+                </Item>
+                <Item rotulo="Endereço" largo>
+                  {[
+                    [responsavel.logradouro, responsavel.numero].filter(Boolean).join(", "),
+                    responsavel.complemento,
+                    responsavel.bairro,
+                    [responsavel.cidade, responsavel.uf].filter(Boolean).join("/"),
+                    responsavel.cep,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Item>
+                <Item rotulo="CRAS de referência">{responsavel.crasReferencia}</Item>
+                <Item rotulo="UBS de referência">{responsavel.ubsReferencia}</Item>
+                <Item rotulo="Uso de imagem" largo>
+                  {imagemAutorizada(responsavel.consentimentos.find((c) => c.tipo === "USO_IMAGEM"))
+                    ? "Autorizado pelo responsável (vale para a criança)."
+                    : "Sem autorização do responsável."}
+                </Item>
+              </Dados>
+              <p className="text-xs text-gray-500">
+                Os termos (condicionalidades, dados sensíveis e uso de imagem) são aceitos pelo responsável e ficam na
+                ficha dele.
+              </p>
+            </Secao>
+          )}
+        </>
+      ) : (
+        <>
       <Secao titulo="Identificação">
         <Dados>
           <Item rotulo="Telefone">
@@ -311,14 +527,11 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
           <Item rotulo="Trabalha">
             {[simNao(pessoa.trabalha), pessoa.ocupacao].filter(Boolean).join(" · ")}
           </Item>
-          <Item rotulo="Escola da criança">{[pessoa.escola, pessoa.serie].filter(Boolean).join(" · ")}</Item>
-          <Item rotulo="Período em que estuda">
-            {pessoa.periodoEscolar && ROTULO_PERIODO_ESCOLAR[pessoa.periodoEscolar]}
-          </Item>
+          <Item rotulo="NIS da família">{pessoa.nis}</Item>
         </Dados>
       </Secao>
 
-      <Secao titulo="Família e rede de apoio">
+      <Secao titulo="Composição familiar">
         {pessoa.membrosFamilia.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -328,7 +541,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                   <th className="py-1 pr-3 font-medium">Parentesco</th>
                   <th className="py-1 pr-3 font-medium">Idade</th>
                   <th className="py-1 pr-3 font-medium">Trabalha</th>
-                  <th className="py-1 font-medium">Renda</th>
+                  <th className="py-1 font-medium">Participa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -338,7 +551,15 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                     <td className="py-1 pr-3">{m.parentesco}</td>
                     <td className="py-1 pr-3">{m.dataNascimento ? idadeDe(m.dataNascimento) : "—"}</td>
                     <td className="py-1 pr-3">{simNao(m.trabalha) ?? "—"}</td>
-                    <td className="py-1">{moeda(m.renda) ?? "—"}</td>
+                    <td className="py-1">
+                      {m.criancaId ? (
+                        <Link href={`/painel/cadastros/${m.criancaId}`} className="text-marca-700 underline">
+                          Sim, ver ficha
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -349,6 +570,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         )}
         <Dados>
           <Item rotulo="Rede de apoio">{lista(pessoa.redeApoio, ROTULO_REDE_APOIO, pessoa.redeApoioOutros)}</Item>
+          <Item rotulo="Grupos de que participa">{lista(pessoa.gruposParticipa, ROTULO_GRUPO, pessoa.gruposOutros)}</Item>
         </Dados>
       </Secao>
 
@@ -383,11 +605,10 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Convivência e saúde">
+      <Secao titulo="Saúde e lazer">
         <Dados>
-          <Item rotulo="Lazer">{pessoa.lazer}</Item>
-          <Item rotulo="Grupos de que participa">{lista(pessoa.gruposParticipa, ROTULO_GRUPO, pessoa.gruposOutros)}</Item>
           <Item rotulo="UBS de referência">{pessoa.ubsReferencia}</Item>
+          <Item rotulo="Lazer">{pessoa.lazer}</Item>
           {mostraSensiveis ? (
             <>
               <Item rotulo="Problema de saúde">
@@ -451,12 +672,15 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             acao={revogarUsoImagem}
             rotulo="Revogar autorização de uso de imagem"
             tipo="perigo"
-            confirmar="Revogar a autorização de uso de imagem desta pessoa? O aceite anterior fica registrado."
+            confirmar="Revogar a autorização de uso de imagem desta pessoa? Vale também para as crianças participantes da família. O aceite anterior fica registrado."
           >
             <input type="hidden" name="pessoaId" value={pessoa.id} />
           </FormAcao>
         )}
       </Secao>
+
+        </>
+      )}
 
       {verObservacoes && !anonimizada && (
         <Secao titulo="Vulnerabilidades sociofamiliares (preenchimento técnico)">
@@ -506,7 +730,12 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               Anonimizar ou excluir este cadastro
             </summary>
             <div className="mt-4">
-              <FormExcluir pessoaId={pessoa.id} nomeCompleto={pessoa.nomeCompleto} jaAnonimizada={anonimizada} />
+              <FormExcluir
+                pessoaId={pessoa.id}
+                nomeCompleto={pessoa.nomeCompleto}
+                jaAnonimizada={anonimizada}
+                criancas={pessoa.criancas.filter((c) => !c.anonimizadaEm).map((c) => c.nomeCompleto)}
+              />
             </div>
           </details>
         </Secao>

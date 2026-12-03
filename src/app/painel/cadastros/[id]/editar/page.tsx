@@ -2,36 +2,38 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
+import { registrarLog } from "@/lib/auditoria";
 import { pessoaParaDados } from "@/lib/cadastro-ficha";
 import { exigirUsuario } from "@/lib/dal";
 import { sugestoesDoFormulario } from "@/lib/listas";
 import { prisma } from "@/lib/prisma";
-import { ehScfv } from "@/lib/programa-scfv";
 import { editarCadastro } from "./actions";
 
 export const metadata: Metadata = { title: "Editar ficha" };
 
 export default async function PaginaEditarFicha({ params }: PageProps<"/painel/cadastros/[id]/editar">) {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
   const { id } = await params;
   const sugestoes = await sugestoesDoFormulario();
 
   const pessoa = await prisma.pessoa.findUnique({
     where: { id },
     include: {
-      membrosFamilia: { orderBy: { nome: "asc" } },
-      inscricoes: { select: { programa: { select: { id: true, nome: true, codigo: true, ativo: true } } } },
+      membrosFamilia: { orderBy: { nome: "asc" }, include: { crianca: true } },
       consentimentos: { where: { tipo: "DADOS_SENSIVEIS" }, orderBy: { aceitoEm: "desc" }, take: 1 },
     },
   });
   if (!pessoa) notFound();
   if (pessoa.anonimizadaEm) redirect(`/painel/cadastros/${pessoa.id}`);
+  // Criança: os dados dela são editados na composição familiar do responsável.
+  if (pessoa.responsavelId) redirect(`/painel/cadastros/${pessoa.responsavelId}/editar`);
 
-  // Com inscrição no SCFV, o formulário mostra os campos da criança (mesma escolha da Server Action).
-  const programa =
-    pessoa.inscricoes.find((i) => ehScfv(i.programa))?.programa ?? pessoa.inscricoes[0]?.programa ?? null;
   const c = pessoa.consentimentos[0];
-  const dados = pessoaParaDados(pessoa, programa?.id ?? "", Boolean(c?.aceito && !c.revogadoEm));
+  const dados = pessoaParaDados(pessoa, Boolean(c?.aceito && !c.revogadoEm));
+  // O formulário traz o motivo da procura das crianças (dado muito sensível): o acesso fica no log.
+  if (pessoa.membrosFamilia.some((m) => m.crianca)) {
+    await registrarLog(usuario.id, "VER_MOTIVO_PROCURA", "Pessoa", pessoa.id);
+  }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -46,7 +48,6 @@ export default async function PaginaEditarFicha({ params }: PageProps<"/painel/c
         <FormularioCadastro
           modo="edicao"
           acao={editarCadastro}
-          programa={programa}
           dadosIniciais={dados}
           pessoaId={pessoa.id}
           sugestoes={sugestoes}

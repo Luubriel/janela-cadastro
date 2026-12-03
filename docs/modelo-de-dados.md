@@ -69,12 +69,16 @@ erDiagram
     PESSOA {
         string id PK
         string nomeCompleto
-        string cpf UK
+        string cpf UK "obrigatório para o responsável"
+        string nis "NIS da família ou da criança"
+        string responsavelId FK "só na criança participante"
         date dataNascimento
         datetime anonimizadaEm
         string telefonePrincipal
         string cep "obrigatório no cadastro"
-        enum periodoEscolar "só SCFV: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
+        enum periodoEscolar "criança: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
+        enum turnoDesejado "criança: MANHA, TARDE"
+        string_array motivoProcura "criança: muito sensível"
         enum etnia "sensivel"
         enum identidadeGenero "sensivel"
         boolean problemaSaude "sensivel"
@@ -86,7 +90,8 @@ erDiagram
         string pessoaId FK
         string nome
         string parentesco
-        decimal renda
+        date dataNascimento "obrigatória no formulário"
+        string criancaId FK "criança participante"
     }
     INSCRICAO {
         string id PK
@@ -140,8 +145,8 @@ erDiagram
 | `sessao` | Sessão de login. Guarda só o hash (SHA-256) do token do cookie e a data de expiração (8 h). |
 | `triagem` | Interessado que ainda não é atendido: nome, telefone, CEP/bairro, programa, origem do contato e o resultado do estudo de território (status, observação, quem avaliou e quando). |
 | `convite` | Link único gerado para uma triagem aprovada. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. |
-| `pessoa` | A **ficha de cadastro** do atendido: identificação, endereço, escolaridade, renda, moradia, benefícios, documentos, convivência, saúde, escola, série e período escolar (crianças) e origem do cadastro (convite ou painel). |
-| `membro_familiar` | Composição familiar: nome, parentesco, nascimento, se trabalha e renda de cada familiar (até 15 por ficha). |
+| `pessoa` | Duas formas (#44). **Responsável** (`responsavelId` vazio): a **ficha de cadastro** completa de um adulto, com identificação (CPF obrigatório, NIS da família), endereço, escolaridade, renda familiar, moradia, benefícios, documentos, saúde, CRAS e UBS (obrigatórios), termos e origem do cadastro (convite ou painel). **Criança participante** (`responsavelId` = o responsável): cadastro simples com nome, nascimento, escola, série, turno/horário da escola (`periodoEscolar`), turno desejado na ONG, NIS da criança e motivo da procura; endereço, contato, renda e termos são os do responsável. Assim inscrição, turno e aviso de faixa etária continuam por pessoa. |
+| `membro_familiar` | Composição familiar do responsável: nome, parentesco, nascimento e se trabalha (até 15 por ficha). Sem renda por membro: vale só a renda familiar total. Quando é uma criança que vai participar das atividades, `criancaId` aponta para a `pessoa` dela. |
 | `programa` | Programas da ONG, mantidos pelo Administrador: nome, ativo e ordem de exibição. Desativados, não apagados. O `codigo` (não editável) marca os comportamentos internos: `SCFV` (turno e aviso de faixa etária) e `DECOLAGEM` (Gerando Falcões). |
 | `inscricao` | Participação da pessoa em um programa em um ano: status, turno (só SCFV), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
@@ -155,7 +160,8 @@ erDiagram
 - `inscricao`: única por `(pessoaId, programaId, ano)`.
 - `programa`: `codigo` único; nome único sem diferenciar maiúsculas (índice `programa_nome_minusculo_key` em `lower(nome)`, criado na migração SQL porque o Prisma não representa índice por expressão); o nome não pode ser vazio (`CHECK`). Triagem, convite e inscrição apontam para o programa com `ON DELETE RESTRICT`: um programa em uso não pode ser apagado.
 - `opcao_lista`: única por `(tipo, nome)`.
-- Apagar uma `pessoa` apaga em cascata seus membros familiares, inscrições, consentimentos e observações; apagar um `usuario` apaga suas sessões.
+- Apagar uma `pessoa` apaga em cascata seus membros familiares, inscrições, consentimentos, observações e as crianças ligadas a ela (`responsavelId`, `ON DELETE CASCADE`); apagar uma criança deixa `membro_familiar.criancaId` vazio (`SET NULL`), mas a exclusão pelo painel também tira a linha da composição. Apagar um `usuario` apaga suas sessões.
+- `membro_familiar.criancaId` é único: cada criança participante está em uma só linha da composição.
 - A extensão `unaccent` (migração `extensao_unaccent`) permite buscar nomes sem diferenciar acentos.
 
 ## Campos sensíveis
@@ -163,14 +169,24 @@ erDiagram
 | Campo | Por quê | Proteção no sistema |
 |---|---|---|
 | `etnia`, `identidadeGenero`, `problemaSaude`, `problemaSaudeQual`, `deficiencia`, `deficienciaQual` | Dados pessoais **sensíveis** (LGPD, art. 5º, II e art. 11) | Só são gravados se o consentimento `DADOS_SENSIVEIS` **mais recente** estiver aceito e não revogado. Sem ele, os campos ficam vazios (`null`) no banco; ao revogar na ficha, são apagados. |
-| `cpf`, `rg` | Identificadores | CPF único; CPF repetido é recusado |
+| `cpf`, `rg`, `nis` | Identificadores | CPF único; CPF repetido é recusado. NIS com dígito verificador conferido |
+| `motivoProcura`, `motivoProcuraOutro` (criança) | Situações prioritárias do SCFV (violência, exploração sexual, trabalho infantil...): dado **muito sensível** de criança | Aparece só na ficha da criança (e na edição da ficha do responsável), para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log. Fora do `cadastros.csv` e de qualquer CSV avulso: só no backup (ZIP), em `motivos-procura.csv`, com log próprio |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |
 | `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só `TECNICO` e `ADMIN`; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
-| Dados de crianças (`escola`, `serie`, `periodoEscolar`, nascimento) | Dados de criança (LGPD, art. 14) | Consentimento dado pelo responsável legal |
+| Dados de crianças (`escola`, `serie`, `periodoEscolar`, `turnoDesejado`, `nis`, nascimento) | Dados de criança (LGPD, art. 14) | Informados e consentidos pelo responsável legal na ficha dele; a autorização de imagem do responsável vale para as crianças |
 
 ### Remoção da religião
 
 A ficha em papel tinha o campo **religião**. Ele **foi removido**: é dado sensível (LGPD, art. 5º, II) e não é necessário para o atendimento, o que contraria o princípio da **necessidade** (art. 6º, III). Por isso não existe coluna de religião no schema, nem campo no formulário ou no CSV.
+
+## Histórico: ficha do responsável com crianças na composição familiar (#44)
+
+Até dezembro de 2026, no SCFV a ficha era da própria criança (escola, série e período na `pessoa` principal) e cada membro da família tinha renda. A troca foi feita em duas migrações:
+
+1. `20261203120000_responsavel_criancas` (aditiva, antes do deploy): cria em `pessoa` as colunas `nis`, `responsavelId` (com chave e índice), `turnoDesejado`, `motivoProcura` e `motivoProcuraOutro`, e em `membro_familiar` a coluna `criancaId` (única, com chave). O código antigo ignora tudo isso.
+2. `20261203130000_remove_renda_membro` (destrutiva, depois do deploy): apaga `membro_familiar.renda` e retira o código `JOVENS` ("Grupos de jovens", que saiu das opções) de `pessoa.gruposParticipa`.
+
+`escola`, `serie` e `periodoEscolar` continuam em `pessoa`, agora usados pela criança participante.
 
 ## Histórico: do enum `Programa` à tabela `programa` (#45)
 

@@ -2,7 +2,7 @@
 
 import { registrarLog } from "@/lib/auditoria";
 import {
-  criarPessoaComInscricao,
+  criarResponsavelComCriancas,
   erroDeCpfDuplicado,
   validarCadastro,
   type EstadoCadastro,
@@ -25,12 +25,13 @@ export async function enviarCadastroConvite(
 
   const convite = await prisma.convite.findUnique({
     where: { tokenHash },
-    select: { programaId: true, programa: { select: { codigo: true } }, usadoEm: true, expiraEm: true },
+    select: { usadoEm: true, expiraEm: true },
   });
   if (!convite || convite.usadoEm || convite.expiraEm <= new Date()) return { erro: MENSAGEM_LINK };
 
-  const { programaId } = convite;
-  const validado = validarCadastro(formData.get("dados"), convite.programa);
+  // O convite ainda carrega um programa (até a #46), mas ele não é mais usado: o cadastro cria o
+  // responsável e as crianças sem inscrição, e o colaborador inscreve na ficha (#44).
+  const validado = validarCadastro(formData.get("dados"));
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
   const { dados } = validado;
 
@@ -51,12 +52,7 @@ export async function enviarCadastroConvite(
       if (dados.cpf && !conflito) {
         conflito = (await tx.pessoa.findUnique({ where: { cpf: dados.cpf }, select: { id: true } })) !== null;
       }
-      const id = await criarPessoaComInscricao(
-        tx,
-        conflito ? { ...dados, cpf: null } : dados,
-        programaId,
-        "CONVITE",
-      );
+      const id = await criarResponsavelComCriancas(tx, conflito ? { ...dados, cpf: null } : dados, "CONVITE");
       await tx.convite.update({ where: { tokenHash }, data: { pessoaId: id } });
       return { id, conflito };
     });

@@ -217,7 +217,9 @@ model Pessoa {
   escolaridade       Escolaridade?
   estadoCivil        EstadoCivil?
   rg                 String?
-  cpf                String?           @unique
+  cpf                String?           @unique // obrigatório para o responsável (validação); a criança não tem
+  // NIS (11 dígitos, CadÚnico). No responsável é o "NIS da família"; na criança, o NIS dela.
+  nis                String?
   cidadeNascimento   String?
   identidadeGenero   IdentidadeGenero?
   etnia              Etnia?
@@ -251,7 +253,7 @@ model Pessoa {
 
   // --- Convivência ---
   lazer           String?
-  gruposParticipa String[] // TORCIDA, JOVENS, CONVIVENCIA, VOLUNTARIOS, OUTROS
+  gruposParticipa String[] // TORCIDA, CONVIVENCIA, VOLUNTARIOS, OUTROS (fica na etapa da composição familiar)
   gruposOutros    String?
 
   // --- Saúde (dados sensíveis - LGPD art. 5º, II) ---
@@ -261,10 +263,22 @@ model Pessoa {
   deficienciaQual   String?
   ubsReferencia     String?
 
-  // --- Crianças (programa SCFV; hoje a ficha é da criança, ver #44) ---
-  escola         String?
-  serie          String?
-  periodoEscolar PeriodoEscolar? // ajuda a equipe a escolher o turno na ONG (contraturno)
+  // --- Criança participante (#44) ---
+  // O cadastro principal é do RESPONSÁVEL (adulto, ficha completa). Cada criança da composição familiar
+  // que vai participar das atividades vira uma Pessoa simples ligada a ele (`responsavelId`), com só os
+  // campos abaixo + nome e nascimento. Assim inscrição, turno e aviso de faixa etária ficam por pessoa.
+  // Endereço, telefone, renda, termos e autorização de imagem são os do responsável.
+  responsavelId      String?
+  responsavel        Pessoa?         @relation("ResponsavelCrianca", fields: [responsavelId], references: [id], onDelete: Cascade)
+  criancas           Pessoa[]        @relation("ResponsavelCrianca")
+  escola             String?
+  serie              String?
+  periodoEscolar     PeriodoEscolar? // turno/horário da escola: ajuda a escolher o turno na ONG (contraturno)
+  turnoDesejado      Turno? // turno que a família quer na ONG; a equipe confirma na aprovação do SCFV
+  // Motivo da procura: situações prioritárias do SCFV (códigos em src/lib/programa-scfv.ts) + texto livre.
+  // Dado MUITO sensível de criança: só aparece na ficha (equipe logada, acesso no log) e não vai no CSV geral.
+  motivoProcura      String[]
+  motivoProcuraOutro String?
 
   origemCadastro OrigemCadastro @default(PAINEL)
   criadoEm       DateTime       @default(now())
@@ -273,25 +287,31 @@ model Pessoa {
   // dados agregados para estatística.
   anonimizadaEm  DateTime?
 
-  membrosFamilia MembroFamiliar[]
+  membrosFamilia MembroFamiliar[] @relation("Composicao")
+  membroFamiliar MembroFamiliar?  @relation("MembroCrianca") // linha da composição do responsável que aponta para esta criança
   inscricoes     Inscricao[]
   consentimentos Consentimento[]
   observacoes    ObservacaoTecnica[]
   convite        Convite?
 
   @@index([nomeCompleto])
+  @@index([responsavelId])
   @@map("pessoa")
 }
 
+// Composição familiar do responsável. Sem renda por membro: vale só a renda familiar total (#44).
+// O nascimento é obrigatório no formulário; a coluna continua aceitando nulo por causa de fichas antigas.
 model MembroFamiliar {
   id             String    @id @default(uuid())
   pessoaId       String
-  pessoa         Pessoa    @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  pessoa         Pessoa    @relation("Composicao", fields: [pessoaId], references: [id], onDelete: Cascade)
   nome           String
   parentesco     String
   dataNascimento DateTime? @db.Date
   trabalha       Boolean?
-  renda          Decimal?  @db.Decimal(10, 2)
+  // Criança que vai participar das atividades: aponta para a Pessoa dela (ver Pessoa.responsavelId).
+  criancaId      String?   @unique
+  crianca        Pessoa?   @relation("MembroCrianca", fields: [criancaId], references: [id], onDelete: SetNull)
 
   @@index([pessoaId])
   @@map("membro_familiar")

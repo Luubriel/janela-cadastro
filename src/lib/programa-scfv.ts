@@ -3,9 +3,11 @@
 // exceção, porque a unidade começou com ele (decisão da ONG, 27/11 e 03/12/2026, issue #45).
 //
 // Tudo o que for regra do SCFV fica neste módulo. Hoje:
-//   * turno na ONG (manhã ou tarde), escolhido na aprovação;
-//   * aviso (só aviso, não bloqueia) se a idade estiver fora de 6 anos a 11 anos e 11 meses.
-// TODO(#44): a obrigatoriedade de ter ao menos uma criança na composição familiar entra aqui.
+//   * quem se inscreve no SCFV é uma CRIANÇA participante (Pessoa com `responsavelId`, criada a partir da
+//     composição familiar do responsável) com os dados completos; sem isso a inscrição é bloqueada (#44);
+//   * turno na ONG (manhã ou tarde), escolhido na aprovação (a família informa o turno desejado);
+//   * aviso (só aviso, não bloqueia) se a idade da criança estiver fora de 6 anos a 11 anos e 11 meses;
+//   * motivo da procura: situações prioritárias do SCFV (lista PROVISÓRIA, abaixo).
 //
 // O SCFV é identificado pelo `codigo` (o nome pode ser trocado pelo Admin). Sem `server-only`: o
 // formulário (cliente) e o servidor usam as mesmas funções.
@@ -34,4 +36,79 @@ export function foraDaFaixaScfv(nascimento: string, referencia: string = hojeSao
 
 export function mensagemForaDaFaixaScfv(idade: number | null): string {
   return `Idade fora da faixa do SCFV (${TEXTO_FAIXA_SCFV})${idade !== null ? `: ${idade} ${idade === 1 ? "ano" : "anos"}` : ""}.`;
+}
+
+// ---------------------------------------------------------------------
+// Motivo da procura (situações prioritárias)
+// ---------------------------------------------------------------------
+
+/**
+ * Situações prioritárias para inclusão no SCFV. VERSÃO PROVISÓRIA, a confirmar com a lista da ONG
+ * (que ainda vai enviar a dela): baseada na Resolução CNAS nº 1/2013, art. 3º. Para trocar, edite só
+ * esta lista (o código fica gravado na ficha; não remova um código que já tenha sido usado, troque
+ * só o rótulo). "OUTROS" abre o texto livre.
+ * Dado MUITO sensível de criança: aparece só na ficha (equipe logada, acesso registrado no log) e
+ * nunca no CSV geral.
+ */
+export const MOTIVOS_PROCURA_SCFV: Record<string, string> = {
+  ISOLAMENTO: "Situação de isolamento",
+  TRABALHO_INFANTIL: "Trabalho infantil",
+  VIOLENCIA_NEGLIGENCIA: "Vivência de violência e/ou negligência",
+  FORA_DA_ESCOLA: "Fora da escola ou com defasagem escolar superior a 2 anos",
+  ACOLHIMENTO: "Em situação de acolhimento",
+  MSE_MEIO_ABERTO: "Em cumprimento de medida socioeducativa em meio aberto",
+  EGRESSO_MSE: "Egresso(a) de medida socioeducativa",
+  ABUSO_EXPLORACAO_SEXUAL: "Situação de abuso e/ou exploração sexual",
+  MEDIDA_PROTECAO_ECA: "Com medida de proteção do ECA",
+  SITUACAO_DE_RUA: "Em situação de rua",
+  DEFICIENCIA: "Vulnerabilidade relacionada a deficiência",
+  OUTROS: "Outro motivo",
+};
+
+/** Rótulos dos motivos gravados, com o texto livre de "Outro motivo". */
+export function rotulosMotivoProcura(codigos: string[], outro: string | null | undefined): string[] {
+  return codigos.map((c) => (c === "OUTROS" && outro ? `Outro: ${outro}` : (MOTIVOS_PROCURA_SCFV[c] ?? c)));
+}
+
+// ---------------------------------------------------------------------
+// Criança participante: dados obrigatórios para o SCFV
+// ---------------------------------------------------------------------
+
+/** O que a regra precisa de uma criança (valores do banco). */
+export type CriancaScfv = {
+  responsavelId: string | null;
+  escola: string | null;
+  serie: string | null;
+  periodoEscolar: string | null;
+  turnoDesejado: string | null;
+  nis: string | null;
+  motivoProcura: string[];
+  motivoProcuraOutro: string | null;
+};
+
+/** Campos que faltam para a criança poder ser inscrita no SCFV (vazio = pode). */
+export function pendenciasCriancaScfv(c: CriancaScfv): string[] {
+  const faltam: string[] = [];
+  if (!c.escola) faltam.push("escola");
+  if (!c.serie) faltam.push("série/ano");
+  if (!c.periodoEscolar) faltam.push("turno/horário da escola");
+  if (!c.turnoDesejado) faltam.push("turno desejado na ONG");
+  if (!c.nis) faltam.push("NIS da criança");
+  if (c.motivoProcura.length === 0 || (c.motivoProcura.includes("OUTROS") && !c.motivoProcuraOutro)) {
+    faltam.push("motivo da procura");
+  }
+  return faltam;
+}
+
+/** Mensagem de bloqueio da inscrição no SCFV, ou null se a pessoa pode ser inscrita. */
+export function bloqueioInscricaoScfv(pessoa: CriancaScfv, criancasDoResponsavel: number): string | null {
+  if (!pessoa.responsavelId) {
+    return criancasDoResponsavel > 0
+      ? "No SCFV quem se inscreve é a criança: use \"Inscrever no SCFV\" na lista de crianças desta ficha."
+      : "Para inscrever no SCFV, edite a ficha e marque, na composição familiar, a criança que vai participar das atividades (com escola, série, turno, NIS e motivo da procura).";
+  }
+  const faltam = pendenciasCriancaScfv(pessoa);
+  return faltam.length > 0
+    ? `Faltam dados da criança para o SCFV: ${faltam.join(", ")}. Complete na ficha do responsável (Editar ficha, etapa Composição familiar).`
+    : null;
 }

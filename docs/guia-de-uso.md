@@ -9,8 +9,8 @@ Este guia explica, passo a passo, como usar o sistema de cadastro da Janela para
 1. A pessoa mostra interesse (WhatsApp, indicação, presencial...).
 2. Você registra o nome dela na **Triagem** e confere se ela mora na área atendida.
 3. Se sim, você gera um **convite** (um link) e envia pelo WhatsApp.
-4. A pessoa preenche a ficha no celular.
-5. Você confere o cadastro e **aprova** a inscrição.
+4. O(a) **responsável** preenche a ficha da família no celular. As crianças entram na **composição familiar**.
+5. Você confere o cadastro, **inscreve** a família nos programas (no SCFV, cada criança) e **aprova** a inscrição.
 
 ---
 
@@ -26,7 +26,7 @@ Se aparecer "E-mail ou senha incorretos", confira os dados. Depois de 5 tentativ
 
 ![Tela inicial do painel](imagens/02-painel-inicial.jpg)
 
-A tela inicial mostra quantas triagens estão pendentes, quantas pessoas estão cadastradas e quantos atendidos ativos há em cada programa no ano (no SCFV, também por turno). Não há limite de vagas no sistema.
+A tela inicial mostra quantas triagens estão pendentes, quantas famílias (responsáveis) e crianças participantes estão cadastradas e quantos atendidos ativos há em cada programa no ano (no SCFV, também por turno). Não há limite de vagas no sistema.
 
 ## 2. Cadastrar um interessado e fazer a triagem
 
@@ -66,39 +66,45 @@ Pontos importantes:
 
 ## 4. Acompanhar o cadastro
 
-Quando a pessoa termina, a ficha aparece em **Cadastros**, como **Pré-inscrita**.
+A ficha é sempre do(a) **responsável** (um adulto): CPF obrigatório, NIS da família (opcional), CRAS e UBS obrigatórios (escolha da lista ou digite o nome). Na etapa **Composição familiar** entram todas as pessoas da casa, com data de nascimento. Para cada criança que vai participar das atividades da ONG, marca-se **"Criança que vai participar das atividades da ONG"** e preenchem-se: escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). Cada criança marcada vira um cadastro próprio, ligado ao responsável. A autorização de uso de imagem é respondida uma vez (Sim ou Não) pelo responsável e vale para as crianças.
+
+O formulário **não inscreve em programa**: quando a pessoa termina, a família aparece em **Cadastros**, sem inscrição, e a equipe inscreve na ficha (seção 5).
 
 1. No menu, clique em **Cadastros**.
-2. Use a **busca** (nome, nome social ou CPF; não precisa de acento) e os filtros de programa, status e turno.
-3. Clique no nome para abrir a ficha completa.
+2. Use a **busca** (nome, nome social ou CPF; não precisa de acento; acha responsáveis e crianças) e os filtros de programa, status e turno. As crianças aparecem com o selo **"Criança de (nome do responsável)"**, e o telefone mostrado é o do responsável.
+3. Clique no nome para abrir a ficha completa. A ficha do responsável lista as **crianças participantes** (escola, turnos e inscrições); a ficha da criança mostra o responsável e, só ali, o motivo da procura (informação sigilosa: cada acesso fica registrado).
 
 ![Lista de cadastros com busca e filtros](imagens/06-lista-cadastros.jpg)
 
 ![Ficha do atendido](imagens/07-ficha-atendido.jpg)
 
-Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencial), clique em **Novo cadastro** na lista e preencha as etapas da ficha. Para corrigir algo, abra a ficha e clique em **Editar ficha**.
+Para cadastrar uma família **você mesmo** (por exemplo, no atendimento presencial), clique em **Novo cadastro** na lista e preencha as etapas da ficha com o(a) responsável. Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha**; os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão leva para a ficha do responsável). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
 
 ![Formulário de cadastro em etapas](imagens/08-formulario-etapas.jpg)
 
-## 5. Aprovar a inscrição e escolher o turno
+## 5. Inscrever, aprovar e escolher o turno
 
-Na ficha, na seção **Inscrições**:
+**Inscrever:**
+
+- **SCFV**: quem se inscreve é a **criança**. Na ficha do responsável, em **Crianças participantes**, clique em **Inscrever no SCFV** ao lado de cada criança. Se faltar algum dado da criança (escola, série, turnos, NIS ou motivo da procura), o botão não aparece e a ficha diz o que falta; se a família não tiver criança participante, o sistema explica como marcar uma (Editar ficha, etapa Composição familiar).
+- **Outros programas** (Decolagem, Famílias, Programa do Leite...): use **Inscrever em outro programa ou ano** na ficha de quem vai participar (normalmente o responsável) e clique em **Criar inscrição**. Não há regra específica.
+
+**Aprovar** (na seção **Inscrições** da ficha de quem foi inscrito; no SCFV, a ficha da criança):
 
 1. Clique em **Aprovar** para ativar a inscrição.
-2. No **SCFV**, escolha o **turno** (manhã ou tarde). Se a ficha tiver o período em que a criança estuda, a tela mostra uma **dica** (por exemplo, "estuda de manhã: sugerir o turno da tarde"); é só uma sugestão, quem decide é a equipe. Os outros programas não têm turno. Não há limite de vagas: se a equipe preferir esperar, use **Colocar em lista de espera**.
+2. No **SCFV**, escolha o **turno** (manhã ou tarde). O turno desejado pela família já vem selecionado, e a tela mostra uma **dica** a partir do turno da escola (por exemplo, "estuda de manhã: sugerir o turno da tarde"); quem decide é a equipe. Os outros programas não têm turno. Não há limite de vagas: se a equipe preferir esperar, use **Colocar em lista de espera**.
 3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
-4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano** e clique em **Criar inscrição**.
 
 ![Aprovar inscrição e escolher turno](imagens/09-aprovar-turno.jpg)
 
 Avisos que a ficha pode mostrar antes de aprovar:
 
 - **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar; o sistema só avisa.
-- **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento estiver fora disso, a ficha mostra um **aviso**; a aprovação não é bloqueada (a ONG pode aceitar exceções). Confira se a data está certa e corrija a ficha, se for o caso.
+- **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento da criança estiver fora disso, a ficha mostra um **aviso** (também no formulário); a aprovação não é bloqueada (a ONG pode aceitar exceções). Confira se a data está certa e corrija na ficha do responsável, se for o caso.
 
 ### Consentimentos (técnico e administrador)
 
-Na seção **Consentimentos** da ficha fica o histórico: tipo, versão do termo, data, quem aceitou e, se for o caso, quando foi revogado. Se a pessoa pedir para **retirar o consentimento de dados sensíveis**, clique em **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência são apagadas da ficha (o aceite antigo continua no histórico). Se ela quiser voltar a informar esses dados, use **Registrar novo consentimento de dados sensíveis** (leia o texto para a pessoa e informe o nome de quem aceitou); depois, preencha os campos em **Editar ficha**.
+Os termos ficam na ficha do **responsável** (a ficha da criança mostra só se há autorização de imagem). Revogar a autorização de uso de imagem do responsável vale também para as crianças. Na seção **Consentimentos** da ficha fica o histórico: tipo, versão do termo, data, quem aceitou e, se for o caso, quando foi revogado. Se a pessoa pedir para **retirar o consentimento de dados sensíveis**, clique em **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência são apagadas da ficha (o aceite antigo continua no histórico). Se ela quiser voltar a informar esses dados, use **Registrar novo consentimento de dados sensíveis** (leia o texto para a pessoa e informe o nome de quem aceitou); depois, preencha os campos em **Editar ficha**.
 
 ## 6. Observações técnicas
 
@@ -124,7 +130,8 @@ Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcõe
 ## 8. Exportar os dados (administrador)
 
 1. Em **Cadastros**, clique em **Exportar dados** e escolha o arquivo: **Cadastros**, **Inscrições**, **Triagens**, **Consentimentos**, **Membros da família** ou **Observações técnicas**. Cada botão baixa um CSV.
-2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV.
+2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV e mais o `motivos-procura.csv`.
+   - O **Cadastros** traz responsáveis e crianças participantes (coluna "Tipo", com o responsável de cada criança). O **motivo da procura** das crianças **não** entra nele nem em nenhum outro CSV avulso: só no backup (ZIP), em arquivo próprio.
 3. Os arquivos abrem no Excel (nos ZIP, extraia antes).
 
 (A imagem abaixo mostra a versão antiga, com dois botões soltos; hoje eles ficam dentro do menu **Exportar dados**.)

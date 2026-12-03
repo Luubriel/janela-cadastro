@@ -21,7 +21,7 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
 
   const convite = await prisma.convite.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { programa: { select: { id: true, nome: true, codigo: true, ativo: true } }, expiraEm: true, usadoEm: true },
+    select: { expiraEm: true, usadoEm: true },
   });
   const valido = convite && !convite.usadoEm && convite.expiraEm > new Date();
   // Só os nomes das opções ativas vão para esta página pública.
@@ -36,10 +36,8 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
             <p className="text-sm font-semibold text-marca-700">Associação Janela para o Futuro</p>
             {valido ? (
               <>
-                <h1 className="text-2xl leading-tight font-bold">Cadastro</h1>
-                <p className="text-gray-700">
-                  Programa: <strong>{convite.programa.nome}</strong>
-                </p>
+                <h1 className="text-2xl leading-tight font-bold">Cadastro da família</h1>
+                <p className="text-gray-700">Preenchido pelo(a) responsável.</p>
               </>
             ) : (
               <h1 className="text-2xl leading-tight font-bold">Link indisponível</h1>
@@ -51,7 +49,6 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
             <FormularioCadastro
               modo="convite"
               acao={enviarCadastroConvite}
-              programa={convite.programa}
               token={token}
               sugestoes={sugestoes}
             />

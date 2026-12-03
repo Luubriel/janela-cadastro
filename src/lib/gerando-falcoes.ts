@@ -22,6 +22,7 @@ const CAMPOS: Definicao[] = [
   { rotulo: "Nome completo", valor: (p) => p.nomeCompleto },
   { rotulo: "Nome social", valor: (p) => p.nomeSocial },
   { rotulo: "CPF", valor: (p) => p.cpf },
+  { rotulo: "NIS", valor: (p) => p.nis },
   { rotulo: "RG", valor: (p) => p.rg },
   { rotulo: "Data de nascimento", valor: (p) => formatarDataUtc(p.dataNascimento) },
   { rotulo: "Telefone", valor: (p) => p.telefonePrincipal },

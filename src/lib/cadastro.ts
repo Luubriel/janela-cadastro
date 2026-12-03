@@ -5,16 +5,29 @@ import { soDigitos } from "@/lib/mascaras";
 
 export type TriEstado = "" | "SIM" | "NAO";
 
+/**
+ * Pessoa da composição familiar. Sem renda por membro (#44): vale só a renda familiar total.
+ * `participa` marca a criança que vai participar das atividades da ONG: ela vira uma Pessoa simples
+ * ligada ao responsável (`criancaId`, na edição) e os campos da criança passam a ser obrigatórios.
+ */
 export type MembroForm = {
   nome: string;
   parentesco: string;
-  dataNascimento: string; // yyyy-mm-dd
+  dataNascimento: string; // yyyy-mm-dd (obrigatória)
   trabalha: TriEstado;
-  renda: string;
+  participa: boolean;
+  criancaId: string; // id da Pessoa da criança já gravada (edição) ou ""
+  escola: string;
+  serie: string;
+  periodoEscolar: string; // turno/horário da escola: "" ou um valor de PeriodoEscolar
+  turnoDesejado: string; // turno na ONG: "" ou um valor de Turno
+  nis: string;
+  motivoProcura: string[]; // códigos de MOTIVOS_PROCURA_SCFV
+  motivoProcuraOutro: string;
 };
 
+/** Ficha do RESPONSÁVEL (adulto). As crianças participantes vêm em `membros`. */
 export type DadosCadastro = {
-  programa: string; // id do programa (tabela `programa`) ou ""
   // Etapa 1
   nomeCompleto: string;
   nomeSocial: string;
@@ -34,18 +47,18 @@ export type DadosCadastro = {
   estadoCivil: string;
   rg: string;
   cpf: string;
+  nis: string; // NIS da família (opcional)
   cidadeNascimento: string;
   identidadeGenero: string;
   etnia: string;
   trabalha: TriEstado;
   ocupacao: string;
-  escola: string; // só para o SCFV (escola da criança)
-  serie: string; // só para o SCFV
-  periodoEscolar: string; // só para o SCFV: "" ou um valor de PeriodoEscolar
   // Etapa 2
   membros: MembroForm[];
   redeApoio: string[];
   redeApoioOutros: string;
+  gruposParticipa: string[];
+  gruposOutros: string;
   // Etapa 3
   crasReferencia: string;
   recebeBeneficio: TriEstado;
@@ -67,8 +80,6 @@ export type DadosCadastro = {
   docCartaoSus: string;
   // Etapa 5
   lazer: string;
-  gruposParticipa: string[];
-  gruposOutros: string;
   problemaSaude: TriEstado;
   problemaSaudeQual: string;
   deficiencia: TriEstado;
@@ -86,11 +97,18 @@ export const MEMBRO_VAZIO: MembroForm = {
   parentesco: "",
   dataNascimento: "",
   trabalha: "",
-  renda: "",
+  participa: false,
+  criancaId: "",
+  escola: "",
+  serie: "",
+  periodoEscolar: "",
+  turnoDesejado: "",
+  nis: "",
+  motivoProcura: [],
+  motivoProcuraOutro: "",
 };
 
 export const DADOS_INICIAIS: DadosCadastro = {
-  programa: "",
   nomeCompleto: "",
   nomeSocial: "",
   cep: "",
@@ -109,17 +127,17 @@ export const DADOS_INICIAIS: DadosCadastro = {
   estadoCivil: "",
   rg: "",
   cpf: "",
+  nis: "",
   cidadeNascimento: "",
   identidadeGenero: "",
   etnia: "",
   trabalha: "",
   ocupacao: "",
-  escola: "",
-  serie: "",
-  periodoEscolar: "",
   membros: [],
   redeApoio: [],
   redeApoioOutros: "",
+  gruposParticipa: [],
+  gruposOutros: "",
   crasReferencia: "",
   recebeBeneficio: "",
   beneficios: [],
@@ -138,8 +156,6 @@ export const DADOS_INICIAIS: DadosCadastro = {
   docAlistamentoMilitar: "",
   docCartaoSus: "",
   lazer: "",
-  gruposParticipa: [],
-  gruposOutros: "",
   problemaSaude: "",
   problemaSaudeQual: "",
   deficiencia: "",
@@ -156,16 +172,15 @@ export const MAX_MEMBROS = 15;
 
 export const TITULO_ETAPA = [
   "Identificação",
-  "Família e rede de apoio",
+  "Composição familiar",
   "Situação socioeconômica",
   "Documentos",
-  "Convivência e saúde",
+  "Saúde e lazer",
   "Revisão e envio",
 ];
 
 /** Etapa (1 a 6) onde cada campo é preenchido; usado para levar a pessoa ao campo com erro. */
 export const ETAPA_DO_CAMPO: Record<string, number> = {
-  programa: 1,
   nomeCompleto: 1,
   nomeSocial: 1,
   cep: 1,
@@ -184,17 +199,17 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   estadoCivil: 1,
   rg: 1,
   cpf: 1,
+  nis: 1,
   cidadeNascimento: 1,
   identidadeGenero: 1,
   etnia: 1,
   trabalha: 1,
   ocupacao: 1,
-  escola: 1,
-  serie: 1,
-  periodoEscolar: 1,
   membros: 2,
   redeApoio: 2,
   redeApoioOutros: 2,
+  gruposParticipa: 2,
+  gruposOutros: 2,
   crasReferencia: 3,
   recebeBeneficio: 3,
   beneficios: 3,
@@ -213,8 +228,6 @@ export const ETAPA_DO_CAMPO: Record<string, number> = {
   docAlistamentoMilitar: 4,
   docCartaoSus: 4,
   lazer: 5,
-  gruposParticipa: 5,
-  gruposOutros: 5,
   problemaSaude: 5,
   problemaSaudeQual: 5,
   deficiencia: 5,
@@ -242,6 +255,18 @@ export function cpfValido(valor: string) {
   }
   return true;
 }
+
+/** Confere o dígito verificador do NIS (PIS/PASEP/NIT, 11 dígitos). */
+export function nisValido(valor: string) {
+  const d = soDigitos(valor);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const pesos = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const soma = pesos.reduce((s, p, i) => s + p * Number(d[i]), 0);
+  const resto = 11 - (soma % 11);
+  return (resto >= 10 ? 0 : resto) === Number(d[10]);
+}
+
+export const MENSAGEM_NIS_INVALIDO = "O NIS informado não é válido (11 dígitos, como no cartão do Bolsa Família ou do CadÚnico).";
 
 /** Aceita yyyy-mm-dd de uma data real, entre 1900 e hoje. */
 export function dataValida(valor: string) {
@@ -284,47 +309,67 @@ export function formatarMoeda(valor: number) {
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-/** Soma das rendas informadas para os membros da família (para sugerir a renda familiar). */
-export function somarRendas(membros: MembroForm[]) {
-  return membros.reduce((soma, m) => {
-    const r = parseMoeda(m.renda);
-    return soma + (r ? Number(r) : 0);
-  }, 0);
-}
-
 /** O CEP é obrigatório (a ONG precisa saber de onde a pessoa vem). Se o CEP não for encontrado, o endereço é digitado à mão. */
 export const MENSAGEM_CEP_OBRIGATORIO = "Informe o CEP (8 dígitos). Ele é obrigatório; se não souber, peça ajuda à equipe.";
 
 const EMAIL_SIMPLES = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Nome para as mensagens de erro de uma pessoa da composição familiar. */
+function quem(m: MembroForm, i: number) {
+  return m.nome.trim() || `Pessoa ${i + 1}`;
+}
+
+/**
+ * Problema nos dados de uma criança participante (formulário), ou null. Os mesmos campos que
+ * `pendenciasCriancaScfv` (programa-scfv.ts) exige para inscrever no SCFV.
+ */
+export function problemaCrianca(m: MembroForm, i: number): string | null {
+  const n = quem(m, i);
+  if (!m.escola.trim()) return `${n}: informe a escola da criança.`;
+  if (!m.serie.trim()) return `${n}: informe a série/ano.`;
+  if (!m.periodoEscolar) return `${n}: informe o turno/horário da escola.`;
+  if (!m.turnoDesejado) return `${n}: escolha o turno desejado na ONG (manhã ou tarde).`;
+  if (!m.nis.trim()) return `${n}: informe o NIS da criança.`;
+  if (!nisValido(m.nis)) return `${n}: ${MENSAGEM_NIS_INVALIDO.charAt(0).toLowerCase()}${MENSAGEM_NIS_INVALIDO.slice(1)}`;
+  if (m.motivoProcura.length === 0) return `${n}: marque o motivo da procura.`;
+  if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro.trim()) return `${n}: descreva o outro motivo da procura.`;
+  return null;
+}
+
 /** Validação básica por etapa no navegador. O servidor revalida tudo. Retorna a mensagem de erro ou null. */
-export function validarEtapa(etapa: number, d: DadosCadastro, escolherPrograma: boolean): string | null {
+export function validarEtapa(etapa: number, d: DadosCadastro): string | null {
   if (etapa === 1) {
-    if (escolherPrograma && !d.programa) return "Escolha o programa.";
     if (d.nomeCompleto.trim().length < 2) return "Informe o nome completo.";
+    if (!d.dataNascimento) return "Informe a data de nascimento.";
+    if (!dataValida(d.dataNascimento)) return "A data de nascimento é inválida.";
+    if (!d.cpf.trim()) return "Informe o CPF do(a) responsável.";
+    if (!cpfValido(d.cpf)) return "O CPF informado não é válido.";
+    if (d.nis && !nisValido(d.nis)) return MENSAGEM_NIS_INVALIDO;
     if (![10, 11].includes(soDigitos(d.telefonePrincipal).length)) {
       return "Informe o telefone principal com DDD, ex.: (11) 91234-5678.";
     }
     if (d.telefoneSecundario && ![10, 11].includes(soDigitos(d.telefoneSecundario).length)) {
       return "O telefone secundário precisa ter DDD, ou deixe o campo em branco.";
     }
+    if (d.email && !EMAIL_SIMPLES.test(d.email.trim())) return "Informe um e-mail válido ou deixe em branco.";
     if (!d.cep.trim()) return MENSAGEM_CEP_OBRIGATORIO;
     if (soDigitos(d.cep).length !== 8) return "O CEP deve ter 8 dígitos, ex.: 01234-567.";
-    if (d.email && !EMAIL_SIMPLES.test(d.email.trim())) return "Informe um e-mail válido ou deixe em branco.";
-    if (!d.dataNascimento) return "Informe a data de nascimento.";
-    if (!dataValida(d.dataNascimento)) return "A data de nascimento é inválida.";
-    if (d.cpf && !cpfValido(d.cpf)) return "O CPF informado não é válido.";
   }
   if (etapa === 2) {
     for (const [i, m] of d.membros.entries()) {
       if (!m.nome.trim() || !m.parentesco.trim()) {
-        return `Pessoa ${i + 1}: informe o nome e o parentesco, ou remova a linha.`;
+        return `Pessoa ${i + 1}: informe o nome e o parentesco, ou remova a pessoa.`;
       }
-      if (m.dataNascimento && !dataValida(m.dataNascimento)) return `Pessoa ${i + 1}: data de nascimento inválida.`;
-      if (parseMoeda(m.renda) === null) return `Pessoa ${i + 1}: renda inválida. Use números, ex.: 1500,00.`;
+      if (!m.dataNascimento) return `${quem(m, i)}: informe a data de nascimento.`;
+      if (!dataValida(m.dataNascimento)) return `${quem(m, i)}: data de nascimento inválida.`;
+      if (m.participa) {
+        const problema = problemaCrianca(m, i);
+        if (problema) return problema;
+      }
     }
   }
   if (etapa === 3) {
+    if (!d.crasReferencia.trim()) return "Informe o CRAS de referência (escolha da lista ou digite o nome).";
     for (const [campo, rotulo] of [
       ["rendaFamiliarTotal", "A renda familiar"],
       ["despesasMensais", "As despesas mensais"],
@@ -332,10 +377,13 @@ export function validarEtapa(etapa: number, d: DadosCadastro, escolherPrograma: 
       if (parseMoeda(d[campo]) === null) return `${rotulo} é inválida. Use números, ex.: 1500,00.`;
     }
   }
+  if (etapa === 5) {
+    if (!d.ubsReferencia.trim()) return "Informe a UBS de referência (escolha da lista ou digite o nome).";
+  }
   if (etapa === 6) {
     if (!d.aceiteCondicionalidades) return "Para continuar, é preciso aceitar o termo de condicionalidades.";
     if (!d.consentimentoDadosSensiveis) return "Escolha se aceita ou não o registro dos dados sensíveis.";
-    if (!d.autorizacaoImagem) return "Escolha se autoriza ou não o uso de imagem.";
+    if (!d.autorizacaoImagem) return "Responda se autoriza ou não o uso de imagem.";
     if (d.nomeResponsavel.trim().length < 2) return "Informe o nome de quem está aceitando os termos.";
   }
   return null;

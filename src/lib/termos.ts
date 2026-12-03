@@ -1,7 +1,7 @@
 // Textos e versão dos termos exibidos na etapa 6 do cadastro.
 // Ao mudar qualquer texto, aumente a versão: cada Consentimento guarda a versão aceita.
 
-export const VERSAO_TERMOS = "2026-11-v1";
+export const VERSAO_TERMOS = "2026-12-v1";
 
 // O termo de condicionalidades vale igual para todos os programas (resposta da ONG, visita de 27/11/2026).
 export const CONDICIONALIDADES = {
@@ -27,20 +27,16 @@ export const DADOS_SENSIVEIS = {
   recusa: "Não aceito",
 };
 
+// Uma resposta só, obrigatória (Sim/Não), dada pelo responsável e válida também para as crianças
+// participantes cadastradas na composição familiar (#44). Revogar na ficha do responsável vale para todas.
 export const USO_IMAGEM = {
   titulo: "Uso de imagem",
   texto:
-    "Autorizo a Associação Janela para o Futuro a usar fotos e vídeos em suas redes sociais, site e materiais de divulgação, sem fins comerciais (ECA e LGPD, art. 14). Esta autorização é opcional, não afeta o atendimento e pode ser retirada a qualquer momento.",
-  // SCFV: a ficha é da criança, então quem autoriza é o responsável legal.
-  textoCrianca:
-    "O(a) atendido(a) é criança ou adolescente: quem autoriza é o pai, a mãe ou o responsável legal. Autorizo a Associação Janela para o Futuro a usar fotos e vídeos do(a) atendido(a) em suas redes sociais, site e materiais de divulgação, sem fins comerciais (ECA e LGPD, art. 14). Esta autorização é opcional, não afeta o atendimento e pode ser retirada a qualquer momento.",
+    "Autorizo a Associação Janela para o Futuro a usar fotos e vídeos meus e das crianças e adolescentes sob minha responsabilidade que participam das atividades (como pai, mãe ou responsável legal) em suas redes sociais, site e materiais de divulgação, sem fins comerciais (ECA e LGPD, art. 14). A resposta é obrigatória, mas autorizar ou não, não muda o atendimento, e a autorização pode ser retirada a qualquer momento.",
 };
 
-export const ROTULO_NOME_ACEITE = {
-  padrao: "Nome de quem está aceitando",
-  crianca: "Nome do(a) responsável que está aceitando",
-};
+export const ROTULO_NOME_ACEITE = "Nome do(a) responsável que está aceitando";
 
 // Política de privacidade (/privacidade). Ao mudar o texto da página, aumente a versão e a data.
-export const VERSAO_POLITICA = "2026-11-v3";
-export const DATA_POLITICA = "26/11/2026";
+export const VERSAO_POLITICA = "2026-12-v1";
+export const DATA_POLITICA = "03/12/2026";

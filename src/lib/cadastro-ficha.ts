@@ -3,20 +3,18 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DADOS_INICIAIS, type DadosCadastro, type TriEstado } from "@/lib/cadastro";
 
-export type PessoaComMembros = Prisma.PessoaGetPayload<{ include: { membrosFamilia: true } }>;
+export type PessoaComMembros = Prisma.PessoaGetPayload<{
+  include: { membrosFamilia: { include: { crianca: true } } };
+}>;
 
 const tri = (v: boolean | null): TriEstado => (v === null ? "" : v ? "SIM" : "NAO");
 const data = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 const dinheiro = (v: { toFixed: (n: number) => string } | null) => (v === null ? "" : v.toFixed(2).replace(".", ","));
 
-export function pessoaParaDados(
-  p: PessoaComMembros,
-  programaId: string,
-  dadosSensiveisAceito: boolean,
-): DadosCadastro {
+/** Ficha do responsável (com as crianças participantes da composição familiar) para o formulário de edição. */
+export function pessoaParaDados(p: PessoaComMembros, dadosSensiveisAceito: boolean): DadosCadastro {
   return {
     ...DADOS_INICIAIS,
-    programa: programaId,
     nomeCompleto: p.nomeCompleto,
     nomeSocial: p.nomeSocial ?? "",
     cep: p.cep ?? "",
@@ -35,23 +33,35 @@ export function pessoaParaDados(
     estadoCivil: p.estadoCivil ?? "",
     rg: p.rg ?? "",
     cpf: p.cpf ?? "",
+    nis: p.nis ?? "",
     cidadeNascimento: p.cidadeNascimento ?? "",
     identidadeGenero: p.identidadeGenero ?? "",
     etnia: p.etnia ?? "",
     trabalha: tri(p.trabalha),
     ocupacao: p.ocupacao ?? "",
-    escola: p.escola ?? "",
-    serie: p.serie ?? "",
-    periodoEscolar: p.periodoEscolar ?? "",
-    membros: p.membrosFamilia.map((m) => ({
-      nome: m.nome,
-      parentesco: m.parentesco,
-      dataNascimento: data(m.dataNascimento),
-      trabalha: tri(m.trabalha),
-      renda: dinheiro(m.renda),
-    })),
+    membros: p.membrosFamilia.map((m) => {
+      const c = m.crianca;
+      return {
+        nome: m.nome,
+        parentesco: m.parentesco,
+        dataNascimento: data(m.dataNascimento),
+        trabalha: tri(m.trabalha),
+        participa: c !== null,
+        criancaId: c?.id ?? "",
+        escola: c?.escola ?? "",
+        serie: c?.serie ?? "",
+        periodoEscolar: c?.periodoEscolar ?? "",
+        turnoDesejado: c?.turnoDesejado ?? "",
+        nis: c?.nis ?? "",
+        motivoProcura: c?.motivoProcura ?? [],
+        motivoProcuraOutro: c?.motivoProcuraOutro ?? "",
+      };
+    }),
     redeApoio: p.redeApoio,
     redeApoioOutros: p.redeApoioOutros ?? "",
+    // "Grupos de jovens" saiu das opções (#44): some da ficha na próxima gravação.
+    gruposParticipa: p.gruposParticipa.filter((g) => g !== "JOVENS"),
+    gruposOutros: p.gruposOutros ?? "",
     crasReferencia: p.crasReferencia ?? "",
     recebeBeneficio: tri(p.recebeBeneficio),
     beneficios: p.beneficios,
@@ -70,8 +80,6 @@ export function pessoaParaDados(
     docAlistamentoMilitar: p.docAlistamentoMilitar ?? "",
     docCartaoSus: p.docCartaoSus ?? "",
     lazer: p.lazer ?? "",
-    gruposParticipa: p.gruposParticipa,
-    gruposOutros: p.gruposOutros ?? "",
     problemaSaude: tri(p.problemaSaude),
     problemaSaudeQual: p.problemaSaudeQual ?? "",
     deficiencia: tri(p.deficiencia),

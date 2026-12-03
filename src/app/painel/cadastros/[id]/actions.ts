@@ -9,7 +9,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 import { programaAtivo } from "@/lib/programas-servidor";
-import { usaTurno } from "@/lib/programa-scfv";
+import { bloqueioInscricaoScfv, ehScfv, usaTurno } from "@/lib/programa-scfv";
 import { ehDecolagem } from "@/lib/programas";
 import { VERSAO_TERMOS } from "@/lib/termos";
 
@@ -20,6 +20,8 @@ const Id = z.string().min(1).max(64);
 const TurnoSchema = z.enum(Turno, { error: "Escolha o turno (manhã ou tarde)." });
 
 function atualizarTela(pessoaId: string) {
+  // A ficha do responsável também mostra as inscrições das crianças: revalida as fichas em geral.
+  revalidatePath("/painel/cadastros/[id]", "page");
   revalidatePath(`/painel/cadastros/${pessoaId}`);
   revalidatePath("/painel/cadastros");
   revalidatePath("/painel");
@@ -146,7 +148,10 @@ const NovaInscricaoSchema = z.object({
   ano: z.coerce.number().int().min(2020).max(2100, { error: "Ano inválido." }),
 });
 
-/** Inscreve uma pessoa já cadastrada em outro programa ou ano. */
+/**
+ * Inscreve uma pessoa já cadastrada em um programa e ano. No SCFV, só uma criança participante com os
+ * dados completos (regra em `programa-scfv.ts`); nos demais programas, qualquer pessoa, sem regra.
+ */
 export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const r = NovaInscricaoSchema.safeParse({
@@ -157,10 +162,31 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
   if (!r.success) return { erro: r.error.issues[0].message };
   const { pessoaId, programa, ano } = r.data;
 
-  const pessoa = await prisma.pessoa.findUnique({ where: { id: pessoaId }, select: { id: true } });
+  const pessoa = await prisma.pessoa.findUnique({
+    where: { id: pessoaId },
+    select: {
+      id: true,
+      anonimizadaEm: true,
+      responsavelId: true,
+      escola: true,
+      serie: true,
+      periodoEscolar: true,
+      turnoDesejado: true,
+      nis: true,
+      motivoProcura: true,
+      motivoProcuraOutro: true,
+      _count: { select: { criancas: true } },
+    },
+  });
   if (!pessoa) return { erro: "Cadastro não encontrado." };
+  if (pessoa.anonimizadaEm) return { erro: "Este cadastro foi anonimizado." };
   // Inscrição nova só em programa ativo.
-  if (!(await programaAtivo(programa))) return { erro: "Escolha o programa." };
+  const prog = await programaAtivo(programa);
+  if (!prog) return { erro: "Escolha o programa." };
+  if (ehScfv(prog)) {
+    const bloqueio = bloqueioInscricaoScfv(pessoa, pessoa._count.criancas);
+    if (bloqueio) return { erro: bloqueio };
+  }
 
   try {
     const nova = await prisma.inscricao.create({
@@ -175,6 +201,7 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
     return { erro: ERRO_GENERICO };
   }
   atualizarTela(pessoaId);
+  if (pessoa.responsavelId) atualizarTela(pessoa.responsavelId);
   return { sucesso: "Inscrição criada como pré-inscrita." };
 }
 

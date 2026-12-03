@@ -8,12 +8,22 @@ import {
   Moradia,
   PeriodoEscolar,
   SimNao,
+  Turno,
   type TipoConsentimento,
 } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
-import { cpfValido, dataValida, ETAPA_DO_CAMPO, MAX_MEMBROS, MENSAGEM_CEP_OBRIGATORIO, parseMoeda } from "@/lib/cadastro";
-import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
-import { ehScfv } from "@/lib/programa-scfv";
+import {
+  cpfValido,
+  dataValida,
+  ETAPA_DO_CAMPO,
+  MAX_MEMBROS,
+  MENSAGEM_CEP_OBRIGATORIO,
+  MENSAGEM_NIS_INVALIDO,
+  nisValido,
+  parseMoeda,
+} from "@/lib/cadastro";
+import { mascaraCep, mascaraCpf, mascaraNis, mascaraTelefone, soDigitos } from "@/lib/mascaras";
+import { MOTIVOS_PROCURA_SCFV } from "@/lib/programa-scfv";
 import {
   ROTULO_BENEFICIO,
   ROTULO_GRUPO,
@@ -27,7 +37,7 @@ import { VERSAO_TERMOS } from "@/lib/termos";
 // Validação da ficha no servidor. Nada que veio do navegador é confiado.
 
 export type EstadoCadastro =
-  | { erro?: string; etapa?: number; sucesso?: { nome: string } }
+  | { erro?: string; etapa?: number; sucesso?: { nome: string; id?: string } }
   | undefined;
 
 const INVALIDO = { error: "Valor inválido." };
@@ -56,14 +66,24 @@ const dinheiro = z.string().transform((v, ctx) => {
   return r === "" ? null : r;
 });
 
-const dataOpcional = z.string().transform((v, ctx) => {
-  if (v === "") return null;
+const nascimentoObrigatorio = z.string().transform((v, ctx) => {
+  if (v === "") {
+    ctx.addIssue({ code: "custom", message: "informe a data de nascimento." });
+    return z.NEVER;
+  }
   if (!dataValida(v)) {
-    ctx.addIssue({ code: "custom", message: "Data inválida." });
+    ctx.addIssue({ code: "custom", message: "data de nascimento inválida." });
     return z.NEVER;
   }
   return new Date(`${v}T00:00:00.000Z`);
 });
+
+/** NIS opcional: "" vira null; se vier, precisa ser válido. */
+const nisOpcional = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || nisValido(v), { error: MENSAGEM_NIS_INVALIDO })
+  .transform((v) => (v === "" ? null : mascaraNis(v)));
 
 function lista(rotulos: Record<string, string>) {
   return z.array(z.enum(Object.keys(rotulos) as [string, ...string[]], INVALIDO)).max(20);
@@ -76,13 +96,58 @@ const telefone = z
   })
   .transform(mascaraTelefone);
 
-const MembroSchema = z.object({
-  nome: z.string().trim().min(2, { error: "informe o nome." }).max(120),
-  parentesco: z.string().trim().min(2, { error: "informe o parentesco." }).max(60),
-  dataNascimento: dataOpcional,
-  trabalha: triestado,
-  renda: dinheiro,
-});
+/**
+ * Pessoa da composição familiar. Se `participa` (criança que vai participar das atividades), os dados
+ * da criança são obrigatórios; senão, são descartados. As mensagens começam em minúscula: o nome da
+ * pessoa é acrescentado na frente em `validarCadastro`.
+ */
+const MembroSchema = z
+  .object({
+    nome: z.string().trim().min(2, { error: "informe o nome." }).max(120),
+    parentesco: z.string().trim().min(2, { error: "informe o parentesco." }).max(60),
+    dataNascimento: nascimentoObrigatorio,
+    trabalha: triestado,
+    participa: z.boolean().optional().default(false),
+    criancaId: z.string().max(64).optional().default(""),
+    escola: texto(120).prefault(""),
+    serie: texto(40).prefault(""),
+    periodoEscolar: opcional(PeriodoEscolar).prefault(""),
+    turnoDesejado: opcional(Turno).prefault(""),
+    nis: nisOpcional.prefault(""),
+    motivoProcura: lista(MOTIVOS_PROCURA_SCFV).optional().default([]),
+    motivoProcuraOutro: texto(200).prefault(""),
+  })
+  .superRefine((m, ctx) => {
+    if (!m.participa) return;
+    const falta = (campo: string, message: string) => ctx.addIssue({ code: "custom", path: [campo], message });
+    if (!m.escola) falta("escola", "informe a escola da criança.");
+    if (!m.serie) falta("serie", "informe a série/ano.");
+    if (!m.periodoEscolar) falta("periodoEscolar", "informe o turno/horário da escola.");
+    if (!m.turnoDesejado) falta("turnoDesejado", "escolha o turno desejado na ONG (manhã ou tarde).");
+    if (!m.nis) falta("nis", "informe o NIS da criança.");
+    if (m.motivoProcura.length === 0) falta("motivoProcura", "marque o motivo da procura.");
+    else if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro) {
+      falta("motivoProcuraOutro", "descreva o outro motivo da procura.");
+    }
+  })
+  .transform((m) => {
+    const { participa, criancaId, ...resto } = m;
+    const membro = { nome: resto.nome, parentesco: resto.parentesco, dataNascimento: resto.dataNascimento, trabalha: resto.trabalha };
+    if (!participa) return { ...membro, crianca: null };
+    return {
+      ...membro,
+      crianca: {
+        id: criancaId || null,
+        escola: resto.escola,
+        serie: resto.serie,
+        periodoEscolar: resto.periodoEscolar,
+        turnoDesejado: resto.turnoDesejado,
+        nis: resto.nis,
+        motivoProcura: resto.motivoProcura,
+        motivoProcuraOutro: resto.motivoProcura.includes("OUTROS") ? resto.motivoProcuraOutro : null,
+      },
+    };
+  });
 
 const CadastroSchema = z.object({
   nomeCompleto: z.string().trim().min(2, { error: "Informe o nome completo." }).max(120),
@@ -126,25 +191,32 @@ const CadastroSchema = z.object({
   escolaridade: opcional(Escolaridade),
   estadoCivil: opcional(EstadoCivil),
   rg: texto(30),
+  // CPF obrigatório para o responsável (#44). No convite, um CPF que já existe é descartado (ver a action).
   cpf: z
     .string()
     .trim()
+    .refine((v) => v !== "", { error: "Informe o CPF do(a) responsável." })
     .refine((v) => v === "" || cpfValido(v), { error: "O CPF informado não é válido." })
-    .transform((v) => (v === "" ? null : mascaraCpf(v))),
+    .transform((v): string | null => mascaraCpf(v)),
+  nis: nisOpcional,
   cidadeNascimento: texto(80),
   identidadeGenero: opcional(IdentidadeGenero),
   etnia: opcional(Etnia),
   trabalha: triestado,
   ocupacao: texto(120),
-  escola: texto(120),
-  serie: texto(40),
-  periodoEscolar: opcional(PeriodoEscolar),
 
   membros: z.array(MembroSchema).max(MAX_MEMBROS, { error: `Informe no máximo ${MAX_MEMBROS} pessoas.` }),
   redeApoio: lista(ROTULO_REDE_APOIO),
   redeApoioOutros: texto(120),
+  gruposParticipa: lista(ROTULO_GRUPO),
+  gruposOutros: texto(120),
 
-  crasReferencia: texto(120),
+  // CRAS e UBS obrigatórios (#44): lista mantida pelo Admin ou texto livre.
+  crasReferencia: z
+    .string()
+    .trim()
+    .min(1, { error: "Informe o CRAS de referência (escolha da lista ou digite o nome)." })
+    .max(120, { error: "Use no máximo 120 caracteres." }),
   recebeBeneficio: triestado,
   beneficios: lista(ROTULO_BENEFICIO),
   beneficiosOutros: texto(120),
@@ -164,13 +236,15 @@ const CadastroSchema = z.object({
   docCartaoSus: opcional(SimNao),
 
   lazer: texto(300),
-  gruposParticipa: lista(ROTULO_GRUPO),
-  gruposOutros: texto(120),
   problemaSaude: triestado,
   problemaSaudeQual: texto(300),
   deficiencia: triestado,
   deficienciaQual: texto(300),
-  ubsReferencia: texto(120),
+  ubsReferencia: z
+    .string()
+    .trim()
+    .min(1, { error: "Informe a UBS de referência (escolha da lista ou digite o nome)." })
+    .max(120, { error: "Use no máximo 120 caracteres." }),
 
   aceiteCondicionalidades: z.literal(true, {
     error: "Para continuar, é preciso aceitar o termo de condicionalidades.",
@@ -178,7 +252,7 @@ const CadastroSchema = z.object({
   consentimentoDadosSensiveis: z.enum(["SIM", "NAO"], {
     error: "Escolha se aceita ou não o registro dos dados sensíveis.",
   }),
-  autorizacaoImagem: z.enum(["SIM", "NAO"], { error: "Escolha se autoriza ou não o uso de imagem." }),
+  autorizacaoImagem: z.enum(["SIM", "NAO"], { error: "Responda se autoriza ou não o uso de imagem." }),
   nomeResponsavel: z
     .string()
     .trim()
@@ -189,14 +263,9 @@ const CadastroSchema = z.object({
 export type CadastroValidado = z.output<typeof CadastroSchema>;
 
 /** Campos que só valem se a pessoa respondeu "sim" / marcou "outros" (o resto é descartado). */
-function limparDependentes(d: CadastroValidado, scfv: boolean): CadastroValidado {
+function limparDependentes(d: CadastroValidado): CadastroValidado {
   const out = { ...d };
   if (out.trabalha !== true) out.ocupacao = null;
-  if (!scfv) {
-    out.escola = null;
-    out.serie = null;
-    out.periodoEscolar = null;
-  }
   if (!out.redeApoio.includes("OUTROS")) out.redeApoioOutros = null;
   if (out.recebeBeneficio !== true) out.beneficios = [];
   if (!out.beneficios.includes("OUTROS")) out.beneficiosOutros = null;
@@ -223,8 +292,6 @@ export type ResultadoValidacao =
 /** Lê o JSON enviado pelo formulário e valida. Em caso de erro, informa a mensagem e a etapa do campo. */
 export function validarCadastro(
   json: FormDataEntryValue | null,
-  /** Programa da inscrição: no SCFV valem escola, série e período escolar (ver `programa-scfv.ts`). */
-  programa: { codigo: string | null },
   /** Edição de ficha: os termos não vêm do navegador; vale o consentimento de dados sensíveis já gravado. */
   edicao?: { dadosSensiveis: boolean },
 ): ResultadoValidacao {
@@ -259,11 +326,13 @@ export function validarCadastro(
     const campo = String(issue?.path[0] ?? "");
     let erro = issue?.message ?? "Dados inválidos.";
     if (campo === "membros" && typeof issue?.path[1] === "number") {
-      erro = `Pessoa ${issue.path[1] + 1}: ${erro.charAt(0).toLowerCase()}${erro.slice(1)}`;
+      const membro = (obj.membros as Record<string, unknown>[])[issue.path[1]];
+      const nome = typeof membro?.nome === "string" && membro.nome.trim() ? membro.nome.trim() : `Pessoa ${issue.path[1] + 1}`;
+      erro = `${nome}: ${erro.charAt(0).toLowerCase()}${erro.slice(1)}`;
     }
     return { ok: false, erro, etapa: ETAPA_DO_CAMPO[campo] ?? 1 };
   }
-  return { ok: true, dados: limparDependentes(r.data, ehScfv(programa)) };
+  return { ok: true, dados: limparDependentes(r.data) };
 }
 
 /** Já existe uma pessoa com este CPF? (A mensagem ao usuário não revela nenhum dado dela.) */
@@ -279,13 +348,28 @@ export function erroDeCpfDuplicado(e: unknown) {
   return err?.code === "P2002" && JSON.stringify(err.meta ?? {}).includes("cpf");
 }
 
-/** Cria a pessoa, os membros da família e a inscrição pré-inscrita. Deve rodar dentro de uma transação. */
-export async function criarPessoaComInscricao(
-  tx: Prisma.TransactionClient,
-  dados: CadastroValidado,
-  programaId: string,
-  origem: "CONVITE" | "PAINEL",
-): Promise<string> {
+type MembroValidado = CadastroValidado["membros"][number];
+
+/** Dados da Pessoa da criança participante (o resto da ficha é do responsável). */
+function dadosCrianca(m: MembroValidado, origem: "CONVITE" | "PAINEL") {
+  const c = m.crianca!;
+  return {
+    nomeCompleto: m.nome,
+    dataNascimento: m.dataNascimento,
+    telefonePrincipal: "", // obrigatório no banco; o contato é o do responsável
+    escola: c.escola,
+    serie: c.serie,
+    periodoEscolar: c.periodoEscolar,
+    turnoDesejado: c.turnoDesejado,
+    nis: c.nis,
+    motivoProcura: c.motivoProcura,
+    motivoProcuraOutro: c.motivoProcuraOutro,
+    origemCadastro: origem,
+  };
+}
+
+/** Separa a ficha do responsável dos termos e da composição familiar. */
+function separar(dados: CadastroValidado) {
   const {
     membros,
     aceiteCondicionalidades,
@@ -295,53 +379,110 @@ export async function criarPessoaComInscricao(
     ...pessoa
   } = dados;
   void aceiteCondicionalidades; // sempre true aqui: a validação exige o aceite
+  return { membros, termos: { consentimentoDadosSensiveis, autorizacaoImagem, nomeResponsavel }, pessoa };
+}
+
+/**
+ * Cria o responsável, a composição familiar e uma Pessoa simples para cada criança participante, sem
+ * inscrição em programa: o colaborador inscreve na ficha (#44). Deve rodar dentro de uma transação.
+ * Os termos (inclusive a autorização de imagem) ficam no responsável e valem para as crianças.
+ */
+export async function criarResponsavelComCriancas(
+  tx: Prisma.TransactionClient,
+  dados: CadastroValidado,
+  origem: "CONVITE" | "PAINEL",
+): Promise<string> {
+  const { membros, termos, pessoa } = separar(dados);
   const consentimento = (tipo: TipoConsentimento, aceito: boolean) => ({
     tipo,
     aceito,
     versaoTermo: VERSAO_TERMOS,
-    nomeResponsavel,
+    nomeResponsavel: termos.nomeResponsavel,
   });
   const criada = await tx.pessoa.create({
     data: {
       ...pessoa,
       origemCadastro: origem,
-      membrosFamilia: { create: membros },
       consentimentos: {
         create: [
           consentimento("CONDICIONALIDADES", true),
-          consentimento("DADOS_SENSIVEIS", consentimentoDadosSensiveis === "SIM"),
-          consentimento("USO_IMAGEM", autorizacaoImagem === "SIM"),
+          consentimento("DADOS_SENSIVEIS", termos.consentimentoDadosSensiveis === "SIM"),
+          consentimento("USO_IMAGEM", termos.autorizacaoImagem === "SIM"),
         ],
       },
     },
     select: { id: true },
   });
-  await tx.inscricao.create({
-    data: {
-      pessoaId: criada.id,
-      programaId,
-      ano: new Date().getFullYear(),
-      status: "PRE_INSCRITA",
-    },
-  });
+  await gravarComposicao(tx, criada.id, membros, origem, new Map());
   return criada.id;
 }
 
-/** Atualiza a ficha (sem mexer em consentimentos nem inscrições). Deve rodar dentro de uma transação. */
+/** Erro de edição que volta para a pessoa como mensagem (na etapa da composição familiar). */
+export class ErroComposicao extends Error {}
+
+/** Grava as linhas da composição familiar, criando ou atualizando a Pessoa de cada criança participante. */
+async function gravarComposicao(
+  tx: Prisma.TransactionClient,
+  responsavelId: string,
+  membros: MembroValidado[],
+  origem: "CONVITE" | "PAINEL",
+  /** Crianças já gravadas deste responsável (edição): id -> existe. Ids de fora são ignorados. */
+  existentes: Map<string, true>,
+) {
+  const usados = new Set<string>();
+  for (const m of membros) {
+    let criancaId: string | null = null;
+    if (m.crianca) {
+      // Só aceita o id de uma criança deste responsável, e uma vez só.
+      const id = m.crianca.id && existentes.has(m.crianca.id) && !usados.has(m.crianca.id) ? m.crianca.id : null;
+      if (id) usados.add(id);
+      const { origemCadastro, ...dados } = dadosCrianca(m, origem);
+      if (id) {
+        await tx.pessoa.update({ where: { id }, data: dados });
+        criancaId = id;
+      } else {
+        criancaId = (
+          await tx.pessoa.create({ data: { ...dados, origemCadastro, responsavelId }, select: { id: true } })
+        ).id;
+      }
+    }
+    await tx.membroFamiliar.create({
+      data: {
+        pessoaId: responsavelId,
+        nome: m.nome,
+        parentesco: m.parentesco,
+        dataNascimento: m.dataNascimento,
+        trabalha: m.trabalha,
+        criancaId,
+      },
+    });
+  }
+}
+
+/**
+ * Atualiza a ficha do responsável e a composição familiar (sem mexer em consentimentos nem inscrições).
+ * Criança desmarcada (ou removida) sem inscrição é apagada; com inscrição, a edição é recusada.
+ * Deve rodar dentro de uma transação.
+ */
 export async function atualizarPessoa(tx: Prisma.TransactionClient, id: string, dados: CadastroValidado) {
-  const {
-    membros,
-    aceiteCondicionalidades,
-    consentimentoDadosSensiveis,
-    autorizacaoImagem,
-    nomeResponsavel,
-    ...pessoa
-  } = dados;
-  void aceiteCondicionalidades;
-  void consentimentoDadosSensiveis;
-  void autorizacaoImagem;
-  void nomeResponsavel;
+  const { membros, pessoa } = separar(dados);
   await tx.pessoa.update({ where: { id }, data: pessoa });
+
+  const atuais = await tx.pessoa.findMany({
+    where: { responsavelId: id },
+    select: { id: true, nomeCompleto: true, _count: { select: { inscricoes: true } } },
+  });
+  const mantidas = new Set(membros.flatMap((m) => (m.crianca?.id ? [m.crianca.id] : [])));
+  const saindo = atuais.filter((c) => !mantidas.has(c.id));
+  const comInscricao = saindo.find((c) => c._count.inscricoes > 0);
+  if (comInscricao) {
+    throw new ErroComposicao(
+      `${comInscricao.nomeCompleto} tem inscrição em programa e continua como criança participante. Para tirá-la, desligue a inscrição e peça ao administrador para excluir o cadastro da criança.`,
+    );
+  }
+
   await tx.membroFamiliar.deleteMany({ where: { pessoaId: id } });
-  await tx.membroFamiliar.createMany({ data: membros.map((m) => ({ ...m, pessoaId: id })) });
+  if (saindo.length > 0) await tx.pessoa.deleteMany({ where: { id: { in: saindo.map((c) => c.id) } } });
+  const existentes = new Map(atuais.filter((c) => mantidas.has(c.id)).map((c) => [c.id, true as const]));
+  await gravarComposicao(tx, id, membros, "PAINEL", existentes);
 }

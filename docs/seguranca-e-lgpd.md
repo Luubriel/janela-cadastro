@@ -4,10 +4,11 @@
 
 | Tipo | Exemplos | Onde ficam |
 |---|---|---|
-| Dados pessoais | nome, nome social, CPF, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
+| Dados pessoais | nome, nome social, CPF, NIS, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
 | Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência | `pessoa` (só com consentimento) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
-| Dados de crianças e adolescentes | nascimento, escola, série, período escolar, imagem | `pessoa` (programa SCFV) |
+| Dados de crianças e adolescentes | nome, nascimento, escola, série, turno da escola, turno desejado na ONG, NIS, imagem | `pessoa` da criança participante (ligada ao responsável) e `membro_familiar` |
+| Motivo da procura (criança) | situações prioritárias do SCFV: violência, negligência, abuso ou exploração sexual, trabalho infantil, situação de rua, medida socioeducativa... | `pessoa.motivoProcura` da criança: **dado muito sensível** |
 | Avaliação técnica | observações de vulnerabilidade sociofamiliar | `observacao_tecnica` |
 | Dados da equipe | nome, e-mail, hash da senha, papel | `usuario` |
 | Registros de uso | log de ações | `log_auditoria` |
@@ -17,8 +18,9 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Bases legais
 
 - **Dados sensíveis**: **consentimento específico** (LGPD, art. 11, I). Na etapa 6 da ficha a pessoa escolhe "Aceito" ou "Não aceito". Se não aceitar, o servidor **não grava** etnia, gênero, saúde e deficiência (`cadastro-servidor.ts`), e o cadastro segue normalmente.
-- **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). No SCFV o texto é adaptado e o campo pede o nome do responsável.
-- **Uso de imagem**: autorização **opcional** para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. Pode ser **revogada** pela equipe na ficha (grava `revogadoEm`, sem apagar o histórico).
+- **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). A ficha é do responsável (#44): é ele quem informa os dados das crianças na composição familiar e aceita os termos.
+- **Motivo da procura** (criança participante): é o critério de prioridade do SCFV (Resolução CNAS nº 1/2013) e revela situações de violação de direitos, por isso é tratado como dado **muito sensível** de criança, no melhor interesse dela e só para a inclusão e o acompanhamento no serviço. Proteções: aparece **só** na ficha da criança e na edição da ficha do responsável, para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log; não entra em `cadastros.csv` nem em nenhum CSV avulso (só no backup ZIP, em `motivos-procura.csv`, com log próprio); some na anonimização. A base legal exata (consentimento do responsável, art. 14 §1º, ou proteção da criança) e a lista oficial de situações ficam **a confirmar com a ONG** e na revisão jurídica.
+- **Uso de imagem**: resposta **obrigatória** (Sim ou Não; autorizar é livre e não muda o atendimento) para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. É dada **uma vez pelo responsável** e vale também para as crianças participantes da família (a lista mostra "Sem autorização de imagem" nas crianças conforme a do responsável). Pode ser **revogada** pela equipe na ficha do responsável (grava `revogadoEm`, sem apagar o histórico).
 - **Revogar e conceder dados sensíveis depois do cadastro**: na seção "Consentimentos" da ficha, ADMIN e TECNICO podem **revogar** o consentimento de dados sensíveis (grava `revogadoEm` e, na mesma transação, apaga etnia, identidade de gênero, problema de saúde, deficiência e os campos "qual") ou **registrar um novo consentimento** (nova linha em `consentimento`, com a versão atual do termo e o nome de quem aceitou). Vale sempre o consentimento **mais recente**: a edição da ficha (`editarCadastro`) só grava dados sensíveis se ele estiver aceito e não revogado, e confere isso de novo dentro da transação. O histórico completo (versão, data, quem aceitou, revogação) aparece na ficha.
 - **Condicionalidades de atendimento**: termo de ciência (comparecer, participar dos grupos etc.), aceite obrigatório para concluir o cadastro.
 - Cada aceite guarda **tipo, versão do termo, aceite/recusa, nome de quem aceitou e data/hora**. A versão atual está em `src/lib/termos.ts` (`VERSAO_TERMOS`); ao mudar qualquer texto, a versão deve ser aumentada.
@@ -83,7 +85,8 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `CRIAR_OBSERVACAO` | nova observação técnica |
 | `VER_OBSERVACOES` | abertura das observações (no máximo uma vez a cada 10 minutos por pessoa e usuário) |
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
-| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes`, que ele contém) |
+| `VER_MOTIVO_PROCURA` | abertura do motivo da procura de uma criança (ficha da criança ou edição da ficha do responsável) |
+| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes` e `motivos-procura`, que ele contém) |
 | `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS, UBS e bairros |
 
 Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco). O resumo de erros do servidor (`erro-log.ts`) guarda só tipo, código e mensagem curta, para não levar dados pessoais ao log da Vercel.
@@ -92,7 +95,8 @@ Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela
 
 Na ficha, só o ADMIN vê a seção **Excluir cadastro** (a página e a ação `excluirCadastro` checam o papel). Para confirmar, é preciso digitar o nome completo atual da pessoa. Tudo roda em uma transação.
 
-- **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série, período escolar e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
+- **Responsável e crianças**: anonimizar ou excluir o responsável faz o mesmo com as crianças participantes ligadas a ele (os dados delas foram informados por ele); o formulário de confirmação lista as crianças. Anonimizar ou excluir só uma criança tira também a linha dela da composição familiar do responsável.
+- **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, NIS, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série, turnos, motivo da procura, o vínculo com o responsável e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
 - **Excluir definitivamente**: apaga a pessoa e, em cascata, inscrições, família, consentimentos e observações.
 - Nas duas opções, `Convite.pessoaId` fica vazio e a **triagem de origem** do convite também é anonimizada (nome, telefone, CEP e observação), porque ela guardaria o nome e o telefone da pessoa.
 - Cadastros anonimizados **não aparecem na busca** por nome ou CPF nem em `cadastros.csv`, `familia.csv`, `consentimentos.csv` e `observacoes.csv`; continuam na lista de cadastros e em `inscricoes.csv`, identificados como "Cadastro anonimizado", e não podem mais ser editados.
@@ -104,12 +108,13 @@ Só o ADMIN exporta, em **Cadastros > Exportar dados**. A exportação é por **
 
 | Arquivo | Conteúdo |
 |---|---|
-| `cadastros.csv` | ficha completa de cada pessoa (sem anonimizadas) |
+| `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem o motivo da procura**) |
 | `inscricoes.csv` | inscrições por programa e ano (inclui anonimizadas, para estatística) |
 | `triagens.csv` | interessados da triagem, status e quem avaliou |
 | `consentimentos.csv` | histórico completo: tipo, aceito, versão do termo, data, quem aceitou, revogado em |
-| `familia.csv` | uma linha por familiar |
+| `familia.csv` | uma linha por familiar (sem renda; indica a criança participante) |
 | `observacoes.csv` | observações técnicas, com autor e data |
+| `motivos-procura.csv` | **só dentro do backup**: motivo da procura de cada criança participante |
 | `backup-janela-AAAA-MM-DD.zip` | todos os arquivos acima em um ZIP só (sem compressão, gerado por `src/lib/zip.ts`, sem dependência externa) |
 
 Como o ZIP é montado na memória do servidor, ele serve ao tamanho de dados de uma ONG. Se o volume crescer muito, vale trocar por um backup do próprio Neon. O plano de continuidade (quem guarda os backups e as contas) é a issue #31.
@@ -152,6 +157,7 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 - **Prazo de guarda** dos dados: confirmar (prestação de contas, exigências de parceiros) e preencher na política de privacidade.
 - **Contato oficial** para pedidos dos titulares (e-mail ou telefone), também na política.
 - **Condicionalidades**: o termo vale igual para todos os programas (resposta da ONG em 27/11/2026).
+- **Motivo da procura**: a lista atual é **provisória** (Resolução CNAS nº 1/2013); a ONG vai enviar a dela. Confirmar também a base legal e quem da equipe precisa ver essa informação.
 - **Revisão jurídica** dos termos e da política antes do uso real (o texto foi escrito pelo projeto, não por advogado).
 - **Responsável pelos dados** (controlador/encarregado) a definir pela ONG.
 - **Publicação**: o sistema já está no ar com HTTPS (https://janela-cadastro.vercel.app). Antes de usar dados reais, confirmar que o administrador de produção usa uma senha própria e forte (e não a de exemplo do `.env.example`).

@@ -84,6 +84,7 @@ export function FormAtivar({
   acao,
   rotulo,
   dicaTurno,
+  turnoSugerido,
 }: {
   inscricaoId: string;
   /** SCFV: a aprovação pede o turno (ver `programa-scfv.ts`). */
@@ -93,12 +94,14 @@ export function FormAtivar({
   rotulo: string;
   /** Dica (só orientação) a partir do período escolar da criança. */
   dicaTurno?: string | null;
+  /** Turno desejado pela família (vem pré-selecionado; a equipe confirma). */
+  turnoSugerido?: Turno | null;
 }) {
   return (
     <FormAcao acao={acao} rotulo={rotulo} tipo="primario">
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
       {reativar && <input type="hidden" name="reativar" value="1" />}
-      {turno && <SeletorTurno />}
+      {turno && <SeletorTurno valor={turnoSugerido ?? undefined} />}
       {turno && dicaTurno && (
         <p className="basis-full text-sm text-marca-800">Dica: {dicaTurno}</p>
       )}
@@ -182,6 +185,36 @@ export function FormNovaInscricao({
           ))}
         </select>
       </label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Ano
+        <select name="ano" defaultValue={anos[0]} className="campo font-normal">
+          {anos.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </label>
+    </FormAcao>
+  );
+}
+
+/** "Inscrever no SCFV" de uma criança, na ficha do responsável (o servidor confere os dados da criança). */
+export function FormInscreverScfv({
+  criancaId,
+  programaId,
+  anos,
+  acao,
+}: {
+  criancaId: string;
+  programaId: string;
+  anos: number[];
+  acao: Acao;
+}) {
+  return (
+    <FormAcao acao={acao} rotulo="Inscrever no SCFV" tipo="primario">
+      <input type="hidden" name="pessoaId" value={criancaId} />
+      <input type="hidden" name="programa" value={programaId} />
       <label className="flex flex-col gap-1 text-sm font-medium">
         Ano
         <select name="ano" defaultValue={anos[0]} className="campo font-normal">

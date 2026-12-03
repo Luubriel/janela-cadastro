@@ -133,7 +133,6 @@ export const ROTULO_SIM_NAO: Record<string, string> = {
 
 export const ROTULO_GRUPO: Record<string, string> = {
   TORCIDA: "Torcida organizada",
-  JOVENS: "Grupos de jovens",
   CONVIVENCIA: "Grupos de convivência",
   VOLUNTARIOS: "Grupo de voluntários",
   OUTROS: "Outros",

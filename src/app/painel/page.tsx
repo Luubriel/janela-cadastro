@@ -13,9 +13,10 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   const ano = new Date().getFullYear();
 
   // Sem limite de vagas (decisão da ONG, #45): o painel mostra só quantos atendidos ativos há.
-  const [triagensPendentes, totalPessoas, programas, ativas] = await Promise.all([
+  const [triagensPendentes, totalResponsaveis, totalCriancas, programas, ativas] = await Promise.all([
     prisma.triagem.count({ where: { status: "PENDENTE" } }),
-    prisma.pessoa.count(),
+    prisma.pessoa.count({ where: { responsavelId: null } }),
+    prisma.pessoa.count({ where: { responsavelId: { not: null } } }),
     listarProgramas(),
     prisma.inscricao.groupBy({
       by: ["programaId", "turno"],
@@ -45,9 +46,10 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
         <p className="text-gray-600">Resumo de {ano}</p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Indicador titulo="Triagens pendentes" valor={triagensPendentes} />
-        <Indicador titulo="Pessoas cadastradas" valor={totalPessoas} />
+        <Indicador titulo="Famílias (responsáveis)" valor={totalResponsaveis} />
+        <Indicador titulo="Crianças participantes" valor={totalCriancas} />
         {scfv && (
           <>
             <Indicador titulo={`${scfv.nome} · manhã`} valor={ativasDe(scfv.id, "MANHA")} />

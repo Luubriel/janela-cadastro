@@ -4,6 +4,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { formatarData, formatarDataHora, formatarDataUtc } from "@/lib/formatar";
 import { montarZip } from "@/lib/zip";
 import { prisma } from "@/lib/prisma";
+import { rotulosMotivoProcura } from "@/lib/programa-scfv";
 import {
   DOCUMENTOS,
   ROTULO_BENEFICIO,
@@ -30,6 +31,9 @@ import {
 // Cadastros anonimizados ficam fora de cadastros, familia, consentimentos e observacoes (não há mais dados
 // pessoais a exportar), mas continuam em inscricoes.csv, como "Cadastro anonimizado", para as estatísticas.
 // As observações técnicas ficam em arquivo próprio, com log próprio, e também entram no backup (ZIP).
+// Crianças participantes (#44) aparecem em cadastros.csv como linhas próprias, com o responsável.
+// O motivo da procura das crianças (dado muito sensível) NÃO entra em nenhum CSV avulso: só no backup
+// (ZIP, para não perder dados), em arquivo próprio e com log próprio.
 
 const simNao = (v: boolean | null) => (v === null ? "" : v ? "Sim" : "Não");
 const rot = (m: Record<string, string>, v: string | null) => (v ? (m[v] ?? v) : "");
@@ -50,6 +54,9 @@ const GERADORES = {
 } as const;
 type Arquivo = keyof typeof GERADORES;
 
+/** Arquivos que só existem dentro do backup (ZIP). */
+const SO_NO_BACKUP = { "motivos-procura": csvMotivosProcura } as const;
+
 export async function POST(request: Request) {
   const usuario = await exigirUsuario(["ADMIN"]);
 
@@ -60,11 +67,13 @@ export async function POST(request: Request) {
   const arquivo = String((await request.formData()).get("arquivo") ?? "");
 
   if (arquivo === "backup") {
-    const nomes = Object.keys(GERADORES) as Arquivo[];
-    const conteudos = await Promise.all(nomes.map((n) => GERADORES[n]()));
+    const geradores = { ...GERADORES, ...SO_NO_BACKUP };
+    const nomes = Object.keys(geradores) as (keyof typeof geradores)[];
+    const conteudos = await Promise.all(nomes.map((n) => geradores[n]()));
     const zip = montarZip(nomes.map((n, i) => ({ nome: `${n}.csv`, conteudo: conteudos[i] })));
     await registrarLog(usuario.id, "EXPORTAR", "backup");
     await registrarLog(usuario.id, "EXPORTAR", "observacoes");
+    await registrarLog(usuario.id, "EXPORTAR", "motivos-procura");
     const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
     return new Response(zip as BodyInit, {
       headers: {
@@ -75,7 +84,7 @@ export async function POST(request: Request) {
     });
   }
 
-  if (!(arquivo in GERADORES)) return new Response("Arquivo inválido.", { status: 400 });
+  if (!Object.hasOwn(GERADORES, arquivo)) return new Response("Arquivo inválido.", { status: 400 });
   const csv = await GERADORES[arquivo as Arquivo]();
   await registrarLog(usuario.id, "EXPORTAR", arquivo);
 
@@ -92,22 +101,28 @@ async function csvCadastros() {
   const pessoas = await prisma.pessoa.findMany({
     where: { anonimizadaEm: null },
     orderBy: { criadoEm: "asc" },
+    // O motivo da procura nem é lido aqui (não entra no CSV geral).
+    omit: { motivoProcura: true, motivoProcuraOutro: true },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
       consentimentos: { orderBy: { aceitoEm: "desc" } },
+      responsavel: { select: { nomeCompleto: true, consentimentos: { orderBy: { aceitoEm: "desc" } } } },
     },
   });
 
+  // Criança: os termos são os do responsável.
   const consent = (p: (typeof pessoas)[number], tipo: string) => {
-    const c = p.consentimentos.find((x) => x.tipo === tipo);
+    const c = (p.responsavel?.consentimentos ?? p.consentimentos).find((x) => x.tipo === tipo);
     return c ? (c.revogadoEm ? "Revogado" : c.aceito ? "Aceito" : "Não aceito") : "";
   };
 
   const cabecalho = [
-    "ID", "Nome completo", "Nome social", "CPF", "RG", "Data de nascimento", "Cidade onde nasceu",
+    "ID", "Tipo", "ID do responsável", "Responsável",
+    "Nome completo", "Nome social", "CPF", "NIS", "RG", "Data de nascimento", "Cidade onde nasceu",
     "Telefone principal", "É WhatsApp", "Telefone secundário", "E-mail",
     "CEP", "Logradouro", "Número", "Complemento", "Bairro", "Cidade", "UF",
-    "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação", "Escola", "Série", "Período escolar",
+    "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação",
+    "Escola", "Série", "Turno/horário da escola", "Turno desejado na ONG",
     "Composição familiar", "Rede de apoio", "Rede de apoio (outros)",
     "CRAS de referência", "Recebe benefício", "Benefícios", "Benefícios (outros)", "Renda familiar total (R$)",
     "Moradia", "Moradia (outro)", "A moradia tem", "Meio de transporte", "Despesas mensais (R$)",
@@ -119,15 +134,17 @@ async function csvCadastros() {
   ];
 
   const linhas = pessoas.map((p) => [
-    p.id, p.nomeCompleto, p.nomeSocial, p.cpf, p.rg, dataUtc(p.dataNascimento), p.cidadeNascimento,
+    p.id, p.responsavelId ? "Criança participante" : "Responsável", p.responsavelId, p.responsavel?.nomeCompleto,
+    p.nomeCompleto, p.nomeSocial, p.cpf, p.nis, p.rg, dataUtc(p.dataNascimento), p.cidadeNascimento,
     p.telefonePrincipal, simNao(p.principalWhatsapp), p.telefoneSecundario, p.email,
     p.cep, p.logradouro, p.numero, p.complemento, p.bairro, p.cidade, p.uf,
     rot(ROTULO_ESCOLARIDADE, p.escolaridade), rot(ROTULO_ESTADO_CIVIL, p.estadoCivil),
     rot(ROTULO_IDENTIDADE_GENERO, p.identidadeGenero), rot(ROTULO_ETNIA, p.etnia),
-    simNao(p.trabalha), p.ocupacao, p.escola, p.serie, rot(ROTULO_PERIODO_ESCOLAR, p.periodoEscolar),
+    simNao(p.trabalha), p.ocupacao,
+    p.escola, p.serie, rot(ROTULO_PERIODO_ESCOLAR, p.periodoEscolar), rot(ROTULO_TURNO, p.turnoDesejado),
     p.membrosFamilia
       .map((m) => {
-        const extras = [m.parentesco, m.dataNascimento ? `nasc. ${dataUtc(m.dataNascimento)}` : "", m.renda ? `renda R$ ${dinheiro(m.renda)}` : ""];
+        const extras = [m.parentesco, m.dataNascimento ? `nasc. ${dataUtc(m.dataNascimento)}` : "", m.criancaId ? "participa" : ""];
         return `${m.nome} (${extras.filter(Boolean).join(", ")})`;
       })
       .join("; "),
@@ -150,15 +167,17 @@ async function csvInscricoes() {
   const inscricoes = await prisma.inscricao.findMany({
     orderBy: [{ ano: "desc" }, { criadoEm: "asc" }],
     include: {
-      pessoa: { select: { nomeCompleto: true, nomeSocial: true, cpf: true } },
+      pessoa: {
+        select: { nomeCompleto: true, nomeSocial: true, cpf: true, responsavelId: true, responsavel: { select: { nomeCompleto: true } } },
+      },
       aprovadoPor: { select: { nome: true } },
       programa: { select: { nome: true } },
     },
   });
   return montarCsv(
-    ["ID da pessoa", "Pessoa", "Nome social", "CPF", "Programa", "Ano", "Turno", "Status", "Aprovado por", "Aprovado em", "Lançada na Gerando Falcões em"],
+    ["ID da pessoa", "Pessoa", "Nome social", "CPF", "ID do responsável", "Responsável", "Programa", "Ano", "Turno", "Status", "Aprovado por", "Aprovado em", "Lançada na Gerando Falcões em"],
     inscricoes.map((i) => [
-      i.pessoaId, i.pessoa.nomeCompleto, i.pessoa.nomeSocial, i.pessoa.cpf,
+      i.pessoaId, i.pessoa.nomeCompleto, i.pessoa.nomeSocial, i.pessoa.cpf, i.pessoa.responsavelId, i.pessoa.responsavel?.nomeCompleto,
       i.programa.nome, i.ano, i.turno ? ROTULO_TURNO[i.turno] : "", ROTULO_STATUS_INSCRICAO[i.status],
       i.aprovadoPor?.nome, data(i.aprovadoEm), data(i.cadastradaGerandoFalcoesEm),
     ]),
@@ -201,10 +220,24 @@ async function csvFamilia() {
     include: { pessoa: { select: { nomeCompleto: true } } },
   });
   return montarCsv(
-    ["ID da pessoa", "Pessoa", "Nome do familiar", "Parentesco", "Data de nascimento", "Trabalha", "Renda (R$)"],
+    ["ID da pessoa", "Pessoa", "Nome do familiar", "Parentesco", "Data de nascimento", "Trabalha", "Criança participante", "ID da criança"],
     membros.map((m) => [
-      m.pessoaId, m.pessoa.nomeCompleto, m.nome, m.parentesco, dataUtc(m.dataNascimento), simNao(m.trabalha), dinheiro(m.renda),
+      m.pessoaId, m.pessoa.nomeCompleto, m.nome, m.parentesco, dataUtc(m.dataNascimento), simNao(m.trabalha),
+      m.criancaId ? "Sim" : "Não", m.criancaId,
     ]),
+  );
+}
+
+/** Só no backup (ZIP): motivo da procura das crianças participantes, dado muito sensível. */
+async function csvMotivosProcura() {
+  const criancas = await prisma.pessoa.findMany({
+    where: { anonimizadaEm: null, responsavelId: { not: null } },
+    orderBy: { criadoEm: "asc" },
+    select: { id: true, nomeCompleto: true, motivoProcura: true, motivoProcuraOutro: true },
+  });
+  return montarCsv(
+    ["ID da criança", "Criança", "Motivo da procura"],
+    criancas.map((c) => [c.id, c.nomeCompleto, rotulosMotivoProcura(c.motivoProcura, c.motivoProcuraOutro).join("; ")]),
   );
 }
 

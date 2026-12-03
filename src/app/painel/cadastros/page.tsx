@@ -73,6 +73,21 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       dataNascimento: true,
       telefonePrincipal: true,
       criadoEm: true,
+      // Criança participante: o contato e a autorização de imagem são os do responsável.
+      responsavel: {
+        select: {
+          id: true,
+          nomeCompleto: true,
+          nomeSocial: true,
+          telefonePrincipal: true,
+          consentimentos: {
+            where: { tipo: "USO_IMAGEM" },
+            orderBy: { aceitoEm: "desc" },
+            take: 1,
+            select: { aceito: true, revogadoEm: true },
+          },
+        },
+      },
       inscricoes: { where: { ano }, select: { programa: { select: { id: true, nome: true } }, status: true, turno: true } },
       consentimentos: {
         where: { tipo: "USO_IMAGEM" },
@@ -198,7 +213,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {pessoas.map((p) => {
-                  const imagem = p.consentimentos[0];
+                  const imagem = (p.responsavel?.consentimentos ?? p.consentimentos)[0];
                   const semImagem = !imagem || !imagem.aceito || imagem.revogadoEm !== null;
                   return (
                     <tr key={p.id} className="align-top hover:bg-gray-50">
@@ -207,6 +222,11 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                           {p.nomeSocial ?? p.nomeCompleto}
                         </Link>
                         {p.nomeSocial && <div className="text-xs text-gray-500">{p.nomeCompleto}</div>}
+                        {p.responsavel && (
+                          <span className="mt-1 block w-fit rounded bg-marca-50 px-2 py-0.5 text-xs font-medium text-marca-800">
+                            Criança de {p.responsavel.nomeSocial ?? p.responsavel.nomeCompleto}
+                          </span>
+                        )}
                         {semImagem && (
                           <span className="mt-1 block w-fit rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                             Sem autorização de imagem
@@ -215,7 +235,9 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                       </td>
                       <td className="px-4 py-3 tabular-nums">{idadeDe(p.dataNascimento)}</td>
                       <Celulas inscricoes={p.inscricoes} ano={ano} />
-                      <td className="whitespace-nowrap px-4 py-3">{p.telefonePrincipal}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {p.responsavel ? p.responsavel.telefonePrincipal : p.telefonePrincipal}
+                      </td>
                       <td className="whitespace-nowrap px-4 py-3">{formatarData(p.criadoEm)}</td>
                     </tr>
                   );

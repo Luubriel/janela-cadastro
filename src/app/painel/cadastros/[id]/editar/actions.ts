@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { registrarLog } from "@/lib/auditoria";
 import {
   atualizarPessoa,
+  ErroComposicao,
   erroDeCpfDuplicado,
   MENSAGEM_CPF_DUPLICADO,
   validarCadastro,
@@ -13,9 +14,11 @@ import {
 import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
-import { CODIGO_SCFV, ehScfv } from "@/lib/programa-scfv";
 
-/** Edita a ficha de quem já está cadastrado. Consentimentos e inscrições não são tocados. */
+/**
+ * Edita a ficha do responsável e a composição familiar (inclusive os dados das crianças participantes).
+ * Consentimentos e inscrições não são tocados.
+ */
 export async function editarCadastro(_estado: EstadoCadastro, formData: FormData): Promise<EstadoCadastro> {
   const usuario = await exigirUsuario();
 
@@ -26,7 +29,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
         select: {
           id: true,
           anonimizadaEm: true,
-          inscricoes: { select: { programa: { select: { codigo: true } } } },
+          responsavelId: true,
           consentimentos: {
             where: { tipo: "DADOS_SENSIVEIS" },
             orderBy: { aceitoEm: "desc" },
@@ -38,11 +41,11 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
     : null;
   if (!pessoa) return { erro: "Cadastro não encontrado." };
   if (pessoa.anonimizadaEm) return { erro: "Este cadastro foi anonimizado e não pode ser editado." };
+  // Os dados da criança são editados na composição familiar da ficha do responsável.
+  if (pessoa.responsavelId) return { erro: "Os dados da criança são editados na ficha do responsável." };
 
-  // Com inscrição no SCFV, valem os campos da criança (escola, série, período); ver `programa-scfv.ts`.
-  const programa = { codigo: pessoa.inscricoes.some((i) => ehScfv(i.programa)) ? CODIGO_SCFV : null };
   const consentimento = pessoa.consentimentos[0];
-  const validado = validarCadastro(formData.get("dados"), programa, {
+  const validado = validarCadastro(formData.get("dados"), {
     dadosSensiveis: Boolean(consentimento?.aceito && !consentimento.revogadoEm),
   });
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
@@ -75,6 +78,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
     });
     await registrarLog(usuario.id, "EDITAR_PESSOA", "Pessoa", pessoa.id);
   } catch (e) {
+    if (e instanceof ErroComposicao) return { erro: e.message, etapa: 2 };
     if (erroDeCpfDuplicado(e)) return { erro: MENSAGEM_CPF_DUPLICADO, etapa: 1 };
     console.error("Falha ao editar cadastro:", erroParaLog(e));
     return { erro: "Não foi possível salvar as alterações agora. Tente de novo em instantes." };

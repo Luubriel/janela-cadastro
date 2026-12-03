@@ -34,10 +34,12 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="2. Quais dados coletamos e para quê">
           <p>
-            Coletamos os dados da ficha de cadastro: identificação (nome, data de nascimento, documentos,
-            telefone, e-mail e endereço), composição da família, situação de moradia e renda, documentos que a
-            pessoa possui, convivência e saúde. Também registramos dados de familiares citados na ficha (nome,
-            parentesco, idade e renda, para entender a situação da família) e, antes do cadastro, os dados da
+            Coletamos os dados da ficha de cadastro, preenchida pelo(a) responsável pela família: identificação
+            (nome, data de nascimento, documentos como CPF e NIS, telefone, e-mail e endereço), composição da
+            família, situação de moradia e renda, documentos que a pessoa possui, convivência e saúde. Também
+            registramos dados das pessoas da família citadas na ficha (nome, parentesco, data de nascimento e se
+            trabalha) e, das crianças que vão participar das atividades, a escola, a série, os turnos, o NIS e o
+            motivo da procura. Antes do cadastro, guardamos os dados da
             triagem de quem demonstra interesse (nome, telefone, CEP, bairro e a decisão da equipe). Usamos esses
             dados para avaliar a participação nos programas sociais da ONG (por exemplo, o SCFV, o Decolagem e o
             Programa do Leite), organizar o atendimento, os turnos e os grupos, e prestar contas do nosso trabalho.
@@ -54,9 +56,11 @@ export default function PaginaPrivacidade() {
           </p>
           <p>
             Os dados de crianças e adolescentes são tratados no melhor interesse deles (LGPD, art. 14, e ECA).
-            No SCFV (Serviço de Convivência e Fortalecimento de Vínculos), quem dá os consentimentos e a autorização de uso de imagem é o responsável
-            legal. A autorização de uso de imagem é separada e opcional: dizer &quot;não&quot; não afeta o
-            atendimento.
+            Quem informa esses dados e dá os consentimentos é o responsável legal, na ficha da família. O motivo
+            da procura da criança (as situações que dão prioridade no SCFV, o Serviço de Convivência e
+            Fortalecimento de Vínculos) é uma informação sigilosa: só a equipe vê, só na ficha, e cada acesso fica
+            registrado. A autorização de uso de imagem é respondida uma vez pelo responsável (sim ou não) e vale
+            para ele e para as crianças da família; dizer &quot;não&quot; não afeta o atendimento.
           </p>
         </Secao>
 
