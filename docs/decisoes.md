@@ -124,3 +124,12 @@ Formato simples: **contexto**, **decisão**, **consequências**.
   - **Ficha em branco** em `/painel/ficha-em-branco` (link na página inicial do painel): a mesma estrutura, com linhas, caixinhas para as opções, duas crianças e os termos completos.
   - **Uma lista de campos só**: os rótulos e as seções ficam em `src/lib/campos-ficha.ts`, usados pelo formulário, pela ficha impressa e pela ficha em branco; as opções vêm de `rotulos.ts` e `programa-scfv.ts` e os termos de `termos.ts`. Mudar um campo em um lugar muda os três.
 - **Consequências**: a ficha impressa sai do controle do sistema; o risco fica reduzido pelos sigilosos fora por padrão e pelo registro no log. A ficha em branco precisa ser digitada depois pela equipe (pela triagem, "Preencher cadastro agora").
+
+## 16. Prazo de guarda e contato oficial na política (#42)
+
+- **Contexto**: a política de privacidade tinha dois TODOs que dependiam da ONG: o prazo de guarda e o contato para pedidos dos titulares. A ONG respondeu na visita de 27/11/2026 e enviou o contato da instituição em 03/12.
+- **Decisão**:
+  - **Prazo de guarda**: 10 anos depois do desligamento, conforme informado pela ONG, valendo também para as fichas em papel. Durante o prazo, quando a guarda é obrigatória, o pedido de exclusão é atendido pela **anonimização** já existente, e a política diz isso em linguagem simples.
+  - **Contato**: e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745, com links `mailto:` e `tel:`, além do atendimento presencial.
+  - Política na versão `2026-12-v4` (03/12/2026). Os termos do cadastro não mudaram (`VERSAO_TERMOS` continua `2026-12-v1`).
+- **Consequências**: os titulares sabem a quem pedir e por quanto tempo os dados ficam. Ainda não há limpeza automática depois dos 10 anos nem prazo para as triagens que não viraram cadastro (pendências em [seguranca-e-lgpd.md](seguranca-e-lgpd.md)). A revisão jurídica continua pendente.

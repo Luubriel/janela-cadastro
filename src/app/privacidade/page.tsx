@@ -28,7 +28,8 @@ export default function PaginaPrivacidade() {
         <Secao titulo="1. Quem é responsável pelos seus dados">
           <p>
             A <strong>Associação Janela para o Futuro</strong>, de Taboão da Serra/SP, é a controladora dos
-            dados: é ela quem decide como eles são usados.
+            dados: é ela quem decide como eles são usados. Para falar sobre os seus dados, use os contatos da
+            seção 8.
           </p>
         </Secao>
 
@@ -114,11 +115,11 @@ export default function PaginaPrivacidade() {
         </Secao>
 
         <Secao titulo="7. Por quanto tempo guardamos">
-          {/* TODO: a ONG precisa confirmar o prazo de guarda (prestação de contas / exigência de parceiros). */}
           <p>
-            Guardamos os dados enquanto houver vínculo com a ONG e, depois, pelo prazo exigido para a
-            prestação de contas e para o cumprimento de obrigações legais. Passado esse prazo, os dados são
-            apagados ou anonimizados.
+            Guardamos os dados enquanto a família participa da ONG e, depois do desligamento, por{" "}
+            <strong>10 anos</strong>, prazo informado pela Associação para a prestação de contas e o cumprimento
+            de obrigações legais. Passado esse prazo, os dados são apagados ou anonimizados. Fichas em papel
+            seguem o mesmo prazo e, depois dele, são destruídas.
           </p>
         </Secao>
 
@@ -136,11 +137,28 @@ export default function PaginaPrivacidade() {
             cadastro. Nos dois casos os consentimentos deixam de valer e o registro de auditoria guarda apenas
             que a ação ocorreu, sem seus dados.
           </p>
-          {/* TODO: informar aqui o contato oficial da ONG para pedidos de titulares (e-mail ou telefone). */}
           <p>
-            Para fazer qualquer pedido, fale com a equipe da Associação Janela para o Futuro, pessoalmente ou
-            pelo mesmo canal em que recebeu o link do cadastro.
+            Durante o prazo de guarda da seção 7, alguns dados precisam ficar com a ONG por obrigação legal ou de
+            prestação de contas. Nesse caso, o pedido de exclusão é atendido pela <strong>anonimização</strong>:
+            tudo o que identifica você é apagado, e sobra só o necessário para os números da ONG, sem como saber
+            que era você. Se for esse o caso, a resposta ao seu pedido explica o motivo.
           </p>
+          <p>Para fazer qualquer pedido sobre os seus dados, fale com a Associação Janela para o Futuro:</p>
+          <ul className="list-disc pl-5">
+            <li>
+              e-mail:{" "}
+              <a href="mailto:janelaparaofuturo@janelaparaofuturo.org.br" className="break-all text-marca-700 underline">
+                janelaparaofuturo@janelaparaofuturo.org.br
+              </a>
+            </li>
+            <li>
+              telefone ou WhatsApp:{" "}
+              <a href="tel:+5511967600745" className="text-marca-700 underline">
+                (11) 96760-0745
+              </a>
+            </li>
+            <li>ou pessoalmente, com a equipe da ONG.</li>
+          </ul>
         </Secao>
 
         <p className="mt-8 text-sm">

@@ -158,10 +158,14 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e podem tratar dados fora do Brasil (LGPD, art. 33); isso está dito na política. A titularidade das contas (Vercel, Neon, GitHub) e a conferência dos termos de tratamento de dados desses serviços ficam para o plano de continuidade (issue #31).
 
+## Prazo de guarda e contato do titular (#42)
+
+- **Prazo de guarda**: **10 anos depois do desligamento**, conforme informado pela ONG (resposta da visita de 27/11/2026). Vale também para as fichas em papel. Durante esse prazo, um pedido de exclusão pode ser atendido por **anonimização** (a função que já existe no painel), porque a guarda é obrigatória; a política explica isso em linguagem simples. A limpeza automática depois do prazo ainda não existe: hoje o administrador anonimiza ou exclui pelo painel.
+- **Contato do controlador** para pedidos dos titulares, publicado na política (seção 8): e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745 (contato da instituição enviado em 03/12/2026).
+- Política na versão `2026-12-v4`, de 03/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
+
 ## Pendências que dependem da ONG
 
-- **Prazo de guarda** dos dados: confirmar (prestação de contas, exigências de parceiros) e preencher na política de privacidade.
-- **Contato oficial** para pedidos dos titulares (e-mail ou telefone), também na política.
 - **Condicionalidades**: o termo vale igual para todos os programas (resposta da ONG em 27/11/2026).
 - **Motivo da procura**: a lista atual é **provisória** (Resolução CNAS nº 1/2013); a ONG vai enviar a dela. Confirmar também a base legal e quem da equipe precisa ver essa informação.
 - **Revisão jurídica** dos termos e da política antes do uso real (o texto foi escrito pelo projeto, não por advogado).
