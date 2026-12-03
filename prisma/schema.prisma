@@ -15,14 +15,10 @@ datasource db {
 // Equipe e acesso
 // =====================================================================
 
-// Decisão da ONG (27/11/2026): não há distinção entre técnico e equipe; todos são colaboradores.
-// TECNICO e EQUIPE ficam só durante a transição (#40): o código os trata como COLABORADOR e a
-// migração seguinte converte os registros e remove os dois valores.
+// Decisão da ONG (27/11/2026, #40): não há distinção entre técnico e equipe; todos são colaboradores.
 enum Papel {
   ADMIN // usuários, programas, listas, exportação, exclusão e anonimização
   COLABORADOR // todo o resto, inclusive as observações técnicas
-  TECNICO // legado: tratado como COLABORADOR
-  EQUIPE // legado: tratado como COLABORADOR
 }
 
 model Usuario {

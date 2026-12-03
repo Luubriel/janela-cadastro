@@ -8,12 +8,9 @@ import type {
   Turno,
 } from "@/generated/prisma/enums";
 
-// TECNICO e EQUIPE são legados (#40): até a migração de limpeza, aparecem como Colaborador.
 export const ROTULO_PAPEL: Record<Papel, string> = {
   ADMIN: "Administrador",
   COLABORADOR: "Colaborador",
-  TECNICO: "Colaborador",
-  EQUIPE: "Colaborador",
 };
 
 /** Papéis que o administrador pode atribuir na tela de usuários. */
