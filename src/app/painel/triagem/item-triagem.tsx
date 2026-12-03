@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import type { Programa, OrigemInteresse, StatusTriagem } from "@/generated/prisma/enums";
-import { ROTULO_ORIGEM, ROTULO_PROGRAMA, ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
+import type { OrigemInteresse, StatusTriagem } from "@/generated/prisma/enums";
+import type { ProgramaOpcao } from "@/lib/programas";
+import { ROTULO_ORIGEM, ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { avaliarTriagem, type EstadoTriagem } from "./actions";
 import { BotaoConvite } from "./botao-convite";
 import { FormularioTriagem } from "./formulario-triagem";
@@ -13,7 +14,7 @@ export type ItemTriagem = {
   telefone: string;
   cep: string | null;
   bairro: string | null;
-  programa: Programa;
+  programa: ProgramaOpcao;
   origem: OrigemInteresse;
   status: StatusTriagem;
   observacao: string | null;
@@ -41,7 +42,15 @@ const COR_STATUS: Record<StatusTriagem, string> = {
   RECUSADA: "bg-red-100 text-red-800",
 };
 
-export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros: string[] }) {
+export function ItemTriagemLinha({
+  item,
+  bairros,
+  programas,
+}: {
+  item: ItemTriagem;
+  bairros: string[];
+  programas: ProgramaOpcao[];
+}) {
   const [modo, setModo] = useState<"nenhum" | "editar" | "avaliar">("nenhum");
   const fechar = () => setModo("nenhum");
   const local = [item.bairro, item.cep].filter(Boolean).join(" · ");
@@ -65,7 +74,7 @@ export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros
             </p>
           )}
           <p className="text-sm text-gray-600">
-            {ROTULO_PROGRAMA[item.programa]} · origem: {ROTULO_ORIGEM[item.origem]} · cadastrado em{" "}
+            {item.programa.nome} · origem: {ROTULO_ORIGEM[item.origem]} · cadastrado em{" "}
             {item.criadoEm}
           </p>
           {item.status !== "PENDENTE" && (
@@ -103,7 +112,7 @@ export function ItemTriagemLinha({ item, bairros }: { item: ItemTriagem; bairros
         </p>
       )}
 
-      {modo === "editar" && <FormularioTriagem triagem={item} aoConcluir={fechar} bairros={bairros} />}
+      {modo === "editar" && <FormularioTriagem triagem={item} aoConcluir={fechar} bairros={bairros} programas={programas} />}
       {modo === "avaliar" && <FormularioResultado item={item} aoConcluir={fechar} />}
     </li>
   );

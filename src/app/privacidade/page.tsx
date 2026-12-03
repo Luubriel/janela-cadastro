@@ -39,8 +39,8 @@ export default function PaginaPrivacidade() {
             pessoa possui, convivência e saúde. Também registramos dados de familiares citados na ficha (nome,
             parentesco, idade e renda, para entender a situação da família) e, antes do cadastro, os dados da
             triagem de quem demonstra interesse (nome, telefone, CEP, bairro e a decisão da equipe). Usamos esses
-            dados para avaliar a participação nos programas sociais (Mulheres, Famílias e 50+), organizar o
-            atendimento, as vagas e os grupos, e prestar contas do nosso trabalho.
+            dados para avaliar a participação nos programas sociais da ONG (por exemplo, o SCFV, o Decolagem e o
+            Programa do Leite), organizar o atendimento, os turnos e os grupos, e prestar contas do nosso trabalho.
           </p>
         </Secao>
 
@@ -54,7 +54,7 @@ export default function PaginaPrivacidade() {
           </p>
           <p>
             Os dados de crianças e adolescentes são tratados no melhor interesse deles (LGPD, art. 14, e ECA).
-            No programa Famílias, quem dá os consentimentos e a autorização de uso de imagem é o responsável
+            No SCFV (Serviço de Convivência e Fortalecimento de Vínculos), quem dá os consentimentos e a autorização de uso de imagem é o responsável
             legal. A autorização de uso de imagem é separada e opcional: dizer &quot;não&quot; não afeta o
             atendimento.
           </p>
@@ -69,7 +69,7 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="5. Com quem compartilhamos e quem trata os dados por nós">
           <p>
-            Para participantes do programa de mulheres, a ONG pode lançar os dados no sistema da parceira
+            Para participantes do programa Decolagem (mulheres), a ONG pode lançar os dados no sistema da parceira
             Gerando Falcões. Não vendemos nem alugamos dados para ninguém.
           </p>
           <p>Para o sistema funcionar, usamos três serviços de terceiros (operadores), que tratam dados só para esse fim:</p>

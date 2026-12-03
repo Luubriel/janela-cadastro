@@ -4,8 +4,8 @@ Sistema de cadastro próprio da **Associação Janela para o Futuro** (Taboão d
 
 ## Problema
 
-- O cadastro dos programas **Famílias** e **50+** é feito em fichas de papel.
-- Os dados das mulheres ficam apenas no sistema da **Gerando Falcões**, parceira da ONG. Se a parceria terminar, a ONG perde essas informações.
+- O cadastro dos programas da ONG (como o **SCFV**, para crianças) é feito em fichas de papel.
+- Os dados das mulheres do **Decolagem** ficam apenas no sistema da **Gerando Falcões**, parceira da ONG. Se a parceria terminar, a ONG perde essas informações.
 
 ## Solução
 
@@ -15,7 +15,7 @@ Um cadastro único, que é a fonte oficial dos dados da ONG:
 2. **Triagem:** a equipe verifica se a pessoa mora na área atendida.
 3. **Convite:** se aprovada, o painel gera um link único e com validade, enviado por WhatsApp.
 4. **Cadastro:** a pessoa preenche a ficha digital (baseada na ficha em papel da ONG).
-5. **Painel:** a equipe revisa, controla vagas, registra observações técnicas e exporta os dados.
+5. **Painel:** a equipe revisa, aprova as inscrições nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
 
 ## Tecnologias
 
@@ -137,7 +137,8 @@ Entregue (issues fechadas):
 - [x] Triagem de interessados (#4) e convite com link único (#5)
 - [x] Formulário de cadastro em etapas (#6) e termos e consentimentos (#7)
 - [x] Lista de cadastros com busca e filtros (#8)
-- [x] Ficha do atendido, inscrição e controle de vagas (#9)
+- [x] Ficha do atendido e inscrição (#9)
+- [x] Programas configuráveis pelo administrador, sem limite de vagas (#45)
 - [x] Observações técnicas de vulnerabilidade (#10)
 - [x] Exportação CSV (#12) e exportação completa com backup (#28)
 - [x] Resumo para a Gerando Falcões (#13)

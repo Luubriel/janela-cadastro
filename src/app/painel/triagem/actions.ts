@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { OrigemInteresse, Programa } from "@/generated/prisma/enums";
+import { OrigemInteresse } from "@/generated/prisma/enums";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario } from "@/lib/dal";
 import { mascaraCep, mascaraTelefone, soDigitos } from "@/lib/mascaras";
@@ -26,7 +26,7 @@ const DadosTriagemSchema = z.object({
     .trim()
     .max(80)
     .transform((v) => (v === "" ? null : v)),
-  programa: z.enum(Programa, { error: "Escolha o programa." }),
+  programa: z.string({ error: "Escolha o programa." }).min(1, { error: "Escolha o programa." }).max(64),
   origem: z.enum(OrigemInteresse, { error: "Escolha a origem." }),
 });
 
@@ -66,7 +66,12 @@ export async function criarTriagem(
   const dados = DadosTriagemSchema.safeParse(valores);
   if (!dados.success) return { erro: dados.error.issues[0]?.message, valores };
 
-  const criada = await prisma.triagem.create({ data: dados.data });
+  const { programa, ...resto } = dados.data;
+  // Interessado novo só entra em programa ativo.
+  const ativo = await prisma.programa.findFirst({ where: { id: programa, ativo: true }, select: { id: true } });
+  if (!ativo) return { erro: "Escolha o programa.", valores };
+
+  const criada = await prisma.triagem.create({ data: { ...resto, programaId: programa } });
   await registrarLog(usuario.id, "CRIAR_TRIAGEM", "Triagem", criada.id);
   revalidatePath("/painel/triagem");
   return { sucesso: `${criada.nome} entrou na fila de triagem.` };
@@ -83,10 +88,18 @@ export async function editarTriagem(
   const dados = DadosTriagemSchema.safeParse(valores);
   if (!dados.success) return { erro: dados.error.issues[0]?.message, valores };
 
+  // Na correção vale um programa ativo ou o que a triagem já tinha (mesmo que tenha sido desativado depois).
+  const { programa, ...resto } = dados.data;
+  const valido = await prisma.programa.findFirst({
+    where: { id: programa, OR: [{ ativo: true }, { triagens: { some: { id } } }] },
+    select: { id: true },
+  });
+  if (!valido) return { erro: "Escolha o programa.", valores };
+
   // Só dados de triagem ainda pendente podem ser corrigidos; a condição vai no próprio update.
   const { count } = await prisma.triagem.updateMany({
     where: { id, status: "PENDENTE" },
-    data: dados.data,
+    data: { ...resto, programaId: programa },
   });
   if (count === 0) {
     return { erro: "Só é possível corrigir os dados de uma triagem pendente.", valores };

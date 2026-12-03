@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { CampoData } from "@/components/campo-data";
-import { PeriodoEscolar, Programa } from "@/generated/prisma/enums";
-import { foraDaFaixaFamilias, TEXTO_FAIXA_FAMILIAS } from "@/lib/faixa-etaria";
+import type { PeriodoEscolar } from "@/generated/prisma/enums";
+import { ehScfv, foraDaFaixaScfv, TEXTO_FAIXA_SCFV } from "@/lib/programa-scfv";
+import type { ProgramaOpcao } from "@/lib/programas";
 import {
   calcularIdade,
   DADOS_INICIAIS,
@@ -33,7 +34,6 @@ import {
   ROTULO_IDENTIDADE_GENERO,
   ROTULO_INSTALACAO,
   ROTULO_MORADIA,
-  ROTULO_PROGRAMA,
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
   ROTULO_TRANSPORTE,
@@ -48,7 +48,10 @@ type Props = {
    * "edicao": ajuste de uma ficha já salva (sem termos: os consentimentos não são recriados).
    */
   modo: "convite" | "painel" | "edicao";
-  programa?: Programa;
+  /** Programa fixo (convite e edição). Na edição, null se a pessoa não tiver inscrição. */
+  programa?: ProgramaOpcao | null;
+  /** Modo entrevista: programas ativos para escolher. */
+  programas?: ProgramaOpcao[];
   /** Modo edição: valores atuais da ficha e id da pessoa. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
@@ -63,11 +66,11 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais, pessoaId, sugestoes }: Props) {
+export function FormularioCadastro({ acao, modo, programa, programas = [], token, dadosIniciais, pessoaId, sugestoes }: Props) {
   const edicao = modo === "edicao";
   const escolherPrograma = modo === "painel";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
-  const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? { ...DADOS_INICIAIS, programa: programa ?? "" });
+  const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? { ...DADOS_INICIAIS, programa: programa?.id ?? "" });
   const [etapa, setEtapa] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
   // Na edição, já abre o grupo se algum campo opcional estiver preenchido.
@@ -93,8 +96,9 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
     undefined,
   );
 
-  const programaAtual = (programa ?? dados.programa) as Programa | "";
-  const familias = programaAtual === "FAMILIAS";
+  const programaAtual = programa ?? programas.find((p) => p.id === dados.programa) ?? null;
+  // Exceção fixa do SCFV (ficha da criança, escola e aviso de faixa etária): ver `programa-scfv.ts`.
+  const scfv = ehScfv(programaAtual);
 
   function set<K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) {
     setDados((d) => ({ ...d, [campo]: valor }));
@@ -126,7 +130,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
   function mudarEtapa(nova: number) {
     setErro(null);
     // Adultos costumam aceitar por conta própria: sugere o próprio nome (editável).
-    if (!edicao && nova === TOTAL_ETAPAS && !dados.nomeResponsavel && programaAtual !== "FAMILIAS") {
+    if (!edicao && nova === TOTAL_ETAPAS && !dados.nomeResponsavel && !scfv) {
       set("nomeResponsavel", dados.nomeCompleto);
     }
     setEtapa(nova);
@@ -263,15 +267,15 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             <Campo rotulo="Programa *" className="sm:col-span-2">
               <select
                 value={dados.programa}
-                onChange={(e) => set("programa", e.target.value as Programa)}
+                onChange={(e) => set("programa", e.target.value)}
                 className="campo"
               >
                 <option value="" disabled>
                   Selecione...
                 </option>
-                {Object.values(Programa).map((p) => (
-                  <option key={p} value={p}>
-                    {ROTULO_PROGRAMA[p]}
+                {programas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
                   </option>
                 ))}
               </select>
@@ -289,9 +293,9 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
 
           <Campo rotulo="Data de nascimento *">
             <CampoData nascimento value={dados.dataNascimento} onChange={(v) => set("dataNascimento", v)} />
-            {familias && foraDaFaixaFamilias(dados.dataNascimento) && (
+            {scfv && foraDaFaixaScfv(dados.dataNascimento) && (
               <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Atenção: no programa Famílias, os dados desta ficha são da <strong>criança</strong> (de {TEXTO_FAIXA_FAMILIAS}).
+                Atenção: no SCFV, os dados desta ficha são da <strong>criança</strong> (de {TEXTO_FAIXA_SCFV}).
                 Confira se a data de nascimento é da criança. Você pode continuar; a equipe vai conferir.
               </p>
             )}
@@ -446,7 +450,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
             </Campo>
           )}
 
-          {familias && (
+          {scfv && (
             <>
               <Campo rotulo="Escola onde a criança estuda (opcional)" className="sm:col-span-2">
                 <input value={dados.escola} onChange={(e) => set("escola", e.target.value)} className="campo" />
@@ -731,7 +735,7 @@ export function FormularioCadastro({ acao, modo, programa, token, dadosIniciais,
               ficha.
             </p>
           ) : (
-            <Termos dados={dados} set={set} familias={familias} />
+            <Termos dados={dados} set={set} crianca={scfv} />
           )}
         </>
       )}
@@ -844,7 +848,7 @@ function Resumo({
   irParaEtapa,
 }: {
   dados: DadosCadastro;
-  programa: Programa | "";
+  programa: ProgramaOpcao | null;
   irParaEtapa: (n: number) => void;
 }) {
   const sn = (v: string) => (v === "SIM" ? "Sim" : v === "NAO" ? "Não" : "");
@@ -868,7 +872,7 @@ function Resumo({
       <p className="text-sm text-gray-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
 
       <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
-        <Linha rotulo="Programa" valor={programa ? ROTULO_PROGRAMA[programa] : ""} />
+        <Linha rotulo="Programa" valor={programa?.nome ?? ""} />
         <Linha rotulo="Nome" valor={dados.nomeCompleto} />
         <Linha rotulo="Nome social" valor={dados.nomeSocial} />
         <Linha rotulo="Nascimento" valor={dados.dataNascimento ? `${dados.dataNascimento.split("-").reverse().join("/")}${idade !== null ? ` (${idade} anos)` : ""}` : ""} />
@@ -884,7 +888,7 @@ function Resumo({
         {sensiveis && <Linha rotulo="Gênero" valor={ROTULO_IDENTIDADE_GENERO[dados.identidadeGenero] ?? ""} />}
         {sensiveis && <Linha rotulo="Etnia" valor={ROTULO_ETNIA[dados.etnia] ?? ""} />}
         <Linha rotulo="Trabalha" valor={[sn(dados.trabalha), dados.trabalha === "SIM" ? dados.ocupacao : ""].filter(Boolean).join(" · ")} />
-        {programa === "FAMILIAS" && <Linha rotulo="Escola / série / período" valor={[dados.escola, dados.serie, ROTULO_PERIODO_ESCOLAR[dados.periodoEscolar as PeriodoEscolar] ?? ""].filter(Boolean).join(" · ")} />}
+        {ehScfv(programa) && <Linha rotulo="Escola / série / período" valor={[dados.escola, dados.serie, ROTULO_PERIODO_ESCOLAR[dados.periodoEscolar as PeriodoEscolar] ?? ""].filter(Boolean).join(" · ")} />}
       </Secao>
 
       <Secao titulo="Família e rede de apoio" etapa={2} editar={irParaEtapa}>
@@ -935,11 +939,12 @@ function Resumo({
 function Termos({
   dados,
   set,
-  familias,
+  crianca,
 }: {
   dados: DadosCadastro;
   set: <K extends keyof DadosCadastro>(campo: K, valor: DadosCadastro[K]) => void;
-  familias: boolean;
+  /** SCFV: a ficha é da criança, quem aceita é o responsável. */
+  crianca: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -991,7 +996,7 @@ function Termos({
 
       <section className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
         <h4 className="font-semibold">{USO_IMAGEM.titulo} (opcional)</h4>
-        <p className="text-sm text-gray-700">{familias ? USO_IMAGEM.textoFamilias : USO_IMAGEM.texto}</p>
+        <p className="text-sm text-gray-700">{crianca ? USO_IMAGEM.textoCrianca : USO_IMAGEM.texto}</p>
         <Opcoes
           nome="autorizacaoImagem"
           valor={dados.autorizacaoImagem}
@@ -1003,7 +1008,7 @@ function Termos({
         />
       </section>
 
-      <Campo rotulo={`${familias ? ROTULO_NOME_ACEITE.familias : ROTULO_NOME_ACEITE.padrao} *`}>
+      <Campo rotulo={`${crianca ? ROTULO_NOME_ACEITE.crianca : ROTULO_NOME_ACEITE.padrao} *`}>
         <input
           value={dados.nomeResponsavel}
           onChange={(e) => set("nomeResponsavel", e.target.value)}

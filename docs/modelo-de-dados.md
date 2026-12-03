@@ -14,6 +14,9 @@ erDiagram
     USUARIO ||--o{ INSCRICAO : "aprova"
     USUARIO ||--o{ OBSERVACAO_TECNICA : "escreve"
     USUARIO ||--o{ LOG_AUDITORIA : "gera"
+    PROGRAMA ||--o{ TRIAGEM : "recebe interessado"
+    PROGRAMA ||--o{ CONVITE : "é do"
+    PROGRAMA ||--o{ INSCRICAO : "tem"
     TRIAGEM ||--o{ CONVITE : "origina"
     PESSOA ||--o| CONVITE : "preenche"
     PESSOA ||--o{ MEMBRO_FAMILIAR : "tem"
@@ -36,12 +39,19 @@ erDiagram
         string usuarioId FK
         datetime expiraEm
     }
+    PROGRAMA {
+        string id PK
+        string nome "único sem diferenciar maiúsculas"
+        boolean ativo
+        int ordem
+        string codigo UK "interno: SCFV, DECOLAGEM"
+    }
     TRIAGEM {
         string id PK
         string nome
         string telefone
         string bairro
-        enum programa
+        string programaId FK
         enum origem
         enum status "PENDENTE, APROVADA, FORA_DA_AREA, LISTA_ESPERA, RECUSADA"
         string avaliadoPorId FK
@@ -49,7 +59,7 @@ erDiagram
     CONVITE {
         string id PK
         string tokenHash UK
-        enum programa
+        string programaId FK
         string triagemId FK
         string criadoPorId FK
         datetime expiraEm
@@ -64,7 +74,7 @@ erDiagram
         datetime anonimizadaEm
         string telefonePrincipal
         string cep "obrigatório no cadastro"
-        enum periodoEscolar "só Famílias: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
+        enum periodoEscolar "só SCFV: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
         enum etnia "sensivel"
         enum identidadeGenero "sensivel"
         boolean problemaSaude "sensivel"
@@ -81,9 +91,9 @@ erDiagram
     INSCRICAO {
         string id PK
         string pessoaId FK
-        enum programa
+        string programaId FK
         int ano
-        enum turno "MANHA, TARDE"
+        enum turno "só SCFV: MANHA, TARDE"
         enum status "PRE_INSCRITA, ATIVA, LISTA_ESPERA, DESLIGADA"
         datetime cadastradaGerandoFalcoesEm
         string aprovadoPorId FK
@@ -132,19 +142,19 @@ erDiagram
 | `convite` | Link único gerado para uma triagem aprovada. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. |
 | `pessoa` | A **ficha de cadastro** do atendido: identificação, endereço, escolaridade, renda, moradia, benefícios, documentos, convivência, saúde, escola, série e período escolar (crianças) e origem do cadastro (convite ou painel). |
 | `membro_familiar` | Composição familiar: nome, parentesco, nascimento, se trabalha e renda de cada familiar (até 15 por ficha). |
-| `inscricao` | Participação da pessoa em um programa em um ano: status, turno (Famílias), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Mulheres). Há uma só por pessoa, programa e ano. |
+| `programa` | Programas da ONG, mantidos pelo Administrador: nome, ativo e ordem de exibição. Desativados, não apagados. O `codigo` (não editável) marca os comportamentos internos: `SCFV` (turno e aviso de faixa etária) e `DECOLAGEM` (Gerando Falcões). |
+| `inscricao` | Participação da pessoa em um programa em um ano: status, turno (só SCFV), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
 | `observacao_tecnica` | Texto livre da equipe técnica sobre vulnerabilidades sociofamiliares, com autor e data. Visível só para `TECNICO` e `ADMIN`. |
-| `limite_vagas` | Limite de inscrições ativas por programa, ano e (em Famílias) turno, editado pelo Administrador. Sem linha = sem limite. |
 | `opcao_lista` | Listas mantidas pela ONG: CRAS, UBS e bairros da área de atendimento. Opções são desativadas, não apagadas. |
 | `log_auditoria` | Registro de quem fez o quê (ação, entidade, id e data). Ver [seguranca-e-lgpd.md](seguranca-e-lgpd.md). |
 
 ### Regras garantidas pelo banco
 
 - `usuario.email`, `sessao.tokenHash`, `convite.tokenHash` e `pessoa.cpf` são **únicos**.
-- `inscricao`: única por `(pessoaId, programa, ano)`.
+- `inscricao`: única por `(pessoaId, programaId, ano)`.
+- `programa`: `codigo` único; nome único sem diferenciar maiúsculas (índice `programa_nome_minusculo_key` em `lower(nome)`, criado na migração SQL porque o Prisma não representa índice por expressão); o nome não pode ser vazio (`CHECK`). Triagem, convite e inscrição apontam para o programa com `ON DELETE RESTRICT`: um programa em uso não pode ser apagado.
 - `opcao_lista`: única por `(tipo, nome)`.
-- `limite_vagas`: único por `(programa, ano, turno)`; como NULL é distinto em UNIQUE no PostgreSQL, um índice parcial (`WHERE turno IS NULL`) garante um só limite por programa e ano nos programas sem turno. Vagas não podem ser negativas (`CHECK`).
 - Apagar uma `pessoa` apaga em cascata seus membros familiares, inscrições, consentimentos e observações; apagar um `usuario` apaga suas sessões.
 - A extensão `unaccent` (migração `extensao_unaccent`) permite buscar nomes sem diferenciar acentos.
 
@@ -161,3 +171,11 @@ erDiagram
 ### Remoção da religião
 
 A ficha em papel tinha o campo **religião**. Ele **foi removido**: é dado sensível (LGPD, art. 5º, II) e não é necessário para o atendimento, o que contraria o princípio da **necessidade** (art. 6º, III). Por isso não existe coluna de religião no schema, nem campo no formulário ou no CSV.
+
+## Histórico: do enum `Programa` à tabela `programa` (#45)
+
+Até dezembro de 2026, o programa era um enum (`MULHERES`, `FAMILIAS`, `MAIS_50`) e havia a tabela `limite_vagas`. A troca foi feita em duas migrações, para publicar sem quebrar o site:
+
+1. `20261203100000_programas_tabela` (aditiva, antes do deploy): cria `programa` com os 5 programas iniciais (SCFV ← `FAMILIAS`, Decolagem ← `MULHERES`, 50+ desativado ← `MAIS_50`, Famílias e Programa do Leite), cria as colunas `programaId` (nulas), preenche-as a partir do enum, cria índices e chaves estrangeiras e torna o enum opcional. Um gatilho provisório mantém enum e `programaId` em sincronia enquanto o código antigo e o novo podem estar no ar ao mesmo tempo.
+2. `20261203110000_remove_enum_programa` (destrutiva, depois do deploy): remove o gatilho, torna `programaId` obrigatório e apaga as colunas do enum, o tipo `Programa` e a tabela `limite_vagas`.
+

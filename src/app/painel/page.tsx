@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Programa } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_PROGRAMA } from "@/lib/rotulos";
+import { usaTurno } from "@/lib/programa-scfv";
+import { nomeComSituacao } from "@/lib/programas";
+import { listarProgramas } from "@/lib/programas-servidor";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -11,26 +12,25 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   const { erro } = await searchParams;
   const ano = new Date().getFullYear();
 
-  const [triagensPendentes, totalPessoas, ativasPorPrograma, criancasPorTurno, limites] = await Promise.all([
+  // Sem limite de vagas (decisão da ONG, #45): o painel mostra só quantos atendidos ativos há.
+  const [triagensPendentes, totalPessoas, programas, ativas] = await Promise.all([
     prisma.triagem.count({ where: { status: "PENDENTE" } }),
     prisma.pessoa.count(),
+    listarProgramas(),
     prisma.inscricao.groupBy({
-      by: ["programa"],
+      by: ["programaId", "turno"],
       where: { ano, status: "ATIVA" },
       _count: true,
     }),
-    prisma.inscricao.groupBy({
-      by: ["turno"],
-      where: { ano, programa: "FAMILIAS", status: "ATIVA" },
-      _count: true,
-    }),
-    prisma.limiteVagas.findMany({ where: { ano } }),
   ]);
 
-  const ativas = (p: Programa) => ativasPorPrograma.find((g) => g.programa === p)?._count ?? 0;
-  const turno = (t: "MANHA" | "TARDE") => criancasPorTurno.find((g) => g.turno === t)?._count ?? 0;
-  const limite = (p: Programa, t: "MANHA" | "TARDE" | null = null) =>
-    limites.find((l) => l.programa === p && l.turno === t)?.vagas ?? null;
+  const ativasDe = (programaId: string, turno?: "MANHA" | "TARDE") =>
+    ativas
+      .filter((g) => g.programaId === programaId && (turno === undefined || g.turno === turno))
+      .reduce((n, g) => n + g._count, 0);
+  // Programas desativados só aparecem se ainda tiverem atendidos ativos no ano.
+  const visiveis = programas.filter((p) => p.ativo || ativasDe(p.id) > 0);
+  const scfv = programas.find((p) => usaTurno(p));
 
   return (
     <div className="flex flex-col gap-8">
@@ -48,32 +48,21 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Indicador titulo="Triagens pendentes" valor={triagensPendentes} />
         <Indicador titulo="Pessoas cadastradas" valor={totalPessoas} />
-        <Indicador
-          titulo="Crianças · manhã"
-          valor={turno("MANHA")}
-          limite={limite("FAMILIAS", "MANHA")}
-        />
-        <Indicador
-          titulo="Crianças · tarde"
-          valor={turno("TARDE")}
-          limite={limite("FAMILIAS", "TARDE")}
-        />
+        {scfv && (
+          <>
+            <Indicador titulo={`${scfv.nome} · manhã`} valor={ativasDe(scfv.id, "MANHA")} />
+            <Indicador titulo={`${scfv.nome} · tarde`} valor={ativasDe(scfv.id, "TARDE")} />
+          </>
+        )}
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Inscrições ativas por programa</h2>
+        <h2 className="mb-3 text-lg font-semibold">Atendidos ativos por programa</h2>
         <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
-          {Object.values(Programa).map((p) => (
-            <li key={p} className="flex justify-between px-4 py-3">
-              <span>{ROTULO_PROGRAMA[p]}</span>
-              <span>
-                <span className="font-semibold">{ativas(p)}</span>
-                {p !== "FAMILIAS" && (
-                  <span className="text-sm text-gray-600">
-                    {limite(p) !== null ? ` / ${limite(p)}` : " · sem limite definido"}
-                  </span>
-                )}
-              </span>
+          {visiveis.map((p) => (
+            <li key={p.id} className="flex justify-between px-4 py-3">
+              <span>{nomeComSituacao(p)}</span>
+              <span className="font-semibold tabular-nums">{ativasDe(p.id)}</span>
             </li>
           ))}
         </ul>
@@ -82,15 +71,11 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   );
 }
 
-function Indicador({ titulo, valor, limite }: { titulo: string; valor: number | string; limite?: number | null }) {
+function Indicador({ titulo, valor }: { titulo: string; valor: number | string }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4">
       <p className="text-sm text-gray-600">{titulo}</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums">
-        {valor}
-        {limite !== undefined &&
-          (limite !== null ? ` / ${limite}` : <span className="ml-1 text-sm font-normal text-gray-600">· sem limite definido</span>)}
-      </p>
+      <p className="mt-1 text-3xl font-semibold tabular-nums">{valor}</p>
     </div>
   );
 }

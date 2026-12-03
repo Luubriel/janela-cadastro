@@ -2,18 +2,11 @@ import type {
   OrigemInteresse,
   Papel,
   PeriodoEscolar,
-  Programa,
   StatusInscricao,
   StatusTriagem,
   TipoConsentimento,
   Turno,
 } from "@/generated/prisma/enums";
-
-export const ROTULO_PROGRAMA: Record<Programa, string> = {
-  MULHERES: "Mulheres",
-  FAMILIAS: "Famílias (crianças)",
-  MAIS_50: "50+",
-};
 
 export const ROTULO_PAPEL: Record<Papel, string> = {
   ADMIN: "Administrador",

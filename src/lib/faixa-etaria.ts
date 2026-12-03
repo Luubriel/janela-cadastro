@@ -1,13 +1,5 @@
-// Faixa etária do programa Famílias: crianças de 6 anos a 11 anos e 11 meses (auditoria S-06).
-// Sem `server-only`: o formulário (cliente) usa a mesma regra para avisar, e o servidor para bloquear.
-//
-// TODO(#1): se a ONG quiser que o técnico registre uma exceção justificada (criança fora da faixa),
-// a aprovação em `ativarInscricao` deve aceitar essa justificativa. Depende da resposta da ONG.
-
-export const IDADE_MINIMA_FAMILIAS = 6;
-export const IDADE_MAXIMA_FAMILIAS = 11; // até 11 anos e 11 meses = ainda 11 anos completos
-
-export const TEXTO_FAIXA_FAMILIAS = "6 anos a 11 anos e 11 meses";
+// Datas e idades para regras de faixa etária. A faixa do SCFV fica em `programa-scfv.ts`.
+// Sem `server-only`: o formulário (cliente) e o servidor usam as mesmas funções.
 
 /** Data de hoje no fuso de São Paulo, como yyyy-mm-dd (o servidor da Vercel roda em UTC). */
 export function hojeSaoPaulo(): string {
@@ -26,18 +18,7 @@ export function idadeNaData(nascimento: string, referencia: string): number | nu
   return idade;
 }
 
-/** True se a idade na data de referência está fora da faixa do Famílias. Data inválida: false (outra validação cuida). */
-export function foraDaFaixaFamilias(nascimento: string, referencia: string = hojeSaoPaulo()): boolean {
-  const idade = idadeNaData(nascimento, referencia);
-  if (idade === null) return false;
-  return idade < IDADE_MINIMA_FAMILIAS || idade > IDADE_MAXIMA_FAMILIAS;
-}
-
 /** yyyy-mm-dd de uma coluna `date` (guardada em UTC). */
 export function isoDeDataUtc(d: Date): string {
   return d.toISOString().slice(0, 10);
-}
-
-export function mensagemForaDaFaixa(idade: number | null): string {
-  return `Idade fora da faixa do programa Famílias (${TEXTO_FAIXA_FAMILIAS})${idade !== null ? `: ${idade} ${idade === 1 ? "ano" : "anos"}` : ""}.`;
 }

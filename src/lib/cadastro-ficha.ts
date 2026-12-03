@@ -1,7 +1,6 @@
 // Converte a ficha gravada no banco nos valores (strings) que o formulário trabalha.
 
 import type { Prisma } from "@/generated/prisma/client";
-import type { Programa } from "@/generated/prisma/enums";
 import { DADOS_INICIAIS, type DadosCadastro, type TriEstado } from "@/lib/cadastro";
 
 export type PessoaComMembros = Prisma.PessoaGetPayload<{ include: { membrosFamilia: true } }>;
@@ -12,12 +11,12 @@ const dinheiro = (v: { toFixed: (n: number) => string } | null) => (v === null ?
 
 export function pessoaParaDados(
   p: PessoaComMembros,
-  programa: Programa,
+  programaId: string,
   dadosSensiveisAceito: boolean,
 ): DadosCadastro {
   return {
     ...DADOS_INICIAIS,
-    programa,
+    programa: programaId,
     nomeCompleto: p.nomeCompleto,
     nomeSocial: p.nomeSocial ?? "",
     cep: p.cep ?? "",

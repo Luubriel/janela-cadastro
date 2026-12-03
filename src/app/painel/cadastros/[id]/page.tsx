@@ -6,7 +6,7 @@ import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
 import { buscarPossiveisDuplicados, cpfFoiEmConflito } from "@/lib/duplicidade";
-import { foraDaFaixaFamilias, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
+import { isoDeDataUtc } from "@/lib/faixa-etaria";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
 import {
@@ -20,7 +20,6 @@ import {
   ROTULO_INSTALACAO,
   ROTULO_MORADIA,
   ROTULO_PERIODO_ESCOLAR,
-  ROTULO_PROGRAMA,
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
   ROTULO_STATUS_INSCRICAO,
@@ -29,7 +28,9 @@ import {
   ROTULO_TURNO,
   dicaTurnoPorPeriodoEscolar,
 } from "@/lib/rotulos";
-import type { Programa, Turno } from "@/generated/prisma/enums";
+import { foraDaFaixaScfv, mensagemForaDaFaixaScfv, usaTurno } from "@/lib/programa-scfv";
+import { ehDecolagem } from "@/lib/programas";
+import { listarProgramas } from "@/lib/programas-servidor";
 import {
   ativarInscricao,
   colocarEmListaEspera,
@@ -48,7 +49,6 @@ import {
   FormGerandoFalcoes,
   FormNovaInscricao,
   FormTrocarTurno,
-  type Vagas,
 } from "./controles";
 import { FormExcluir } from "./form-excluir";
 import { criarObservacao } from "./observacoes-actions";
@@ -72,7 +72,13 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     where: { id },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
-      inscricoes: { orderBy: [{ ano: "desc" }, { criadoEm: "desc" }], include: { aprovadoPor: { select: { nome: true } } } },
+      inscricoes: {
+        orderBy: [{ ano: "desc" }, { criadoEm: "desc" }],
+        include: {
+          aprovadoPor: { select: { nome: true } },
+          programa: { select: { id: true, nome: true, codigo: true, ativo: true } },
+        },
+      },
       consentimentos: { orderBy: { aceitoEm: "desc" } },
     },
   });
@@ -95,37 +101,8 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     ? await Promise.all([buscarPossiveisDuplicados(pessoa.id), cpfFoiEmConflito(pessoa.id)])
     : [[], false];
 
-  // Vagas por programa/ano das inscrições da pessoa: limites cadastrados e inscrições ativas.
-  const anosInscricoes = [...new Set(pessoa.inscricoes.map((i) => i.ano))];
-  const [limitesVagas, ocupacao] = anosInscricoes.length
-    ? await Promise.all([
-        prisma.limiteVagas.findMany({ where: { ano: { in: anosInscricoes } } }),
-        prisma.inscricao.groupBy({
-          by: ["programa", "ano", "turno"],
-          where: { status: "ATIVA", ano: { in: anosInscricoes } },
-          _count: true,
-        }),
-      ])
-    : [[], []];
-  const limiteDe = (programa: Programa, ano: number, turno: Turno | null) =>
-    limitesVagas.find((l) => l.programa === programa && l.ano === ano && l.turno === turno)?.vagas ?? null;
-  const ocupadasDe = (programa: Programa, ano: number, turno: Turno | null) =>
-    ocupacao
-      .filter((o) => o.programa === programa && o.ano === ano && (turno === null || o.turno === turno))
-      .reduce((n, o) => n + o._count, 0);
-  /** Vagas restantes por turno (null = sem limite definido). */
-  const vagasDoAno = (ano: number): Vagas => {
-    const restantes = (t: Turno) => {
-      const limite = limiteDe("FAMILIAS", ano, t);
-      return limite === null ? null : limite - ocupadasDe("FAMILIAS", ano, t);
-    };
-    return { MANHA: restantes("MANHA"), TARDE: restantes("TARDE") };
-  };
-  const textoVagas = (programa: Programa, ano: number, turno: Turno | null) => {
-    const limite = limiteDe(programa, ano, turno);
-    const usadas = ocupadasDe(programa, ano, turno);
-    return limite === null ? `${usadas} · sem limite definido` : `${usadas} / ${limite}`;
-  };
+  // Programas ativos, para "Inscrever em outro programa ou ano".
+  const programasAtivos = await listarProgramas({ somenteAtivos: true });
 
   const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
@@ -205,13 +182,13 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         {pessoa.inscricoes.length === 0 && <p className="text-sm text-gray-600">Nenhuma inscrição.</p>}
         <ul className="flex flex-col gap-3">
           {pessoa.inscricoes.map((i) => {
-            const vagas = vagasDoAno(i.ano);
+            const scfv = usaTurno(i.programa);
             const gf = i.cadastradaGerandoFalcoesEm;
             return (
               <li key={i.id} className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">
-                    {ROTULO_PROGRAMA[i.programa]} · {i.ano}
+                    {i.programa.nome} · {i.ano}
                   </span>
                   <span className="rounded bg-gray-100 px-2 py-0.5 text-sm font-medium">
                     {ROTULO_STATUS_INSCRICAO[i.status]}
@@ -223,20 +200,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                     Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
                   </p>
                 )}
-                {i.programa === "FAMILIAS" ? (
-                  <p className="text-sm text-gray-600">
-                    Vagas ocupadas em {i.ano}: manhã {textoVagas("FAMILIAS", i.ano, "MANHA")}, tarde{" "}
-                    {textoVagas("FAMILIAS", i.ano, "TARDE")}
-                  </p>
-                ) : (
-                  <p className="text-sm text-gray-600">
-                    Vagas ocupadas em {ROTULO_PROGRAMA[i.programa]} {i.ano}: {textoVagas(i.programa, i.ano, null)}
-                  </p>
+                {!i.programa.ativo && (
+                  <p className="text-sm text-gray-600">O programa {i.programa.nome} está desativado.</p>
                 )}
 
-                {i.programa === "FAMILIAS" && i.status !== "ATIVA" && foraDaFaixaFamilias(isoDeDataUtc(pessoa.dataNascimento)) && (
+                {/* SCFV: faixa etária é só aviso; a equipe decide se aprova (ver `programa-scfv.ts`). */}
+                {scfv && i.status !== "ATIVA" && foraDaFaixaScfv(isoDeDataUtc(pessoa.dataNascimento)) && (
                   <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                    {mensagemForaDaFaixa(idadeDe(pessoa.dataNascimento))} A aprovação fica bloqueada: confira se a data de
+                    {mensagemForaDaFaixaScfv(idadeDe(pessoa.dataNascimento))} É só um aviso: confira se a data de
                     nascimento é da criança e corrija a ficha, se for o caso.
                   </p>
                 )}
@@ -246,8 +217,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                     <FormAtivar
                       key={i.status}
                       inscricaoId={i.id}
-                      programa={i.programa}
-                      vagas={vagas}
+                      turno={scfv}
                       reativar={i.status === "DESLIGADA"}
                       acao={ativarInscricao}
                       dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
@@ -260,21 +230,21 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                     )}
                   </div>
                 )}
-                {i.status === "ATIVA" && i.programa === "FAMILIAS" && (
-                  <FormTrocarTurno inscricaoId={i.id} turnoAtual={i.turno} vagas={vagas} acao={trocarTurno} />
+                {i.status === "ATIVA" && scfv && (
+                  <FormTrocarTurno inscricaoId={i.id} turnoAtual={i.turno} acao={trocarTurno} />
                 )}
                 {i.status !== "DESLIGADA" && (
                   <FormAcao
                     acao={desligarInscricao}
                     rotulo="Desligar inscrição"
                     tipo="perigo"
-                    confirmar="Desligar esta inscrição? A vaga será liberada."
+                    confirmar="Desligar esta inscrição?"
                   >
                     <input type="hidden" name="inscricaoId" value={i.id} />
                   </FormAcao>
                 )}
 
-                {i.programa === "MULHERES" && (
+                {ehDecolagem(i.programa) && (
                   <div className="flex flex-col gap-2 border-t border-gray-100 pt-3">
                     <p className="text-sm">
                       Gerando Falcões:{" "}
@@ -304,7 +274,12 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </ul>
         <div className="mt-2 border-t border-gray-100 pt-3">
           <h3 className="mb-2 text-sm font-semibold">Inscrever em outro programa ou ano</h3>
-          <FormNovaInscricao pessoaId={pessoa.id} anos={[anoAtual, anoAtual + 1]} acao={criarInscricao} />
+          <FormNovaInscricao
+            pessoaId={pessoa.id}
+            anos={[anoAtual, anoAtual + 1]}
+            programas={programasAtivos}
+            acao={criarInscricao}
+          />
         </div>
       </Secao>
 

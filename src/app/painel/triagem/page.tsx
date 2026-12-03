@@ -5,6 +5,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { nomesAtivos } from "@/lib/listas";
 import { normalizarTexto } from "@/lib/mascaras";
 import { prisma } from "@/lib/prisma";
+import { listarProgramas } from "@/lib/programas-servidor";
 import { ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { FormularioTriagem } from "./formulario-triagem";
 import { ItemTriagemLinha } from "./item-triagem";
@@ -31,14 +32,16 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
       ? "TODAS"
       : Object.values(StatusTriagem).find((s) => s === valor) ?? "PENDENTE";
 
-  const [bairros, triagens, contagens] = await Promise.all([
+  const [bairros, programas, triagens, contagens] = await Promise.all([
     nomesAtivos("BAIRRO_ATENDIDO"),
+    listarProgramas({ somenteAtivos: true }),
     prisma.triagem.findMany({
       where: filtro === "TODAS" ? undefined : { status: filtro },
       // Pendentes: as mais antigas primeiro (fila). Demais: as mais recentes primeiro.
       orderBy: { criadoEm: filtro === "PENDENTE" ? "asc" : "desc" },
       include: {
         avaliadoPor: { select: { nome: true } },
+        programa: { select: { id: true, nome: true, codigo: true, ativo: true } },
         // Só o convite mais recente interessa para a situação exibida.
         convites: { orderBy: { criadoEm: "desc" }, take: 1 },
       },
@@ -66,7 +69,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Novo interessado</h2>
-        <FormularioTriagem bairros={bairros} />
+        <FormularioTriagem bairros={bairros} programas={programas} />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -98,6 +101,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
               <ItemTriagemLinha
                 key={t.id}
                 bairros={bairros}
+                programas={programas}
                 item={{
                   id: t.id,
                   nome: t.nome,

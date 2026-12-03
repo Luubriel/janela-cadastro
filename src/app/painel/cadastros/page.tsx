@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
-import { Programa, StatusInscricao, Turno } from "@/generated/prisma/enums";
+import { StatusInscricao, Turno } from "@/generated/prisma/enums";
 import { buscarIdsPorTermo, COOKIE_BUSCA } from "@/lib/busca-cadastros";
 import { exigirUsuario } from "@/lib/dal";
 import { formatarData, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_PROGRAMA, ROTULO_STATUS_INSCRICAO, ROTULO_TURNO } from "@/lib/rotulos";
+import { nomeComSituacao } from "@/lib/programas";
+import { listarProgramas } from "@/lib/programas-servidor";
+import { ROTULO_STATUS_INSCRICAO, ROTULO_TURNO } from "@/lib/rotulos";
 import { filtrarCadastros } from "./busca-actions";
 
 export const metadata: Metadata = { title: "Cadastros" };
@@ -23,6 +25,7 @@ const ARQUIVOS_EXPORTACAO: [string, string][] = [
   ["consentimentos", "Consentimentos (CSV)"],
   ["familia", "Membros da família (CSV)"],
   ["observacoes", "Observações técnicas (CSV)"],
+  ["programas", "Programas (CSV)"],
 ];
 
 const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -38,13 +41,15 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   // O termo vem do cookie curto gravado por `filtrarCadastros` (não da URL); `q=1` marca que há busca ativa.
   const busca =
     primeiro(sp.q) === "1" ? ((await cookies()).get(COOKIE_BUSCA)?.value ?? "").trim().slice(0, 100) : "";
-  const programa = doEnum(Programa, primeiro(sp.programa));
+  // O filtro lista todos os programas, inclusive os desativados (para consultar o histórico).
+  const programas = await listarProgramas();
+  const programa = programas.find((p) => p.id === primeiro(sp.programa))?.id;
   const status = doEnum(StatusInscricao, primeiro(sp.status));
   const turno = doEnum(Turno, primeiro(sp.turno));
   const paginaPedida = Math.max(1, Number.parseInt(primeiro(sp.pagina), 10) || 1);
 
   // Os filtros de programa, status e turno valem para a mesma inscrição do ano atual.
-  const filtroInscricao: Prisma.InscricaoWhereInput = { ano, programa, status, turno };
+  const filtroInscricao: Prisma.InscricaoWhereInput = { ano, programaId: programa, status, turno };
   const filtrandoInscricao = Boolean(programa || status || turno);
 
   const where: Prisma.PessoaWhereInput = {
@@ -68,7 +73,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       dataNascimento: true,
       telefonePrincipal: true,
       criadoEm: true,
-      inscricoes: { where: { ano }, select: { programa: true, status: true, turno: true } },
+      inscricoes: { where: { ano }, select: { programa: { select: { id: true, nome: true } }, status: true, turno: true } },
       consentimentos: {
         where: { tipo: "USO_IMAGEM" },
         orderBy: { aceitoEm: "desc" },
@@ -152,7 +157,12 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
             className="campo font-normal"
           />
         </label>
-        <Seletor nome="programa" rotulo="Programa" valor={programa} opcoes={ROTULO_PROGRAMA} />
+        <Seletor
+          nome="programa"
+          rotulo="Programa"
+          valor={programa}
+          opcoes={Object.fromEntries(programas.map((p) => [p.id, nomeComSituacao(p)]))}
+        />
         <Seletor nome="status" rotulo="Status" valor={status} opcoes={ROTULO_STATUS_INSCRICAO} />
         <Seletor nome="turno" rotulo="Turno" valor={turno} opcoes={ROTULO_TURNO} />
         <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-5">
@@ -241,7 +251,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   );
 }
 
-type InscricaoLinha = { programa: Programa; status: StatusInscricao; turno: Turno | null };
+type InscricaoLinha = { programa: { id: string; nome: string }; status: StatusInscricao; turno: Turno | null };
 
 /** Programa, status e turno: uma linha por inscrição do ano (quase sempre só uma). */
 function Celulas({ inscricoes, ano }: { inscricoes: InscricaoLinha[]; ano: number }) {
@@ -255,13 +265,13 @@ function Celulas({ inscricoes, ano }: { inscricoes: InscricaoLinha[]; ano: numbe
   const coluna = (f: (i: InscricaoLinha) => string) => (
     <td className="px-4 py-3">
       {inscricoes.map((i) => (
-        <div key={i.programa}>{f(i)}</div>
+        <div key={i.programa.id}>{f(i)}</div>
       ))}
     </td>
   );
   return (
     <>
-      {coluna((i) => ROTULO_PROGRAMA[i.programa])}
+      {coluna((i) => i.programa.nome)}
       {coluna((i) => ROTULO_STATUS_INSCRICAO[i.status])}
       {coluna((i) => (i.turno ? ROTULO_TURNO[i.turno] : "—"))}
     </>

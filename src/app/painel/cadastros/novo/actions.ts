@@ -1,6 +1,5 @@
 "use server";
 
-import { Programa } from "@/generated/prisma/enums";
 import { registrarLog } from "@/lib/auditoria";
 import {
   cpfJaCadastrado,
@@ -13,6 +12,7 @@ import {
 import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
+import { programaAtivo } from "@/lib/programas-servidor";
 
 /** Modo entrevista: a equipe preenche a ficha durante o atendimento. */
 export async function criarCadastroPainel(
@@ -21,12 +21,11 @@ export async function criarCadastroPainel(
 ): Promise<EstadoCadastro> {
   const usuario = await exigirUsuario();
 
-  const programa = String(formData.get("programa") ?? "");
-  if (!(Object.values(Programa) as string[]).includes(programa)) {
-    return { erro: "Escolha o programa.", etapa: 1 };
-  }
+  // Só programas ativos podem receber cadastro novo.
+  const programa = await programaAtivo(formData.get("programa"));
+  if (!programa) return { erro: "Escolha o programa.", etapa: 1 };
 
-  const validado = validarCadastro(formData.get("dados"), programa as Programa);
+  const validado = validarCadastro(formData.get("dados"), programa);
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
   const { dados } = validado;
 
@@ -34,7 +33,7 @@ export async function criarCadastroPainel(
 
   try {
     const pessoaId = await prisma.$transaction((tx) =>
-      criarPessoaComInscricao(tx, dados, programa as Programa, "PAINEL"),
+      criarPessoaComInscricao(tx, dados, programa.id, "PAINEL"),
     );
     await registrarLog(usuario.id, "CRIAR_PESSOA", "Pessoa", pessoaId);
   } catch (e) {

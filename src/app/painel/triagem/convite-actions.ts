@@ -35,14 +35,20 @@ export async function gerarConvite(
   const agora = new Date();
   const expiraEm = new Date(agora.getTime() + VALIDADE_CONVITE_DIAS * 24 * 60 * 60 * 1000);
 
-  // Transação com trava por triagem (mesma técnica das vagas): dois cliques simultâneos passam um de cada
+  // Transação com trava por triagem (pg_advisory_xact_lock): dois cliques simultâneos passam um de cada
   // vez, então nunca sobram dois links válidos. As checagens ficam dentro da trava.
   const r = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"convite-" + triagemId}))`;
 
-    const triagem = await tx.triagem.findUnique({ where: { id: triagemId } });
+    const triagem = await tx.triagem.findUnique({
+      where: { id: triagemId },
+      include: { programa: { select: { nome: true, ativo: true } } },
+    });
     if (!triagem) return { erro: "Triagem não encontrada." };
     if (triagem.status !== "APROVADA") return { erro: "Só é possível gerar convite para triagem aprovada." };
+    if (!triagem.programa.ativo) {
+      return { erro: `O programa ${triagem.programa.nome} está desativado. Reative-o em Configurações para enviar o convite.` };
+    }
 
     const usado = await tx.convite.findFirst({
       where: { triagemId, usadoEm: { not: null } },
@@ -57,7 +63,7 @@ export async function gerarConvite(
     const convite = await tx.convite.create({
       data: {
         tokenHash: hashToken(token),
-        programa: triagem.programa,
+        programaId: triagem.programaId,
         triagemId,
         criadoPorId: usuario.id,
         expiraEm,

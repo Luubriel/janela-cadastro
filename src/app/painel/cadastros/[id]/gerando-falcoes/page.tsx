@@ -7,6 +7,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { formatarData } from "@/lib/formatar";
 import { camposParaGF } from "@/lib/gerando-falcoes";
 import { prisma } from "@/lib/prisma";
+import { CODIGO_DECOLAGEM } from "@/lib/programas";
 import { marcarGerandoFalcoes } from "../actions";
 import { FormGerandoFalcoes } from "../controles";
 import { ListaCopiar } from "./copiar";
@@ -21,7 +22,8 @@ export default async function PaginaResumoGF({ params }: PageProps<"/painel/cada
     where: { id },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
-      inscricoes: { where: { programa: "MULHERES" }, orderBy: { ano: "desc" }, take: 1 },
+      // A parceria com a Gerando Falcões é das participantes do Decolagem (ver `programas.ts`).
+      inscricoes: { where: { programa: { codigo: CODIGO_DECOLAGEM } }, orderBy: { ano: "desc" }, take: 1 },
     },
   });
   if (!pessoa || pessoa.inscricoes.length === 0) notFound();

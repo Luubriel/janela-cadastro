@@ -33,6 +33,7 @@ src/
       cadastros/         lista, novo, ficha [id], edição, resumo Gerando Falcões, exportar (Route Handler)
       usuarios/          gestão da equipe (ADMIN)
       listas/            CRAS, UBS e bairros atendidos (ADMIN)
+      configuracoes/programas/   programas: criar, renomear, ativar/desativar (ADMIN)
       minha-conta/       troca de senha
   components/
     formulario-cadastro.tsx   formulário em 6 etapas (usado no convite e no painel)
@@ -40,12 +41,13 @@ src/
     dal.ts               verificação de login e papéis
     sessao.ts, senha.ts, token.ts   sessões, hash de senha, tokens
     limite-login.ts      limite de tentativas de login (tabela tentativa_login)
-    faixa-etaria.ts      faixa etária do programa Famílias (6 a 11 anos e 11 meses)
+    faixa-etaria.ts      datas e idade (fuso de São Paulo)
+    programa-scfv.ts     exceção fixa do SCFV: turno e aviso de faixa etária (6 a 11 anos e 11 meses)
+    programas.ts, programas-servidor.ts   tipos, códigos internos (SCFV, DECOLAGEM) e consulta dos programas
     duplicidade.ts       alerta de possível cadastro duplicado
     erro-log.ts          resumo de erros sem dados pessoais para o log do servidor
     auditoria.ts         registro de ações (log)
     cadastro.ts, cadastro-ficha.ts, cadastro-servidor.ts   validação e gravação da ficha
-    vagas.ts             controle de vagas (trava por turno)
     csv.ts, zip.ts       montagem de CSV seguro e do ZIP do backup (sem dependências)
     gerando-falcoes.ts   campos do resumo para a Gerando Falcões
     termos.ts            textos e versão dos termos
@@ -111,9 +113,11 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 - Ao **trocar a senha**, as outras sessões da pessoa são apagadas (a atual continua). Ao **sair**, a sessão é apagada do banco.
 - Papéis: `ADMIN`, `TECNICO` e `EQUIPE` (veja [seguranca-e-lgpd.md](seguranca-e-lgpd.md)).
 
-## Controle de vagas
+## Programas e a exceção do SCFV
 
-Os limites de vagas ficam na tabela `limite_vagas` (programa, ano e, em Famílias, turno), editável pelo Administrador em **Configurações** (`/painel/configuracoes/vagas`, com log `ALTERAR_LIMITE_VAGAS`). Programa e ano sem limite cadastrado não têm trava. Ao aprovar ou trocar o turno, o sistema usa uma transação com `pg_advisory_xact_lock` por programa, ano e turno (`src/lib/vagas.ts`), lê o limite do banco e só então conta as inscrições ativas; a edição do limite usa a mesma trava. Assim, duas aprovações ao mesmo tempo não passam do limite, e o limite nunca fica abaixo das vagas já ocupadas. Como o PostgreSQL trata NULL como distinto em UNIQUE, a unicidade de programa+ano sem turno (Mulheres e 50+) vem de um índice parcial na migração.
+Os programas ficam na tabela `programa`, mantida pelo Administrador em **Configurações** (`/painel/configuracoes/programas`, com logs `CRIAR_PROGRAMA` e `ALTERAR_PROGRAMA`). Cada programa tem só nome e situação (ativo ou desativado); nada é apagado, para manter o histórico, e as listas de escolha (triagem, cadastro e nova inscrição) mostram só os ativos. Não há limite de vagas: a aprovação ativa a inscrição direto, e a lista de espera é um status que a equipe usa quando quiser.
+
+O campo `codigo` (não editável na tela) marca os dois comportamentos internos: `SCFV`, a única regra fixa por programa (turno na aprovação e aviso, sem bloqueio, se a idade estiver fora de 6 a 11 anos e 11 meses), centralizada em `src/lib/programa-scfv.ts`; e `DECOLAGEM`, que mostra o resumo e a marcação da Gerando Falcões (parceria das mulheres desse programa; não é validação). Como o nome pode mudar, o código nunca depende dele.
 
 ## Hospedagem
 

@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Programa, StatusInscricao, Turno } from "@/generated/prisma/enums";
+import { StatusInscricao, Turno } from "@/generated/prisma/enums";
 import { COOKIE_BUSCA } from "@/lib/busca-cadastros";
 import { exigirUsuario } from "@/lib/dal";
 
@@ -24,13 +24,15 @@ export async function filtrarCadastros(formData: FormData) {
 
   const params = new URLSearchParams();
   for (const [campo, validos] of [
-    ["programa", Object.values(Programa)],
     ["status", Object.values(StatusInscricao)],
     ["turno", Object.values(Turno)],
   ] as const) {
     const v = valorDe(formData, campo, validos);
     if (v) params.set(campo, v);
   }
+  // Programa: id de um programa existente (a página confere de novo; um id inválido é ignorado lá).
+  const programa = String(formData.get("programa") ?? "");
+  if (/^[0-9a-f-]{1,64}$/i.test(programa)) params.set("programa", programa);
 
   const jar = await cookies();
   if (termo) {

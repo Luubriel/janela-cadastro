@@ -6,7 +6,7 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 
 - **Contexto**: MySQL era a alternativa mais conhecida, mas a hospedagem gratuita planejada (Neon) é PostgreSQL, e o modelo usa listas e busca sem acento.
 - **Decisão**: usar **PostgreSQL** com Prisma.
-- **Consequências**: arrays nativos (rede de apoio, benefícios, instalações), extensão `unaccent` na busca por nome, restrições únicas e travas de transação (`pg_advisory_xact_lock`) para as vagas. Hospedagem gratuita viável. Quem só conhece MySQL precisa de um pequeno aprendizado.
+- **Consequências**: arrays nativos (rede de apoio, benefícios, instalações), extensão `unaccent` na busca por nome, restrições únicas e travas de transação (`pg_advisory_xact_lock`) para os convites. Hospedagem gratuita viável. Quem só conhece MySQL precisa de um pequeno aprendizado.
 
 ## 2. Login próprio, sem biblioteca de autenticação
 
@@ -18,13 +18,13 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 
 - **Contexto**: o Next.js 16 oferece Cache Components, que guarda partes das páginas. O sistema é um painel com dados pessoais e deve sempre mostrar o estado atual do banco.
 - **Decisão**: manter desligado (`next.config.ts`); as páginas são geradas a cada acesso.
-- **Consequências**: nenhum dado de atendido fica em cache do servidor ou do navegador, e as vagas mostradas são sempre atuais. Perde-se um pouco de desempenho, irrelevante para o volume da ONG.
+- **Consequências**: nenhum dado de atendido fica em cache do servidor ou do navegador, e as contagens mostradas são sempre atuais. Perde-se um pouco de desempenho, irrelevante para o volume da ONG.
 
 ## 4. Convite em vez de formulário público
 
 - **Contexto**: um formulário aberto na internet receberia cadastros de pessoas fora da área, duplicados e spam, e exporia dados sensíveis a abuso. A ONG precisa antes do **estudo de território**.
 - **Decisão**: o formulário só abre por **link único**, gerado após a triagem aprovada, enviado pelo WhatsApp, válido por 7 dias e de uso único.
-- **Consequências**: a ONG controla quem se cadastra e as vagas. A pessoa não precisa de conta. Há uma etapa a mais para a equipe (triagem), e o formulário curto de interesse no site fica como trabalho futuro (issue #18).
+- **Consequências**: a ONG controla quem se cadastra. A pessoa não precisa de conta. Há uma etapa a mais para a equipe (triagem), e o formulário curto de interesse no site fica como trabalho futuro (issue #18).
 
 ## 5. Ficha baseada no papel, com remoção da religião
 
@@ -65,3 +65,15 @@ Formato simples: **contexto**, **decisão**, **consequências**.
   - **Famílias**: rótulos "Escola onde a criança estuda" e "Série/ano" (opcionais) e novo campo **"Período em que a criança estuda"** (Manhã, Tarde, Integral, Não estuda), guardado como enum \`PeriodoEscolar\` em \`pessoa.periodoEscolar\` (e não texto livre) para permitir filtros e a dica sem ambiguidade. Aparece na ficha e no CSV e, ao aprovar a inscrição, vira uma **dica** ("estuda de manhã: sugerir o turno da tarde"). O turno nunca é escolhido automaticamente.
 - **Ainda a confirmar com a ONG**: se "renda mensal" é a da própria pessoa ou a renda familiar total (por ora, continua a renda familiar total, com a soma sugerida das rendas da família) e se escola e série serão obrigatórias em Famílias (por ora, opcionais).
 - **Consequências**: a migração de remoção apaga os valores já gravados de gasto com transporte, sem volta; a produção ainda não tinha cadastros reais e a demonstração tem só dados fictícios.
+
+## 11. Programas configuráveis, sem limite de vagas (exceção fixa: SCFV)
+
+- **Contexto**: na visita de 27/11/2026 a ONG disse que quer criar novos programas e que **não precisa de limite de vagas**. Em 03/12 o autor revisou a proposta: os programas são abertos ("será algo aberto para o usuário inserir mais"), sem regras por programa, com uma exceção fixa, o **SCFV**, pelo qual a unidade começou. O antigo Famílias (crianças) passa a ser o SCFV; Mulheres vira **Decolagem**; 50+ fica desativado (volta só em 2027); surgem **Famílias** (cadastro geral, para quem fica sem programa se outro encerrar) e **Programa do Leite**.
+- **Decisão**:
+  - O enum `Programa` vira a tabela `programa` (nome, ativo, ordem e um `codigo` interno, não editável), mantida pelo Administrador em Configurações > Programas (criar, renomear, ativar/desativar; nada é apagado). As listas de escolha mostram só os programas ativos; os filtros da lista de cadastros mostram todos, marcando os desativados, para consultar o histórico.
+  - **Exceção do SCFV** (identificado por `codigo = 'SCFV'`), centralizada em `src/lib/programa-scfv.ts`: turno na aprovação e **aviso** (sem bloqueio) de faixa etária de 6 a 11 anos e 11 meses. A obrigatoriedade de ter criança na composição familiar entra no mesmo módulo na #44.
+  - **Decolagem** recebe `codigo = 'DECOLAGEM'` só para manter o resumo e a marcação da Gerando Falcões onde a parceria existe (as mulheres desse programa). Não é regra de validação.
+  - **Limites de vagas removidos** (desfaz a #33): tabela `limite_vagas`, tela de configuração, trava na aprovação e os textos "x / limite". A aprovação ativa a inscrição direto; o painel mostra quantos atendidos ativos há por programa e, no SCFV, por turno. A lista de espera continua como status, sem trava.
+  - Migração em duas etapas (aditiva antes do deploy, destrutiva depois), com um gatilho provisório que sincroniza o enum antigo e a nova coluna enquanto os dois códigos podem estar no ar (ver [modelo-de-dados.md](modelo-de-dados.md#histórico-do-enum-programa-à-tabela-programa-45)).
+- **Consequências**: a ONG cria programas sem depender de programador. Regras específicas por programa continuam exigindo código (hoje só o SCFV), o que é intencional: o sistema fica simples. A migração destrutiva apaga os limites de vagas cadastrados, sem volta; a produção não tinha cadastros reais e a demonstração tem só dados fictícios.
+

@@ -2,16 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { Programa, Turno } from "@/generated/prisma/enums";
+import { Turno } from "@/generated/prisma/enums";
 import { registrarLog } from "@/lib/auditoria";
 import { dataValida } from "@/lib/cadastro";
 import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
-import { foraDaFaixaFamilias, hojeSaoPaulo, idadeNaData, isoDeDataUtc, mensagemForaDaFaixa } from "@/lib/faixa-etaria";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
+import { programaAtivo } from "@/lib/programas-servidor";
+import { usaTurno } from "@/lib/programa-scfv";
+import { ehDecolagem } from "@/lib/programas";
 import { VERSAO_TERMOS } from "@/lib/termos";
-import { travarVagas, vagasRestantes } from "@/lib/vagas";
 
 export type EstadoAcao = { erro?: string; sucesso?: string } | undefined;
 
@@ -25,7 +25,10 @@ function atualizarTela(pessoaId: string) {
   revalidatePath("/painel");
 }
 
-/** Aprova uma pré-inscrição (ou tira da lista de espera / reativa) e ativa, respeitando as vagas do turno. */
+/**
+ * Aprova uma pré-inscrição (ou tira da lista de espera / reativa) e ativa. Não há limite de vagas
+ * (decisão da ONG, #45). No SCFV, a aprovação pede o turno; a faixa etária é só aviso na ficha.
+ */
 export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("inscricaoId"));
@@ -33,46 +36,28 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
   const reativando = formData.get("reativar") === "1";
 
   try {
-    const r = await prisma.$transaction(async (tx) => {
-      const insc = await tx.inscricao.findUnique({ where: { id: id.data } });
-      if (!insc) return { erro: "Inscrição não encontrada." };
-      if (insc.status === "ATIVA") return { erro: "Esta inscrição já está ativa." };
-
-      let turno: Turno | null = null;
-      if (insc.programa === "FAMILIAS") {
-        const t = TurnoSchema.safeParse(formData.get("turno"));
-        if (!t.success) return { erro: t.error.issues[0].message };
-        turno = t.data;
-        // Data de referência: a da aprovação (hoje). TODO(#1): exceção justificada do técnico, se a ONG quiser.
-        const pessoa = await tx.pessoa.findUnique({ where: { id: insc.pessoaId }, select: { dataNascimento: true } });
-        if (!pessoa) return { erro: "Cadastro não encontrado." };
-        const nasc = isoDeDataUtc(pessoa.dataNascimento);
-        const hoje = hojeSaoPaulo();
-        if (foraDaFaixaFamilias(nasc, hoje)) {
-          return { erro: `${mensagemForaDaFaixa(idadeNaData(nasc, hoje))} Confira a data de nascimento na ficha antes de aprovar.` };
-        }
-      }
-
-      // Limite configurado em Configurações > Vagas (sem limite cadastrado = sem trava).
-      await travarVagas(tx, insc.programa, insc.ano, turno);
-      const restantes = await vagasRestantes(tx, insc.programa, insc.ano, turno);
-      if (restantes !== null && restantes <= 0) {
-        return {
-          erro: turno
-            ? `O turno da ${ROTULO_TURNO[turno].toLowerCase()} está cheio. Escolha o outro turno ou coloque em lista de espera.`
-            : `As vagas de ${ROTULO_PROGRAMA[insc.programa]} em ${insc.ano} estão esgotadas. Coloque em lista de espera.`,
-        };
-      }
-
-      await tx.inscricao.update({
-        where: { id: insc.id },
-        data: { status: "ATIVA", turno, aprovadoPorId: usuario.id, aprovadoEm: new Date() },
-      });
-      return { pessoaId: insc.pessoaId };
+    const insc = await prisma.inscricao.findUnique({
+      where: { id: id.data },
+      include: { programa: { select: { codigo: true } } },
     });
-    if ("erro" in r) return { erro: r.erro };
-    await registrarLog(usuario.id, reativando ? "ALTERAR_INSCRICAO" : "APROVAR_INSCRICAO", "Inscricao", id.data);
-    atualizarTela(r.pessoaId);
+    if (!insc) return { erro: "Inscrição não encontrada." };
+    if (insc.status === "ATIVA") return { erro: "Esta inscrição já está ativa." };
+
+    let turno: Turno | null = null;
+    if (usaTurno(insc.programa)) {
+      const t = TurnoSchema.safeParse(formData.get("turno"));
+      if (!t.success) return { erro: t.error.issues[0].message };
+      turno = t.data;
+    }
+
+    // A condição de status vai no próprio update: dois cliques ao mesmo tempo não aprovam duas vezes.
+    const { count } = await prisma.inscricao.updateMany({
+      where: { id: insc.id, status: { not: "ATIVA" } },
+      data: { status: "ATIVA", turno, aprovadoPorId: usuario.id, aprovadoEm: new Date() },
+    });
+    if (count === 0) return { erro: "Esta inscrição já está ativa." };
+    await registrarLog(usuario.id, reativando ? "ALTERAR_INSCRICAO" : "APROVAR_INSCRICAO", "Inscricao", insc.id);
+    atualizarTela(insc.pessoaId);
     return { sucesso: reativando ? "Inscrição reativada." : "Inscrição aprovada." };
   } catch (e) {
     console.error("Falha ao ativar inscrição:", erroParaLog(e));
@@ -80,7 +65,7 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
   }
 }
 
-/** Coloca a inscrição em lista de espera (por exemplo, quando o turno está cheio). */
+/** Coloca a inscrição em lista de espera (a equipe decide; não há trava de vagas). */
 export async function colocarEmListaEspera(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("inscricaoId"));
@@ -98,7 +83,7 @@ export async function colocarEmListaEspera(_e: EstadoAcao, formData: FormData): 
   return { sucesso: "Inscrição colocada em lista de espera." };
 }
 
-/** Troca o turno de uma inscrição ativa em Famílias, respeitando as vagas do novo turno. */
+/** Troca o turno de uma inscrição ativa no SCFV. */
 export async function trocarTurno(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("inscricaoId"));
@@ -106,29 +91,18 @@ export async function trocarTurno(_e: EstadoAcao, formData: FormData): Promise<E
   if (!id.success) return { erro: ERRO_GENERICO };
   if (!t.success) return { erro: t.error.issues[0].message };
 
-  try {
-    const r = await prisma.$transaction(async (tx) => {
-      const insc = await tx.inscricao.findUnique({ where: { id: id.data } });
-      if (!insc || insc.programa !== "FAMILIAS" || insc.status !== "ATIVA") {
-        return { erro: "Só é possível trocar o turno de uma inscrição ativa em Famílias." };
-      }
-      if (insc.turno === t.data) return { erro: "A criança já está neste turno." };
-      await travarVagas(tx, insc.programa, insc.ano, t.data);
-      const restantes = await vagasRestantes(tx, insc.programa, insc.ano, t.data, insc.id);
-      if (restantes !== null && restantes <= 0) {
-        return { erro: `O turno da ${ROTULO_TURNO[t.data].toLowerCase()} está cheio.` };
-      }
-      await tx.inscricao.update({ where: { id: insc.id }, data: { turno: t.data } });
-      return { pessoaId: insc.pessoaId };
-    });
-    if ("erro" in r) return { erro: r.erro };
-    await registrarLog(usuario.id, "ALTERAR_INSCRICAO", "Inscricao", id.data);
-    atualizarTela(r.pessoaId);
-    return { sucesso: "Turno alterado." };
-  } catch (e) {
-    console.error("Falha ao trocar turno:", erroParaLog(e));
-    return { erro: ERRO_GENERICO };
+  const insc = await prisma.inscricao.findUnique({
+    where: { id: id.data },
+    include: { programa: { select: { codigo: true } } },
+  });
+  if (!insc || !usaTurno(insc.programa) || insc.status !== "ATIVA") {
+    return { erro: "Só é possível trocar o turno de uma inscrição ativa no SCFV." };
   }
+  if (insc.turno === t.data) return { erro: "A criança já está neste turno." };
+  await prisma.inscricao.update({ where: { id: insc.id }, data: { turno: t.data } });
+  await registrarLog(usuario.id, "ALTERAR_INSCRICAO", "Inscricao", insc.id);
+  atualizarTela(insc.pessoaId);
+  return { sucesso: "Turno alterado." };
 }
 
 export async function desligarInscricao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
@@ -143,13 +117,16 @@ export async function desligarInscricao(_e: EstadoAcao, formData: FormData): Pro
   return { sucesso: "Inscrição desligada." };
 }
 
-/** Mulheres: registra (ou limpa) a data em que também foi lançada no sistema da Gerando Falcões. */
+/** Decolagem: registra (ou limpa) a data em que também foi lançada no sistema da Gerando Falcões. */
 export async function marcarGerandoFalcoes(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("inscricaoId"));
   if (!id.success) return { erro: ERRO_GENERICO };
-  const insc = await prisma.inscricao.findUnique({ where: { id: id.data } });
-  if (!insc || insc.programa !== "MULHERES") return { erro: "Este registro vale só para o programa Mulheres." };
+  const insc = await prisma.inscricao.findUnique({
+    where: { id: id.data },
+    include: { programa: { select: { codigo: true } } },
+  });
+  if (!insc || !ehDecolagem(insc.programa)) return { erro: "Este registro vale só para o programa Decolagem." };
 
   let data: Date | null = null;
   if (formData.get("desmarcar") !== "1") {
@@ -165,7 +142,7 @@ export async function marcarGerandoFalcoes(_e: EstadoAcao, formData: FormData): 
 
 const NovaInscricaoSchema = z.object({
   pessoaId: Id,
-  programa: z.enum(Programa, { error: "Escolha o programa." }),
+  programa: z.string({ error: "Escolha o programa." }).min(1, { error: "Escolha o programa." }).max(64),
   ano: z.coerce.number().int().min(2020).max(2100, { error: "Ano inválido." }),
 });
 
@@ -182,9 +159,13 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
 
   const pessoa = await prisma.pessoa.findUnique({ where: { id: pessoaId }, select: { id: true } });
   if (!pessoa) return { erro: "Cadastro não encontrado." };
+  // Inscrição nova só em programa ativo.
+  if (!(await programaAtivo(programa))) return { erro: "Escolha o programa." };
 
   try {
-    const nova = await prisma.inscricao.create({ data: { pessoaId, programa, ano, status: "PRE_INSCRITA" } });
+    const nova = await prisma.inscricao.create({
+      data: { pessoaId, programaId: programa, ano, status: "PRE_INSCRITA" },
+    });
     await registrarLog(usuario.id, "ALTERAR_INSCRICAO", "Inscricao", nova.id);
   } catch (e) {
     if ((e as { code?: string })?.code === "P2002") {

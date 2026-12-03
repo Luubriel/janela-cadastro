@@ -3,7 +3,6 @@ import { FormularioCadastro } from "@/components/formulario-cadastro";
 import { Logo } from "@/components/logo";
 import { sugestoesDoFormulario } from "@/lib/listas";
 import { prisma } from "@/lib/prisma";
-import { ROTULO_PROGRAMA } from "@/lib/rotulos";
 import { hashToken } from "@/lib/token";
 import { enviarCadastroConvite } from "./actions";
 
@@ -22,7 +21,7 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
 
   const convite = await prisma.convite.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { programa: true, expiraEm: true, usadoEm: true },
+    select: { programa: { select: { id: true, nome: true, codigo: true, ativo: true } }, expiraEm: true, usadoEm: true },
   });
   const valido = convite && !convite.usadoEm && convite.expiraEm > new Date();
   // Só os nomes das opções ativas vão para esta página pública.
@@ -39,7 +38,7 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
               <>
                 <h1 className="text-2xl leading-tight font-bold">Cadastro</h1>
                 <p className="text-gray-700">
-                  Programa: <strong>{ROTULO_PROGRAMA[convite.programa]}</strong>
+                  Programa: <strong>{convite.programa.nome}</strong>
                 </p>
               </>
             ) : (

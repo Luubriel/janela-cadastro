@@ -3,8 +3,7 @@
 
 export const VERSAO_TERMOS = "2026-11-v1";
 
-// TODO: os itens 3 e 4 (grupo de responsáveis e rede regular de ensino) podem valer só para
-// o programa Famílias; aguardando a resposta da ONG (issue #1).
+// O termo de condicionalidades vale igual para todos os programas (resposta da ONG, visita de 27/11/2026).
 export const CONDICIONALIDADES = {
   introducao:
     "Declaro ter sido devidamente orientado(a) sobre as condicionalidades para o atendimento na Associação Janela para o Futuro:",
@@ -32,13 +31,14 @@ export const USO_IMAGEM = {
   titulo: "Uso de imagem",
   texto:
     "Autorizo a Associação Janela para o Futuro a usar fotos e vídeos em suas redes sociais, site e materiais de divulgação, sem fins comerciais (ECA e LGPD, art. 14). Esta autorização é opcional, não afeta o atendimento e pode ser retirada a qualquer momento.",
-  textoFamilias:
+  // SCFV: a ficha é da criança, então quem autoriza é o responsável legal.
+  textoCrianca:
     "O(a) atendido(a) é criança ou adolescente: quem autoriza é o pai, a mãe ou o responsável legal. Autorizo a Associação Janela para o Futuro a usar fotos e vídeos do(a) atendido(a) em suas redes sociais, site e materiais de divulgação, sem fins comerciais (ECA e LGPD, art. 14). Esta autorização é opcional, não afeta o atendimento e pode ser retirada a qualquer momento.",
 };
 
 export const ROTULO_NOME_ACEITE = {
   padrao: "Nome de quem está aceitando",
-  familias: "Nome do(a) responsável que está aceitando",
+  crianca: "Nome do(a) responsável que está aceitando",
 };
 
 // Política de privacidade (/privacidade). Ao mudar o texto da página, aumente a versão e a data.

@@ -38,7 +38,6 @@ model Usuario {
   inscricoesAprovadas Inscricao[]
   observacoes         ObservacaoTecnica[]
   logs                LogAuditoria[]
-  limitesVagas        LimiteVagas[]
 
   @@map("usuario")
 }
@@ -60,10 +59,25 @@ model Sessao {
 // Programas, triagem e convite
 // =====================================================================
 
-enum Programa {
-  MULHERES
-  FAMILIAS
-  MAIS_50
+// Programas da ONG, mantidos pelo Admin (Configurações > Programas): só nome e ativo, sem regras por
+// programa. Nada é apagado, para manter o histórico. A única exceção fixa é o SCFV (turno e aviso de
+// faixa etária), identificado pelo `codigo`; ver src/lib/programa-scfv.ts.
+// O nome é único sem diferenciar maiúsculas: índice "programa_nome_minusculo_key" em lower(nome),
+// criado na migração SQL (o Prisma não representa índice por expressão).
+model Programa {
+  id       String   @id @default(uuid())
+  nome     String
+  ativo    Boolean  @default(true)
+  ordem    Int? // ordem de exibição nas listas; sem ordem, vem depois, por nome
+  // Só para comportamentos internos ("SCFV", "DECOLAGEM"). Não aparece nem é editado na tela.
+  codigo   String?  @unique
+  criadoEm DateTime @default(now())
+
+  triagens   Triagem[]
+  convites   Convite[]
+  inscricoes Inscricao[]
+
+  @@map("programa")
 }
 
 enum OrigemInteresse {
@@ -89,7 +103,8 @@ model Triagem {
   telefone      String
   cep           String?
   bairro        String?
-  programa      Programa
+  programaId    String
+  programa      Programa        @relation(fields: [programaId], references: [id])
   origem        OrigemInteresse @default(PRESENCIAL)
   status        StatusTriagem   @default(PENDENTE)
   observacao    String?
@@ -108,7 +123,8 @@ model Triagem {
 model Convite {
   id          String    @id @default(uuid())
   tokenHash   String    @unique
-  programa    Programa
+  programaId  String
+  programa    Programa  @relation(fields: [programaId], references: [id])
   triagemId   String?
   triagem     Triagem?  @relation(fields: [triagemId], references: [id])
   criadoPorId String
@@ -245,7 +261,7 @@ model Pessoa {
   deficienciaQual   String?
   ubsReferencia     String?
 
-  // --- Crianças (programa Famílias; a ficha é da criança) ---
+  // --- Crianças (programa SCFV; hoje a ficha é da criança, ver #44) ---
   escola         String?
   serie          String?
   periodoEscolar PeriodoEscolar? // ajuda a equipe a escolher o turno na ONG (contraturno)
@@ -310,38 +326,21 @@ model Inscricao {
   id                         String          @id @default(uuid())
   pessoaId                   String
   pessoa                     Pessoa          @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
-  programa                   Programa
+  programaId                 String
+  programa                   Programa        @relation(fields: [programaId], references: [id])
   ano                        Int
-  turno                      Turno? // usado no programa FAMILIAS (o limite de vagas é por turno)
+  turno                      Turno? // só no SCFV (manhã ou tarde na ONG)
   status                     StatusInscricao @default(PRE_INSCRITA)
-  // Data em que a equipe também lançou a pessoa no sistema da Gerando Falcões.
+  // Data em que a equipe também lançou a pessoa no sistema da Gerando Falcões (programa Decolagem).
   cadastradaGerandoFalcoesEm DateTime?
   aprovadoPorId              String?
   aprovadoPor                Usuario?        @relation(fields: [aprovadoPorId], references: [id])
   aprovadoEm                 DateTime?
   criadoEm                   DateTime        @default(now())
 
-  @@unique([pessoaId, programa, ano])
-  @@index([programa, ano, status])
+  @@unique([pessoaId, programaId, ano])
+  @@index([programaId, ano, status])
   @@map("inscricao")
-}
-
-// Limite de vagas ativas por programa + ano (+ turno, em Famílias). Sem linha = sem limite.
-// Atenção: no PostgreSQL NULL é distinto em UNIQUE, então o @@unique abaixo só protege quando
-// `turno` é preenchido. A unicidade de (programa, ano) com turno NULL (Mulheres, 50+) vem de um
-// índice parcial criado na migração SQL (limite_vagas_programa_ano_sem_turno_key).
-model LimiteVagas {
-  id              String   @id @default(uuid())
-  programa        Programa
-  ano             Int
-  turno           Turno?
-  vagas           Int
-  atualizadoPorId String?
-  atualizadoPor   Usuario? @relation(fields: [atualizadoPorId], references: [id])
-  atualizadoEm    DateTime @updatedAt
-
-  @@unique([programa, ano, turno])
-  @@map("limite_vagas")
 }
 
 enum TipoConsentimento {

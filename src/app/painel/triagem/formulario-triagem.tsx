@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { OrigemInteresse, Programa } from "@/generated/prisma/enums";
+import { OrigemInteresse } from "@/generated/prisma/enums";
 import { mascaraCep, mascaraTelefone } from "@/lib/mascaras";
-import { ROTULO_ORIGEM, ROTULO_PROGRAMA } from "@/lib/rotulos";
+import type { ProgramaOpcao } from "@/lib/programas";
+import { ROTULO_ORIGEM } from "@/lib/rotulos";
 import { criarTriagem, editarTriagem, type EstadoTriagem } from "./actions";
 
 export type DadosTriagem = {
@@ -12,7 +13,7 @@ export type DadosTriagem = {
   telefone: string;
   cep: string | null;
   bairro: string | null;
-  programa: Programa;
+  programa: ProgramaOpcao;
   origem: OrigemInteresse;
 };
 
@@ -21,8 +22,11 @@ export function FormularioTriagem({
   triagem,
   aoConcluir,
   bairros = [],
+  programas,
 }: {
   triagem?: DadosTriagem;
+  /** Programas ativos. Na correção, o programa atual também aparece, mesmo se tiver sido desativado. */
+  programas: ProgramaOpcao[];
   aoConcluir?: () => void;
   /** Bairros ativos da área de atendimento, sugeridos no campo bairro. */
   bairros?: string[];
@@ -43,9 +47,12 @@ export function FormularioTriagem({
     telefone: v?.telefone ?? triagem?.telefone ?? "",
     cep: v?.cep ?? triagem?.cep ?? "",
     bairro: v?.bairro ?? triagem?.bairro ?? "",
-    programa: v?.programa ?? triagem?.programa ?? "",
+    programa: v?.programa ?? triagem?.programa.id ?? "",
     origem: v?.origem ?? triagem?.origem ?? "PRESENCIAL",
   };
+
+  const opcoes =
+    triagem && !programas.some((p) => p.id === triagem.programa.id) ? [...programas, triagem.programa] : programas;
 
   return (
     // key: após sucesso o formulário é remontado e os campos são limpos.
@@ -97,9 +104,9 @@ export function FormularioTriagem({
           <option value="" disabled>
             Selecione...
           </option>
-          {Object.values(Programa).map((p) => (
-            <option key={p} value={p}>
-              {ROTULO_PROGRAMA[p]}
+          {opcoes.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nome}
             </option>
           ))}
         </select>

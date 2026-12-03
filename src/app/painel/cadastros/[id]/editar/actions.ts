@@ -13,6 +13,7 @@ import {
 import { exigirUsuario } from "@/lib/dal";
 import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
+import { CODIGO_SCFV, ehScfv } from "@/lib/programa-scfv";
 
 /** Edita a ficha de quem já está cadastrado. Consentimentos e inscrições não são tocados. */
 export async function editarCadastro(_estado: EstadoCadastro, formData: FormData): Promise<EstadoCadastro> {
@@ -25,7 +26,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
         select: {
           id: true,
           anonimizadaEm: true,
-          inscricoes: { select: { programa: true } },
+          inscricoes: { select: { programa: { select: { codigo: true } } } },
           consentimentos: {
             where: { tipo: "DADOS_SENSIVEIS" },
             orderBy: { aceitoEm: "desc" },
@@ -38,8 +39,8 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
   if (!pessoa) return { erro: "Cadastro não encontrado." };
   if (pessoa.anonimizadaEm) return { erro: "Este cadastro foi anonimizado e não pode ser editado." };
 
-  const programa = pessoa.inscricoes.find((i) => i.programa === "FAMILIAS")?.programa ??
-    pessoa.inscricoes[0]?.programa ?? "MULHERES";
+  // Com inscrição no SCFV, valem os campos da criança (escola, série, período); ver `programa-scfv.ts`.
+  const programa = { codigo: pessoa.inscricoes.some((i) => ehScfv(i.programa)) ? CODIGO_SCFV : null };
   const consentimento = pessoa.consentimentos[0];
   const validado = validarCadastro(formData.get("dados"), programa, {
     dadosSensiveis: Boolean(consentimento?.aceito && !consentimento.revogadoEm),

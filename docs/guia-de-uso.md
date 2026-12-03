@@ -26,12 +26,12 @@ Se aparecer "E-mail ou senha incorretos", confira os dados. Depois de 5 tentativ
 
 ![Tela inicial do painel](imagens/02-painel-inicial.jpg)
 
-A tela inicial mostra quantas triagens estão pendentes, quantas pessoas estão cadastradas e quantas vagas já foram usadas em cada turno (por exemplo, 12 / 15).
+A tela inicial mostra quantas triagens estão pendentes, quantas pessoas estão cadastradas e quantos atendidos ativos há em cada programa no ano (no SCFV, também por turno). Não há limite de vagas no sistema.
 
 ## 2. Cadastrar um interessado e fazer a triagem
 
 1. No menu, clique em **Triagem**.
-2. Preencha o formulário do interessado: nome, telefone, CEP ou bairro, programa (Mulheres, Famílias ou 50+) e como a pessoa chegou até a ONG.
+2. Preencha o formulário do interessado: nome, telefone, CEP ou bairro, programa (a lista mostra os programas ativos, como SCFV, Decolagem, Famílias e Programa do Leite) e como a pessoa chegou até a ONG.
 3. Clique em **Cadastrar interessado**. A pessoa entra na fila como **Pendente**.
 
 ![Formulário de novo interessado](imagens/03-triagem-novo-interessado.jpg)
@@ -85,7 +85,7 @@ Para cadastrar uma pessoa **você mesmo** (por exemplo, no atendimento presencia
 Na ficha, na seção **Inscrições**:
 
 1. Clique em **Aprovar** para ativar a inscrição.
-2. No programa **Famílias**, escolha o **turno** (manhã ou tarde). Se a ficha tiver o período em que a criança estuda, a tela mostra uma **dica** (por exemplo, "estuda de manhã: sugerir o turno da tarde"); é só uma sugestão, quem decide é a equipe. Cada turno tem o limite de vagas definido pelo Administrador (hoje 15) e a tela mostra quantas ainda restam. Mulheres e 50+ também respeitam o limite, quando houver um cadastrado para o programa e o ano. Se estiver cheio, o sistema avisa; escolha o outro turno ou clique em **Colocar em lista de espera**.
+2. No **SCFV**, escolha o **turno** (manhã ou tarde). Se a ficha tiver o período em que a criança estuda, a tela mostra uma **dica** (por exemplo, "estuda de manhã: sugerir o turno da tarde"); é só uma sugestão, quem decide é a equipe. Os outros programas não têm turno. Não há limite de vagas: se a equipe preferir esperar, use **Colocar em lista de espera**.
 3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
 4. Para inscrever a mesma pessoa em outro programa ou em outro ano, use **Inscrever em outro programa ou ano** e clique em **Criar inscrição**.
 
@@ -94,7 +94,7 @@ Na ficha, na seção **Inscrições**:
 Avisos que a ficha pode mostrar antes de aprovar:
 
 - **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar; o sistema só avisa.
-- **Fora da faixa etária** (Famílias): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento estiver fora disso, a aprovação fica bloqueada; confira se a data está certa e corrija a ficha, se for o caso.
+- **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento estiver fora disso, a ficha mostra um **aviso**; a aprovação não é bloqueada (a ONG pode aceitar exceções). Confira se a data está certa e corrija a ficha, se for o caso.
 
 ### Consentimentos (técnico e administrador)
 
@@ -111,11 +111,11 @@ Observações **não podem ser editadas** depois de salvas. Cada vez que alguém
 
 ![Observações técnicas na ficha](imagens/10-observacoes-tecnicas.jpg)
 
-## 7. Lançar na Gerando Falcões (programa Mulheres)
+## 7. Lançar na Gerando Falcões (programa Decolagem)
 
 Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcões, o painel prepara um **resumo** para copiar.
 
-1. Na ficha de uma mulher inscrita em Mulheres, abra o **Resumo para a Gerando Falcões**.
+1. Na ficha de uma mulher inscrita no Decolagem, abra o **Resumo para a Gerando Falcões**.
 2. Cada informação tem um botão **Copiar**, e o botão **Copiar tudo** copia o resumo inteiro. Cole no sistema da parceira.
 3. Depois de lançar, volte à ficha, confira a **Data do lançamento** (digite no formato dia/mês/ano, por exemplo 26/11/2026, ou use o botão **Hoje**) e clique em **Marcar como lançada**. Para desfazer, use **Desmarcar**.
 
@@ -149,6 +149,13 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 3. Essas opções aparecem como sugestão nos formulários. Para tirar uma opção, use **Desativar** (os cadastros antigos não mudam).
 
 ![Listas configuráveis](imagens/14-listas.jpg)
+
+### Programas (administrador)
+
+1. No menu, clique em **Configurações**.
+2. Para criar um programa, digite o nome e clique em **Criar programa**. Para renomear, edite o nome e clique em **Salvar nome** (não pode haver dois programas com o mesmo nome).
+3. **Desativar** tira o programa da triagem, do cadastro e das novas inscrições; as inscrições antigas continuam iguais. **Reativar** devolve. Nada é apagado.
+4. O **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; Gerando Falcões no Decolagem). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los.
 
 ## 11. Trocar a senha
 

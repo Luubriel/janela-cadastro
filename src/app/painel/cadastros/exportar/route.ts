@@ -18,7 +18,6 @@ import {
   ROTULO_INSTALACAO,
   ROTULO_MORADIA,
   ROTULO_PERIODO_ESCOLAR,
-  ROTULO_PROGRAMA,
   ROTULO_REDE_APOIO,
   ROTULO_SIM_NAO,
   ROTULO_STATUS_INSCRICAO,
@@ -47,6 +46,7 @@ const GERADORES = {
   consentimentos: csvConsentimentos,
   familia: csvFamilia,
   observacoes: csvObservacoes,
+  programas: csvProgramas,
 } as const;
 type Arquivo = keyof typeof GERADORES;
 
@@ -152,13 +152,14 @@ async function csvInscricoes() {
     include: {
       pessoa: { select: { nomeCompleto: true, nomeSocial: true, cpf: true } },
       aprovadoPor: { select: { nome: true } },
+      programa: { select: { nome: true } },
     },
   });
   return montarCsv(
     ["ID da pessoa", "Pessoa", "Nome social", "CPF", "Programa", "Ano", "Turno", "Status", "Aprovado por", "Aprovado em", "Lançada na Gerando Falcões em"],
     inscricoes.map((i) => [
       i.pessoaId, i.pessoa.nomeCompleto, i.pessoa.nomeSocial, i.pessoa.cpf,
-      ROTULO_PROGRAMA[i.programa], i.ano, i.turno ? ROTULO_TURNO[i.turno] : "", ROTULO_STATUS_INSCRICAO[i.status],
+      i.programa.nome, i.ano, i.turno ? ROTULO_TURNO[i.turno] : "", ROTULO_STATUS_INSCRICAO[i.status],
       i.aprovadoPor?.nome, data(i.aprovadoEm), data(i.cadastradaGerandoFalcoesEm),
     ]),
   );
@@ -167,12 +168,12 @@ async function csvInscricoes() {
 async function csvTriagens() {
   const triagens = await prisma.triagem.findMany({
     orderBy: { criadoEm: "asc" },
-    include: { avaliadoPor: { select: { nome: true } } },
+    include: { avaliadoPor: { select: { nome: true } }, programa: { select: { nome: true } } },
   });
   return montarCsv(
     ["ID", "Nome", "Telefone", "CEP", "Bairro", "Programa", "Origem", "Status", "Observação", "Avaliado por", "Avaliado em", "Registrada em"],
     triagens.map((t) => [
-      t.id, t.nome, t.telefone, t.cep, t.bairro, ROTULO_PROGRAMA[t.programa], ROTULO_ORIGEM[t.origem],
+      t.id, t.nome, t.telefone, t.cep, t.bairro, t.programa.nome, ROTULO_ORIGEM[t.origem],
       ROTULO_STATUS_TRIAGEM[t.status], t.observacao, t.avaliadoPor?.nome, dataHora(t.avaliadoEm), dataHora(t.criadoEm),
     ]),
   );
@@ -216,5 +217,16 @@ async function csvObservacoes() {
   return montarCsv(
     ["ID da pessoa", "Pessoa", "Observação", "Autor", "Registrada em"],
     observacoes.map((o) => [o.pessoaId, o.pessoa.nomeCompleto, o.texto, o.autor.nome, dataHora(o.criadoEm)]),
+  );
+}
+
+/** Programas cadastrados pelo Admin (o backup fica completo: as inscrições citam o programa pelo nome). */
+async function csvProgramas() {
+  const programas = await prisma.programa.findMany({
+    orderBy: [{ ordem: { sort: "asc", nulls: "last" } }, { nome: "asc" }],
+  });
+  return montarCsv(
+    ["ID", "Nome", "Situação", "Criado em"],
+    programas.map((p) => [p.id, p.nome, p.ativo ? "Ativo" : "Desativado", data(p.criadoEm)]),
   );
 }

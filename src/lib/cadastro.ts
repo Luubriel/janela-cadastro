@@ -1,7 +1,6 @@
 // Tipos e funções da ficha de cadastro usados no navegador (formulário) e no servidor (validação).
 // Todos os valores do formulário são strings/arrays de strings: o servidor converte e valida.
 
-import type { Programa } from "@/generated/prisma/enums";
 import { soDigitos } from "@/lib/mascaras";
 
 export type TriEstado = "" | "SIM" | "NAO";
@@ -15,7 +14,7 @@ export type MembroForm = {
 };
 
 export type DadosCadastro = {
-  programa: Programa | "";
+  programa: string; // id do programa (tabela `programa`) ou ""
   // Etapa 1
   nomeCompleto: string;
   nomeSocial: string;
@@ -40,9 +39,9 @@ export type DadosCadastro = {
   etnia: string;
   trabalha: TriEstado;
   ocupacao: string;
-  escola: string; // só para FAMILIAS (escola da criança)
-  serie: string; // só para FAMILIAS
-  periodoEscolar: string; // só para FAMILIAS: "" ou um valor de PeriodoEscolar
+  escola: string; // só para o SCFV (escola da criança)
+  serie: string; // só para o SCFV
+  periodoEscolar: string; // só para o SCFV: "" ou um valor de PeriodoEscolar
   // Etapa 2
   membros: MembroForm[];
   redeApoio: string[];

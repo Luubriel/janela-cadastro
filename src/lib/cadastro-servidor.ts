@@ -7,13 +7,13 @@ import {
   IdentidadeGenero,
   Moradia,
   PeriodoEscolar,
-  Programa,
   SimNao,
   type TipoConsentimento,
 } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { cpfValido, dataValida, ETAPA_DO_CAMPO, MAX_MEMBROS, MENSAGEM_CEP_OBRIGATORIO, parseMoeda } from "@/lib/cadastro";
 import { mascaraCep, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/mascaras";
+import { ehScfv } from "@/lib/programa-scfv";
 import {
   ROTULO_BENEFICIO,
   ROTULO_GRUPO,
@@ -189,10 +189,10 @@ const CadastroSchema = z.object({
 export type CadastroValidado = z.output<typeof CadastroSchema>;
 
 /** Campos que só valem se a pessoa respondeu "sim" / marcou "outros" (o resto é descartado). */
-function limparDependentes(d: CadastroValidado, programa: Programa): CadastroValidado {
+function limparDependentes(d: CadastroValidado, scfv: boolean): CadastroValidado {
   const out = { ...d };
   if (out.trabalha !== true) out.ocupacao = null;
-  if (programa !== "FAMILIAS") {
+  if (!scfv) {
     out.escola = null;
     out.serie = null;
     out.periodoEscolar = null;
@@ -223,7 +223,8 @@ export type ResultadoValidacao =
 /** Lê o JSON enviado pelo formulário e valida. Em caso de erro, informa a mensagem e a etapa do campo. */
 export function validarCadastro(
   json: FormDataEntryValue | null,
-  programa: Programa,
+  /** Programa da inscrição: no SCFV valem escola, série e período escolar (ver `programa-scfv.ts`). */
+  programa: { codigo: string | null },
   /** Edição de ficha: os termos não vêm do navegador; vale o consentimento de dados sensíveis já gravado. */
   edicao?: { dadosSensiveis: boolean },
 ): ResultadoValidacao {
@@ -262,7 +263,7 @@ export function validarCadastro(
     }
     return { ok: false, erro, etapa: ETAPA_DO_CAMPO[campo] ?? 1 };
   }
-  return { ok: true, dados: limparDependentes(r.data, programa) };
+  return { ok: true, dados: limparDependentes(r.data, ehScfv(programa)) };
 }
 
 /** Já existe uma pessoa com este CPF? (A mensagem ao usuário não revela nenhum dado dela.) */
@@ -282,7 +283,7 @@ export function erroDeCpfDuplicado(e: unknown) {
 export async function criarPessoaComInscricao(
   tx: Prisma.TransactionClient,
   dados: CadastroValidado,
-  programa: Programa,
+  programaId: string,
   origem: "CONVITE" | "PAINEL",
 ): Promise<string> {
   const {
@@ -318,7 +319,7 @@ export async function criarPessoaComInscricao(
   await tx.inscricao.create({
     data: {
       pessoaId: criada.id,
-      programa,
+      programaId,
       ano: new Date().getFullYear(),
       status: "PRE_INSCRITA",
     },

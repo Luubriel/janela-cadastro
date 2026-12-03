@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { CampoData } from "@/components/campo-data";
-import type { Programa, Turno } from "@/generated/prisma/enums";
-import { ROTULO_PROGRAMA, ROTULO_TURNO } from "@/lib/rotulos";
+import type { Turno } from "@/generated/prisma/enums";
+import type { ProgramaOpcao } from "@/lib/programas";
+import { ROTULO_TURNO } from "@/lib/rotulos";
 import { DADOS_SENSIVEIS } from "@/lib/termos";
 import type { EstadoAcao } from "./actions";
 
@@ -57,10 +58,7 @@ export function FormAcao({
   );
 }
 
-/** Vagas restantes por turno; null = sem limite definido. */
-export type Vagas = Record<Turno, number | null>;
-
-function SeletorTurno({ vagas, valor, excluir }: { vagas: Vagas; valor?: string; excluir?: Turno | null }) {
+function SeletorTurno({ valor, excluir }: { valor?: string; excluir?: Turno | null }) {
   const turnos = (Object.keys(ROTULO_TURNO) as Turno[]).filter((t) => t !== excluir);
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
@@ -71,8 +69,7 @@ function SeletorTurno({ vagas, valor, excluir }: { vagas: Vagas; valor?: string;
         </option>
         {turnos.map((t) => (
           <option key={t} value={t}>
-            {ROTULO_TURNO[t]} —{" "}
-            {vagas[t] === null ? "sem limite" : vagas[t] > 0 ? `${vagas[t]} ${vagas[t] === 1 ? "vaga" : "vagas"}` : "cheio"}
+            {ROTULO_TURNO[t]}
           </option>
         ))}
       </select>
@@ -82,16 +79,15 @@ function SeletorTurno({ vagas, valor, excluir }: { vagas: Vagas; valor?: string;
 
 export function FormAtivar({
   inscricaoId,
-  programa,
-  vagas,
+  turno,
   reativar,
   acao,
   rotulo,
   dicaTurno,
 }: {
   inscricaoId: string;
-  programa: Programa;
-  vagas: Vagas;
+  /** SCFV: a aprovação pede o turno (ver `programa-scfv.ts`). */
+  turno: boolean;
   reativar: boolean;
   acao: Acao;
   rotulo: string;
@@ -102,8 +98,8 @@ export function FormAtivar({
     <FormAcao acao={acao} rotulo={rotulo} tipo="primario">
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
       {reativar && <input type="hidden" name="reativar" value="1" />}
-      {programa === "FAMILIAS" && <SeletorTurno vagas={vagas} />}
-      {programa === "FAMILIAS" && dicaTurno && (
+      {turno && <SeletorTurno />}
+      {turno && dicaTurno && (
         <p className="basis-full text-sm text-marca-800">Dica: {dicaTurno}</p>
       )}
     </FormAcao>
@@ -113,18 +109,16 @@ export function FormAtivar({
 export function FormTrocarTurno({
   inscricaoId,
   turnoAtual,
-  vagas,
   acao,
 }: {
   inscricaoId: string;
   turnoAtual: Turno | null;
-  vagas: Vagas;
   acao: Acao;
 }) {
   return (
     <FormAcao acao={acao} rotulo="Trocar turno">
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
-      <SeletorTurno vagas={vagas} excluir={turnoAtual} />
+      <SeletorTurno excluir={turnoAtual} />
     </FormAcao>
   );
 }
@@ -163,10 +157,13 @@ export function FormGerandoFalcoes({
 export function FormNovaInscricao({
   pessoaId,
   anos,
+  programas,
   acao,
 }: {
   pessoaId: string;
   anos: number[];
+  /** Só programas ativos. */
+  programas: ProgramaOpcao[];
   acao: Acao;
 }) {
   return (
@@ -178,9 +175,9 @@ export function FormNovaInscricao({
           <option value="" disabled>
             Escolha...
           </option>
-          {(Object.keys(ROTULO_PROGRAMA) as Programa[]).map((p) => (
-            <option key={p} value={p}>
-              {ROTULO_PROGRAMA[p]}
+          {programas.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nome}
             </option>
           ))}
         </select>

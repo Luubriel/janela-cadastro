@@ -25,12 +25,12 @@ export async function enviarCadastroConvite(
 
   const convite = await prisma.convite.findUnique({
     where: { tokenHash },
-    select: { programa: true, usadoEm: true, expiraEm: true },
+    select: { programaId: true, programa: { select: { codigo: true } }, usadoEm: true, expiraEm: true },
   });
   if (!convite || convite.usadoEm || convite.expiraEm <= new Date()) return { erro: MENSAGEM_LINK };
 
-  const programa = convite.programa;
-  const validado = validarCadastro(formData.get("dados"), programa);
+  const { programaId } = convite;
+  const validado = validarCadastro(formData.get("dados"), convite.programa);
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
   const { dados } = validado;
 
@@ -54,7 +54,7 @@ export async function enviarCadastroConvite(
       const id = await criarPessoaComInscricao(
         tx,
         conflito ? { ...dados, cpf: null } : dados,
-        programa,
+        programaId,
         "CONVITE",
       );
       await tx.convite.update({ where: { tokenHash }, data: { pessoaId: id } });

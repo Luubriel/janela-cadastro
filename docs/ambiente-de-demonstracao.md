@@ -14,8 +14,8 @@ Todo push na `main` publica nos **dois** projetos. Os dois usam o mesmo código;
 ## O que a demonstração contém
 
 - 3 usuários, um por papel, todos com a senha de `DEMO_SENHA`: `admin.demo@exemplo.org` (Administrador), `tecnico.demo@exemplo.org` (Técnico) e `equipe.demo@exemplo.org` (Equipe).
-- Listas de CRAS, UBS e bairros; limites de vagas do ano: Famílias manhã e tarde = 15, Mulheres = 25.
-- 21 cadastros: 10 crianças em Famílias (6 de manhã, 3 à tarde, 1 pré-inscrita), 9 mulheres (algumas já lançadas na Gerando Falcões, uma em lista de espera, uma desligada e uma possível duplicidade), 1 pessoa do 50+ e 1 cadastro anonimizado.
+- Listas de CRAS, UBS e bairros e os 5 programas iniciais (SCFV, Decolagem, Famílias, Programa do Leite e 50+ desativado); ao repopular, programas criados à mão na demo são apagados e os 5 voltam ao nome original.
+- 28 cadastros: 10 crianças no SCFV (6 de manhã, 3 à tarde, 1 pré-inscrita), 9 mulheres no Decolagem (algumas já lançadas na Gerando Falcões, uma em lista de espera, uma desligada e uma possível duplicidade), 3 em Famílias, 4 no Programa do Leite (uma em lista de espera), 1 inscrição desligada no 50+ e 1 cadastro anonimizado.
 - Triagens em todos os status, com convites válido, usado e expirado; consentimentos aceitos e recusados (inclusive sem autorização de imagem); observações técnicas; registros de auditoria coerentes.
 - Todos os nomes têm sobrenome "Exemplo", CPFs são gerados (válidos, mas inventados), telefones são `(11) 90000-XXXX` e e-mails `@exemplo.org`.
 

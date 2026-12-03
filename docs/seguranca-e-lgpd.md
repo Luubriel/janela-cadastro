@@ -7,7 +7,7 @@
 | Dados pessoais | nome, nome social, CPF, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
 | Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência | `pessoa` (só com consentimento) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
-| Dados de crianças e adolescentes | nascimento, escola, série, período escolar, imagem | `pessoa` (programa Famílias) |
+| Dados de crianças e adolescentes | nascimento, escola, série, período escolar, imagem | `pessoa` (programa SCFV) |
 | Avaliação técnica | observações de vulnerabilidade sociofamiliar | `observacao_tecnica` |
 | Dados da equipe | nome, e-mail, hash da senha, papel | `usuario` |
 | Registros de uso | log de ações | `log_auditoria` |
@@ -17,7 +17,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Bases legais
 
 - **Dados sensíveis**: **consentimento específico** (LGPD, art. 11, I). Na etapa 6 da ficha a pessoa escolhe "Aceito" ou "Não aceito". Se não aceitar, o servidor **não grava** etnia, gênero, saúde e deficiência (`cadastro-servidor.ts`), e o cadastro segue normalmente.
-- **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). No programa Famílias o texto é adaptado e o campo pede o nome do responsável.
+- **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). No SCFV o texto é adaptado e o campo pede o nome do responsável.
 - **Uso de imagem**: autorização **opcional** para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. Pode ser **revogada** pela equipe na ficha (grava `revogadoEm`, sem apagar o histórico).
 - **Revogar e conceder dados sensíveis depois do cadastro**: na seção "Consentimentos" da ficha, ADMIN e TECNICO podem **revogar** o consentimento de dados sensíveis (grava `revogadoEm` e, na mesma transação, apaga etnia, identidade de gênero, problema de saúde, deficiência e os campos "qual") ou **registrar um novo consentimento** (nova linha em `consentimento`, com a versão atual do termo e o nome de quem aceitou). Vale sempre o consentimento **mais recente**: a edição da ficha (`editarCadastro`) só grava dados sensíveis se ele estiver aceito e não revogado, e confere isso de novo dentro da transação. O histórico completo (versão, data, quem aceitou, revogação) aparece na ficha.
 - **Condicionalidades de atendimento**: termo de ciência (comparecer, participar dos grupos etc.), aceite obrigatório para concluir o cadastro.
@@ -36,7 +36,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 
 | Ação | EQUIPE | TECNICO | ADMIN |
 |---|:-:|:-:|:-:|
-| Triagem, convites, cadastros, inscrições, vagas | sim | sim | sim |
+| Triagem, convites, cadastros, inscrições | sim | sim | sim |
 | Resumo para a Gerando Falcões | sim | sim | sim |
 | Ver e registrar **observações técnicas** | não | sim | sim |
 | Exportar dados (CSV e backup ZIP, inclusive observações técnicas) | não | não | sim |
@@ -124,7 +124,7 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 ## Regras de negócio que protegem os dados
 
-- **Faixa etária do Famílias**: só crianças de 6 anos a 11 anos e 11 meses. O formulário avisa e a **aprovação** da inscrição é bloqueada no servidor (idade na data da aprovação). Exceções justificadas aguardam a ONG (issue #1).
+- **Faixa etária do SCFV**: crianças de 6 anos a 11 anos e 11 meses. O formulário e a ficha só **avisam**; a aprovação não é bloqueada, porque a ONG aceita exceções (resposta de 27/11/2026, #45).
 - **Duplicidade**: enquanto houver inscrição a aprovar, a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
 - **CPF no convite**: a rota pública nunca confirma que um CPF já existe (S-10); o CPF em conflito é descartado da ficha, o fato vai ao log e a ficha avisa a equipe.
 - **Busca sem CPF na URL**: o termo da busca por nome ou CPF vai por Server Action e fica num cookie `httpOnly` de 10 minutos, não na URL, no histórico do navegador nem nos logs de acesso (S-13).
@@ -134,7 +134,7 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 - **noindex**: o layout raiz define `robots: { index: false, follow: false }`, então as páginas não aparecem em buscadores.
 - **Validação no servidor** com Zod nas ações de dados (alguns ids simples ainda são lidos sem Zod, mas sempre vão parametrizados ao Prisma); consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
-- **Concorrência**: vagas protegidas por trava de transação; CPF duplicado tratado também pelo índice único.
+- **Concorrência**: aprovação com a condição de status no próprio `UPDATE` (dois cliques não aprovam duas vezes); convite com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
 - **Política de privacidade** pública em `/privacidade` (versão `2026-11-v3`, de 26/11/2026), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
 
 ## Operadores e onde os dados ficam
@@ -151,7 +151,7 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 
 - **Prazo de guarda** dos dados: confirmar (prestação de contas, exigências de parceiros) e preencher na política de privacidade.
 - **Contato oficial** para pedidos dos titulares (e-mail ou telefone), também na política.
-- **Condicionalidades 3 e 4** (grupo de responsáveis e rede regular de ensino): podem valer só para o programa Famílias; aguardando resposta (issue #1).
+- **Condicionalidades**: o termo vale igual para todos os programas (resposta da ONG em 27/11/2026).
 - **Revisão jurídica** dos termos e da política antes do uso real (o texto foi escrito pelo projeto, não por advogado).
 - **Responsável pelos dados** (controlador/encarregado) a definir pela ONG.
 - **Publicação**: o sistema já está no ar com HTTPS (https://janela-cadastro.vercel.app). Antes de usar dados reais, confirmar que o administrador de produção usa uma senha própria e forte (e não a de exemplo do `.env.example`).
