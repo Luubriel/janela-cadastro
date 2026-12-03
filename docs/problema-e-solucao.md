@@ -26,21 +26,23 @@ A **Associação Janela para o Futuro** é uma ONG de Taboão da Serra/SP. Ela a
 
 ## A solução
 
-O formulário **não é público**. Ele só é aberto por um link único, enviado depois da triagem. O fluxo:
+**Todo cadastro passa pela triagem.** A triagem é curta e pode ser feita a distância, pelo próprio interessado; a ficha completa só abre depois da triagem aprovada, no atendimento com a equipe ou por um link único. O fluxo:
 
 ```mermaid
 flowchart TD
-    A["Interesse: pessoa entra em contato<br/>(site, WhatsApp, indicação, presencial)"] --> B["Equipe registra o interessado na Triagem"]
-    B --> C{"Estudo de território:<br/>mora na área atendida?"}
+    A["Interesse: site, rede social, placa,<br/>WhatsApp, indicação, presencial"] --> B1["Pessoa preenche o formulário<br/>público de triagem (/triagem)"]
+    A --> B2["Equipe registra o interessado na Triagem"]
+    B1 --> C{"Fila por ordem de chegada:<br/>resultado da triagem"}
+    B2 --> C
     C -->|"Não"| D["Fora da área / Recusada"]
-    C -->|"Sem vaga agora"| E["Lista de espera"]
+    C -->|"Agora não"| E["Lista de espera"]
     C -->|"Sim"| F["Triagem aprovada"]
-    F --> G["Painel gera convite:<br/>link único, vale 7 dias"]
-    G --> H["Equipe envia o link pelo WhatsApp"]
-    H --> I["Pessoa preenche a ficha digital<br/>em 6 etapas, no celular"]
-    I --> J["Aceita os termos:<br/>condicionalidades, dados sensíveis, uso de imagem"]
-    J --> K["Cadastro criado + pré-inscrição"]
-    K --> L["Equipe revisa no painel"]
+    F --> G1["Preencher cadastro agora<br/>(modo entrevista, com a equipe)"]
+    F --> G2["Enviar link da ficha:<br/>link único, vale 7 dias, pelo WhatsApp"]
+    G2 --> I["Responsável preenche a ficha<br/>no celular"]
+    G1 --> K["Cadastro criado (um por triagem),<br/>com os termos aceitos"]
+    I --> K
+    K --> L["Equipe inscreve a família nos programas<br/>(SCFV: cada criança)"]
     L --> M["Aprova a inscrição<br/>(SCFV: escolhe o turno)"]
     M --> N["Decolagem: resumo para lançar<br/>no sistema da Gerando Falcões"]
     M --> O["Exportação CSV (administrador)"]
@@ -48,7 +50,7 @@ flowchart TD
 
 As seis etapas da ficha são: **Identificação**, **Família e rede de apoio**, **Situação socioeconômica**, **Documentos**, **Convivência e saúde** e **Revisão e envio** (onde ficam os termos).
 
-A equipe também pode **cadastrar a pessoa diretamente pelo painel** (por exemplo, durante um atendimento presencial). Nesse caso a origem do cadastro é "painel", e não "convite".
+Quando a equipe preenche a ficha junto com a pessoa ("Preencher cadastro agora"), a origem do cadastro é "painel", e não "convite". Não existe cadastro sem triagem.
 
 ## Escopo do MVP x trabalhos futuros
 
@@ -65,17 +67,18 @@ A equipe também pode **cadastrar a pessoa diretamente pelo painel** (por exempl
 | Lista de cadastros com busca e filtros | #8 |
 | Ficha do atendido e inscrição | #9 |
 | Programas configuráveis, sem limite de vagas | #45 |
+| Triagem a distância (formulário público), sem programa e com localização | #46 |
 | Observações técnicas de vulnerabilidade | #10 |
 | Exportação em CSV | #12 |
 | Resumo da ficha para a Gerando Falcões | #13 |
-| Listas configuráveis de CRAS, UBS e bairros | #14 |
+| Listas configuráveis de CRAS e UBS | #14 |
 | Política de privacidade | #15 |
 
 ### Trabalhos futuros (ainda não existem no sistema)
 
 | Issue | Ideia |
 |---|---|
-| #18 | Formulário curto de interesse no site da ONG (hoje a triagem é registrada pela equipe) |
+| — | Selo para as ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46) |
 | #19 | Indicador de criticidade de vulnerabilidade social |
 | #20 | Importação de planilha da Gerando Falcões |
 | #21 | Impressão da ficha e dos termos em PDF |

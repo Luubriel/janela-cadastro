@@ -145,8 +145,9 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
               </details>
             </>
           )}
-          <Link href="/painel/cadastros/novo" className="botao-primario inline-block">
-            Novo cadastro
+          {/* Sem "Novo cadastro" avulso (#46): todo cadastro começa pela triagem. */}
+          <Link href="/painel/triagem" className="botao-secundario inline-block">
+            Cadastrar pela triagem
           </Link>
         </div>
       </div>

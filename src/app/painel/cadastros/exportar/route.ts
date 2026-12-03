@@ -185,15 +185,20 @@ async function csvInscricoes() {
 }
 
 async function csvTriagens() {
+  // Sem programa (#46): a triagem não define programa. "Cadastro (ID)" é a ficha gerada, se houver.
   const triagens = await prisma.triagem.findMany({
     orderBy: { criadoEm: "asc" },
-    include: { avaliadoPor: { select: { nome: true } }, programa: { select: { nome: true } } },
+    include: { avaliadoPor: { select: { nome: true } } },
   });
   return montarCsv(
-    ["ID", "Nome", "Telefone", "CEP", "Bairro", "Programa", "Origem", "Status", "Observação", "Avaliado por", "Avaliado em", "Registrada em"],
+    [
+      "ID", "Nome", "Telefone", "CEP", "Cidade", "Bairro", "Como conheceu", "Pelo site", "O que procura", "Status",
+      "Observação", "Avaliado por", "Avaliado em", "Cadastro (ID)", "Registrada em",
+    ],
     triagens.map((t) => [
-      t.id, t.nome, t.telefone, t.cep, t.bairro, t.programa.nome, ROTULO_ORIGEM[t.origem],
-      ROTULO_STATUS_TRIAGEM[t.status], t.observacao, t.avaliadoPor?.nome, dataHora(t.avaliadoEm), dataHora(t.criadoEm),
+      t.id, t.nome, t.telefone, t.cep, t.cidade, t.bairro, ROTULO_ORIGEM[t.origem], simNao(t.enviadaPeloSite), t.motivo,
+      ROTULO_STATUS_TRIAGEM[t.status], t.observacao, t.avaliadoPor?.nome, dataHora(t.avaliadoEm), t.pessoaId,
+      dataHora(t.criadoEm),
     ]),
   );
 }

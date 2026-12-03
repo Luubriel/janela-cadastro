@@ -26,21 +26,29 @@ src/
   app/
     page.tsx             página inicial
     login/               entrar e sair
+    triagem/             formulário público de triagem (sem login; campo-isca e limite por IP)
     cadastro/[token]/    ficha por convite (sem login; o token é a credencial)
     privacidade/         política de privacidade
     painel/              área restrita da equipe
-      triagem/           interessados, resultado da triagem, geração de convite
-      cadastros/         lista, novo, ficha [id], edição, resumo Gerando Falcões, exportar (Route Handler)
+      triagem/           fila por ordem de chegada, resultado (modais), link da ficha (convite)
+        [id]/cadastro/   "Preencher cadastro agora": modo entrevista a partir da triagem aprovada
+      cadastros/         lista, ficha [id], edição, resumo Gerando Falcões, exportar (Route Handler);
+                         "novo" só explica que o cadastro começa pela triagem
       usuarios/          gestão da equipe (ADMIN)
-      listas/            CRAS, UBS e bairros atendidos (ADMIN)
+      listas/            CRAS e UBS (ADMIN)
       configuracoes/programas/   programas: criar, renomear, ativar/desativar (ADMIN)
       minha-conta/       troca de senha
   components/
-    formulario-cadastro.tsx   formulário em 6 etapas (usado no convite e no painel)
+    formulario-cadastro.tsx   formulário em etapas (usado no convite, no modo entrevista e na edição)
+    campos-localizacao.tsx    CEP com ViaCEP + cidade e bairro editáveis (triagem pública e do painel)
+    modal.tsx                 janela modal acessível com <dialog> (ações da fila de triagem)
   lib/
     dal.ts               verificação de login e papéis
     sessao.ts, senha.ts, token.ts   sessões, hash de senha, tokens
     limite-login.ts      limite de tentativas de login (tabela tentativa_login)
+    limite-triagem.ts    limite do formulário público: 5 envios por hora por IP (tabela envio_triagem_publica)
+    triagem.ts           validação (Zod) e opções de origem da triagem, iguais no painel e no site
+    localizacao.ts       "Taboão da Serra · bairro" ou só a cidade (TODO: selo do Sítio das Madres)
     faixa-etaria.ts      datas e idade (fuso de São Paulo)
     programa-scfv.ts     exceção fixa do SCFV: turno e aviso de faixa etária (6 a 11 anos e 11 meses)
     programas.ts, programas-servidor.ts   tipos, códigos internos (SCFV, DECOLAGEM) e consulta dos programas
@@ -89,7 +97,7 @@ flowchart LR
 
 Pontos importantes:
 
-- A consulta de **CEP** é feita pelo **navegador** (`fetch` ao ViaCEP em `formulario-cadastro.tsx`), não pelo servidor. O CEP digitado é enviado a esse serviço público; o preenchimento do endereço é só uma facilidade.
+- A consulta de **CEP** é feita pelo **navegador** (`fetch` ao ViaCEP em `formulario-cadastro.tsx` e `campos-localizacao.tsx`), não pelo servidor. O CEP digitado é enviado a esse serviço público; o preenchimento do endereço é só uma facilidade.
 - Toda gravação passa por **Server Actions**, que validam os dados com Zod no servidor. A única rota HTTP própria, além das páginas, é a exportação (`/painel/cadastros/exportar`), que só aceita **POST** (formulário na lista de cadastros) e confere a origem da requisição.
 - **Cabeçalhos de segurança** (`next.config.ts`): `Content-Security-Policy` (`default-src 'self'`, `script-src 'self' 'unsafe-inline'`, `connect-src 'self' https://viacep.com.br`, `form-action 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `X-Powered-By` desligado. A CSP é **sem nonce** (o Next precisa de scripts inline para hidratar); manter assim evita renderizar todas as páginas a cada requisição só por causa disso.
 - A **busca** de cadastros por nome ou CPF não vai na URL: o formulário usa uma Server Action e o termo fica num cookie `httpOnly` de 10 minutos (`busca-actions.ts`).

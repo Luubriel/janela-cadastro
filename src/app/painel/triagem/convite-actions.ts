@@ -23,7 +23,10 @@ async function origemDoSite() {
   return `${proto}://${host}`;
 }
 
-/** Gera um novo link de convite para uma triagem aprovada e invalida os anteriores não usados. */
+/**
+ * "Enviar link da ficha": gera um novo link de convite para uma triagem aprovada e ainda sem cadastro,
+ * e invalida os anteriores não usados. O convite não tem programa (#46).
+ */
 export async function gerarConvite(
   _estado: EstadoConvite,
   formData: FormData,
@@ -42,13 +45,11 @@ export async function gerarConvite(
 
     const triagem = await tx.triagem.findUnique({
       where: { id: triagemId },
-      include: { programa: { select: { nome: true, ativo: true } } },
+      select: { nome: true, telefone: true, status: true, pessoaId: true },
     });
     if (!triagem) return { erro: "Triagem não encontrada." };
-    if (triagem.status !== "APROVADA") return { erro: "Só é possível gerar convite para triagem aprovada." };
-    if (!triagem.programa.ativo) {
-      return { erro: `O programa ${triagem.programa.nome} está desativado. Reative-o em Configurações para enviar o convite.` };
-    }
+    if (triagem.status !== "APROVADA") return { erro: "Só é possível enviar o link da ficha para triagem aprovada." };
+    if (triagem.pessoaId) return { erro: "O cadastro desta pessoa já foi feito; não é preciso enviar o link." };
 
     const usado = await tx.convite.findFirst({
       where: { triagemId, usadoEm: { not: null } },
@@ -63,7 +64,6 @@ export async function gerarConvite(
     const convite = await tx.convite.create({
       data: {
         tokenHash: hashToken(token),
-        programaId: triagem.programaId,
         triagemId,
         criadoPorId: usuario.id,
         expiraEm,

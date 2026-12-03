@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusTriagem } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
-import { nomesAtivos } from "@/lib/listas";
-import { normalizarTexto } from "@/lib/mascaras";
+import { textoLocalizacao } from "@/lib/localizacao";
 import { prisma } from "@/lib/prisma";
-import { listarProgramas } from "@/lib/programas-servidor";
 import { ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
+import { CopiarLinkTriagem } from "./copiar-link-triagem";
 import { FormularioTriagem } from "./formulario-triagem";
 import { ItemTriagemLinha } from "./item-triagem";
 
@@ -32,16 +31,13 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
       ? "TODAS"
       : Object.values(StatusTriagem).find((s) => s === valor) ?? "PENDENTE";
 
-  const [bairros, programas, triagens, contagens] = await Promise.all([
-    nomesAtivos("BAIRRO_ATENDIDO"),
-    listarProgramas({ somenteAtivos: true }),
+  const [triagens, contagens] = await Promise.all([
     prisma.triagem.findMany({
       where: filtro === "TODAS" ? undefined : { status: filtro },
-      // Pendentes: as mais antigas primeiro (fila). Demais: as mais recentes primeiro.
+      // Pendentes: por ordem de chegada (as mais antigas primeiro). Demais: as mais recentes primeiro.
       orderBy: { criadoEm: filtro === "PENDENTE" ? "asc" : "desc" },
       include: {
         avaliadoPor: { select: { nome: true } },
-        programa: { select: { id: true, nome: true, codigo: true, ativo: true } },
         // Só o convite mais recente interessa para a situação exibida.
         convites: { orderBy: { criadoEm: "desc" }, take: 1 },
       },
@@ -49,7 +45,6 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
     prisma.triagem.groupBy({ by: ["status"], _count: true }),
   ]);
 
-  const bairrosNormalizados = new Set(bairros.map(normalizarTexto));
   const total = (s: StatusTriagem) => contagens.find((c) => c.status === s)?._count ?? 0;
   const abas: { valor: StatusTriagem | "TODAS"; rotulo: string; qtd: number }[] = [
     ...Object.values(StatusTriagem).map((s) => ({
@@ -62,14 +57,23 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Triagem</h1>
-        <p className="text-gray-600">Fila de interessados e resultado do estudo de território.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Triagem</h1>
+          <p className="text-gray-600">
+            Todo cadastro começa aqui: fila de interessados, por ordem de chegada, e o resultado da triagem.
+          </p>
+        </div>
+        <CopiarLinkTriagem />
       </div>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Novo interessado</h2>
-        <FormularioTriagem bairros={bairros} programas={programas} />
+        <h2 className="mb-1 text-lg font-semibold">Novo interessado</h2>
+        <p className="mb-3 text-sm text-gray-600">
+          Para quem procura a ONG pessoalmente ou por telefone. Quem preferir pode preencher sozinho pelo link da
+          triagem (botão acima), que você pode mandar pelo WhatsApp.
+        </p>
+        <FormularioTriagem />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -100,23 +104,23 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
             {triagens.map((t) => (
               <ItemTriagemLinha
                 key={t.id}
-                bairros={bairros}
-                programas={programas}
                 item={{
                   id: t.id,
                   nome: t.nome,
                   telefone: t.telefone,
                   cep: t.cep,
+                  cidade: t.cidade,
                   bairro: t.bairro,
-                  programa: t.programa,
+                  motivo: t.motivo,
                   origem: t.origem,
                   status: t.status,
                   observacao: t.observacao,
+                  enviadaPeloSite: t.enviadaPeloSite,
                   criadoEm: formatarData(t.criadoEm),
                   avaliadoEm: t.avaliadoEm ? formatarData(t.avaliadoEm) : null,
                   avaliadoPor: t.avaliadoPor?.nome ?? null,
-                  bairroNaArea:
-                    t.bairro && bairros.length > 0 ? bairrosNormalizados.has(normalizarTexto(t.bairro)) : null,
+                  localizacao: textoLocalizacao(t.cidade, t.bairro),
+                  pessoaId: t.pessoaId,
                   convite: situacaoConvite(t.convites[0]),
                 }}
               />

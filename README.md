@@ -11,10 +11,9 @@ Sistema de cadastro próprio da **Associação Janela para o Futuro** (Taboão d
 
 Um cadastro único, que é a fonte oficial dos dados da ONG:
 
-1. **Interesse:** a pessoa entra em contato (site, WhatsApp, indicação).
-2. **Triagem:** a equipe verifica se a pessoa mora na área atendida.
-3. **Convite:** se aprovada, o painel gera um link único e com validade, enviado por WhatsApp.
-4. **Cadastro:** a pessoa preenche a ficha digital (baseada na ficha em papel da ONG).
+1. **Interesse e triagem:** a pessoa preenche sozinha o formulário curto de triagem (`/triagem`, link do site e do WhatsApp) ou a equipe registra os dados dela. Todo cadastro passa pela triagem.
+2. **Resultado:** na fila, por ordem de chegada, a equipe aprova, coloca na lista de espera, marca fora da área ou recusa.
+3. **Cadastro:** com a triagem aprovada, a equipe preenche a ficha com a pessoa (modo entrevista) ou envia um link único e com validade pelo WhatsApp. Cada triagem gera um cadastro.
 5. **Painel:** a equipe revisa, aprova as inscrições nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
 
 ## Tecnologias
@@ -98,6 +97,8 @@ prisma/
 src/
   app/
     login/             tela e ações de login/logout
+    triagem/           formulário público de triagem (sem login)
+    cadastro/[token]/  ficha pelo link único (sem login)
     painel/            área restrita da equipe
   lib/
     dal.ts             verificação de login e permissões (Data Access Layer)
@@ -107,12 +108,12 @@ src/
     prisma.ts          conexão com o banco
 ```
 
-## Listas configuráveis (CRAS, UBS e bairros)
+## Listas configuráveis (CRAS e UBS)
 
 O administrador cadastra as opções em **Painel → Listas** (`/painel/listas`), que só o papel ADMIN acessa:
 
 - **CRAS** e **UBS**: viram sugestões nos campos "CRAS de referência" e "UBS de referência" do cadastro. Quem preenche pode digitar outro valor, porque a lista pode estar incompleta; o banco guarda o texto.
-- **Bairros da área de atendimento**: viram sugestões no campo bairro da triagem, e cada interessado ganha o selo "Bairro na área atendida" ou "Bairro fora da lista" (comparação sem acentos e sem diferenciar maiúsculas). É só um apoio à decisão da equipe.
+- A antiga lista de **bairros da área de atendimento** saiu das telas na #46 (os dados ficam no banco): a ONG atende Taboão da Serra inteira, e a triagem mostra "Taboão da Serra · bairro" ou só a cidade, a partir do CEP.
 
 Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadastros antigos não mudam) e "Reativar" para devolvê-la. As listas começam vazias; não há seed.
 
@@ -120,6 +121,7 @@ Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadas
 
 - Senhas com hash **scrypt**; sessões e convites guardam só o **hash** do token no banco.
 - Sessão expira após 2 horas sem uso (limite de 8 horas desde o login); limite de tentativas de login; cabeçalhos de segurança e CSP; cookie `httpOnly`, `sameSite=lax` e `secure` em produção.
+- Formulário público de triagem protegido sem captcha externo: campo-isca, limite de 5 envios por hora por IP (só o hash do IP é guardado) e validação no servidor.
 - Papéis de acesso: **Admin**, **Técnico** e **Equipe**. As observações de vulnerabilidade só aparecem para Técnico e Admin.
 - O campo **religião** da ficha em papel foi removido (dado sensível desnecessário, LGPD art. 5º, II e art. 6º, III).
 - Consentimentos registrados com tipo, versão do termo e data: condicionalidades, dados sensíveis e **uso de imagem** (ECA + LGPD art. 14). Dados sensíveis e imagem podem ser revogados na ficha; os dados sensíveis também podem ser consentidos depois.
@@ -139,10 +141,11 @@ Entregue (issues fechadas):
 - [x] Lista de cadastros com busca e filtros (#8)
 - [x] Ficha do atendido e inscrição (#9)
 - [x] Programas configuráveis pelo administrador, sem limite de vagas (#45)
+- [x] Triagem a distância (formulário público), sem programa e com localização (#46)
 - [x] Observações técnicas de vulnerabilidade (#10)
 - [x] Exportação CSV (#12) e exportação completa com backup (#28)
 - [x] Resumo para a Gerando Falcões (#13)
-- [x] Listas configuráveis de CRAS, UBS e bairros (#14)
+- [x] Listas configuráveis de CRAS e UBS (#14)
 - [x] Política de privacidade (#15)
 
 Em andamento ou pendente:
@@ -151,7 +154,8 @@ Em andamento ou pendente:
 - [x] Publicação na Vercel com Neon (#2)
 - [ ] Subdomínio (#17) e validação com a ONG (#11)
 - [ ] Dúvidas da ficha para a ONG confirmar (#1)
-- [ ] Trabalhos futuros: formulário de interesse no site (#18), criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
+- [ ] Selo das ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46)
+- [ ] Trabalhos futuros: criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
 
 ## Documentação
 

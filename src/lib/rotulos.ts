@@ -22,8 +22,11 @@ export const ROTULO_STATUS_TRIAGEM: Record<StatusTriagem, string> = {
   RECUSADA: "Recusada",
 };
 
+// Como a pessoa conheceu a ONG (#46), na ordem das opções.
 export const ROTULO_ORIGEM: Record<OrigemInteresse, string> = {
   SITE: "Site",
+  REDE_SOCIAL: "Rede social",
+  PLACA: "Viu a placa / passou na frente",
   WHATSAPP: "WhatsApp",
   INDICACAO: "Indicação",
   PRESENCIAL: "Presencial",

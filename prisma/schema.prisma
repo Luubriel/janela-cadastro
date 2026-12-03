@@ -80,8 +80,11 @@ model Programa {
   @@map("programa")
 }
 
+// Como a pessoa conheceu a ONG (#46). A ordem é a das opções na tela.
 enum OrigemInteresse {
   SITE
+  REDE_SOCIAL
+  PLACA // viu a placa / passou na frente
   WHATSAPP
   INDICACAO
   PRESENCIAL
@@ -96,22 +99,32 @@ enum StatusTriagem {
   RECUSADA
 }
 
-// Manifestação de interesse + resultado do estudo de território feito pela equipe.
+// Manifestação de interesse + resultado da triagem feita pela equipe. Entra pelo painel ou pelo
+// formulário público (/triagem). Não define programa (#46): o colaborador inscreve depois, na ficha.
+// Cada triagem gera no máximo um cadastro (`pessoaId`, único), pelo modo entrevista ou pelo convite.
 model Triagem {
-  id            String          @id @default(uuid())
-  nome          String
-  telefone      String
-  cep           String?
-  bairro        String?
-  programaId    String
-  programa      Programa        @relation(fields: [programaId], references: [id])
-  origem        OrigemInteresse @default(PRESENCIAL)
-  status        StatusTriagem   @default(PENDENTE)
-  observacao    String?
-  avaliadoPorId String?
-  avaliadoPor   Usuario?        @relation("TriagemAvaliador", fields: [avaliadoPorId], references: [id])
-  avaliadoEm    DateTime?
-  criadoEm      DateTime        @default(now())
+  id              String          @id @default(uuid())
+  nome            String
+  telefone        String
+  cep             String?
+  cidade          String? // do ViaCEP, editável; em Taboão da Serra a tela mostra também o bairro
+  bairro          String?
+  // "Conte em poucas palavras o que você procura" (opcional, texto curto).
+  motivo          String?
+  // Obsoleto desde a #46: a triagem não tem mais programa. Fica opcional (dados antigos) até ser removido.
+  programaId      String?
+  programa        Programa?       @relation(fields: [programaId], references: [id])
+  origem          OrigemInteresse @default(PRESENCIAL)
+  // true quando veio do formulário público (/triagem), sem ninguém da equipe.
+  enviadaPeloSite Boolean         @default(false)
+  status          StatusTriagem   @default(PENDENTE)
+  observacao      String?
+  avaliadoPorId   String?
+  avaliadoPor     Usuario?        @relation("TriagemAvaliador", fields: [avaliadoPorId], references: [id])
+  avaliadoEm      DateTime?
+  pessoaId        String?         @unique
+  pessoa          Pessoa?         @relation(fields: [pessoaId], references: [id], onDelete: SetNull)
+  criadoEm        DateTime        @default(now())
 
   convites Convite[]
 
@@ -123,8 +136,9 @@ model Triagem {
 model Convite {
   id          String    @id @default(uuid())
   tokenHash   String    @unique
-  programaId  String
-  programa    Programa  @relation(fields: [programaId], references: [id])
+  // Obsoleto desde a #46 (o convite não tem mais programa); opcional até ser removido.
+  programaId  String?
+  programa    Programa? @relation(fields: [programaId], references: [id])
   triagemId   String?
   triagem     Triagem?  @relation(fields: [triagemId], references: [id])
   criadoPorId String
@@ -227,8 +241,8 @@ model Pessoa {
   ocupacao           String?
 
   // --- Composição familiar / rede de apoio ---
-  redeApoio          String[] // FAMILIA, ONG, AMIGOS, OUTROS
-  redeApoioOutros    String?
+  redeApoio       String[] // FAMILIA, ONG, AMIGOS, OUTROS
+  redeApoioOutros String?
 
   // --- Condições socioeconômicas ---
   crasReferencia     String?
@@ -287,12 +301,13 @@ model Pessoa {
   // dados agregados para estatística.
   anonimizadaEm  DateTime?
 
-  membrosFamilia MembroFamiliar[] @relation("Composicao")
-  membroFamiliar MembroFamiliar?  @relation("MembroCrianca") // linha da composição do responsável que aponta para esta criança
+  membrosFamilia MembroFamiliar[]    @relation("Composicao")
+  membroFamiliar MembroFamiliar?     @relation("MembroCrianca") // linha da composição do responsável que aponta para esta criança
   inscricoes     Inscricao[]
   consentimentos Consentimento[]
   observacoes    ObservacaoTecnica[]
   convite        Convite?
+  triagem        Triagem?
 
   @@index([nomeCompleto])
   @@index([responsavelId])
@@ -446,4 +461,16 @@ model TentativaLogin {
   @@index([ip, criadoEm])
   @@index([criadoEm])
   @@map("tentativa_login")
+}
+
+// Envios do formulário público de triagem, para limitar abuso (5 por hora por IP). Só o hash do IP
+// é guardado, e os registros duram no máximo 24h (limpeza a cada envio).
+model EnvioTriagemPublica {
+  id       String   @id @default(uuid())
+  ipHash   String
+  criadoEm DateTime @default(now())
+
+  @@index([ipHash, criadoEm])
+  @@index([criadoEm])
+  @@map("envio_triagem_publica")
 }

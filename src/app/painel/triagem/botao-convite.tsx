@@ -18,11 +18,11 @@ export function BotaoConvite({ triagemId, jaTemConvite }: { triagemId: string; j
   }
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <form action={acao}>
         <input type="hidden" name="triagemId" value={triagemId} />
-        <button type="submit" disabled={enviando} className="underline disabled:opacity-60">
-          {enviando ? "Gerando..." : jaTemConvite ? "Gerar novo convite" : "Gerar convite"}
+        <button type="submit" disabled={enviando} className="botao-secundario">
+          {enviando ? "Gerando..." : jaTemConvite ? "Enviar novo link da ficha" : "Enviar link da ficha"}
         </button>
       </form>
 
@@ -35,13 +35,13 @@ export function BotaoConvite({ triagemId, jaTemConvite }: { triagemId: string; j
       {estado?.link && (
         <div className="flex flex-col gap-2 rounded-lg border border-sucesso-200 bg-sucesso-50 p-3">
           <p className="font-medium text-sucesso-900">
-            Convite gerado (válido até {estado.validoAte}). Este link aparece só agora: copie ou
+            Link da ficha gerado (válido até {estado.validoAte}). Este link aparece só agora: copie ou
             envie antes de sair desta tela.
           </p>
           <input
             readOnly
             value={estado.link}
-            aria-label="Link do convite"
+            aria-label="Link da ficha"
             onFocus={(e) => e.currentTarget.select()}
             className="campo w-full text-sm"
           />

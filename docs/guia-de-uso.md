@@ -6,11 +6,17 @@ Este guia explica, passo a passo, como usar o sistema de cadastro da Janela para
 
 ## O caminho de uma pessoa, em resumo
 
-1. A pessoa mostra interesse (WhatsApp, indicação, presencial...).
-2. Você registra o nome dela na **Triagem** e confere se ela mora na área atendida.
-3. Se sim, você gera um **convite** (um link) e envia pelo WhatsApp.
-4. O(a) **responsável** preenche a ficha da família no celular. As crianças entram na **composição familiar**.
+Todo cadastro passa pela **triagem**.
+
+1. A pessoa mostra interesse: preenche o **formulário de triagem** pelo link (site, WhatsApp, redes sociais) ou procura a ONG e você registra os dados dela na **Triagem**. A triagem pede pouca coisa: nome, telefone, CEP (cidade e bairro) e como conheceu a ONG. Não se escolhe programa.
+2. A pessoa entra na fila, **por ordem de chegada**. Você confere os dados e decide: **Aprovar**, **Lista de espera**, **Fora da área** ou **Recusar**.
+3. Com a triagem aprovada, o cadastro completo pode seguir por **dois caminhos**:
+   - **Preencher cadastro agora**: você faz a ficha junto com a pessoa (atendimento presencial ou por telefone);
+   - **Enviar link da ficha**: a pessoa recebe um link pelo WhatsApp e preenche no celular.
+4. O(a) **responsável** é quem tem a ficha. As crianças entram na **composição familiar**.
 5. Você confere o cadastro, **inscreve** a família nos programas (no SCFV, cada criança) e **aprova** a inscrição.
+
+Cada triagem gera **um** cadastro. Quando ele fica pronto, a fila mostra **Cadastro concluído** com o link para a ficha.
 
 ---
 
@@ -28,47 +34,63 @@ Se aparecer "E-mail ou senha incorretos", confira os dados. Depois de 5 tentativ
 
 A tela inicial mostra quantas triagens estão pendentes, quantas famílias (responsáveis) e crianças participantes estão cadastradas e quantos atendidos ativos há em cada programa no ano (no SCFV, também por turno). Não há limite de vagas no sistema.
 
-## 2. Cadastrar um interessado e fazer a triagem
+## 2. A triagem
+
+### O link da triagem (a pessoa preenche sozinha)
+
+Na tela **Triagem**, o botão **Copiar link da triagem** copia o endereço do formulário público (termina em `/triagem`). Mande esse link pelo WhatsApp ou peça para colocar no site e nas redes sociais da ONG. A pessoa informa:
+
+- nome e telefone (WhatsApp);
+- CEP: o formulário busca a **cidade** e o **bairro** sozinho (dá para corrigir);
+- como conheceu a ONG: **Site**, **Rede social**, **Viu a placa / passou na frente**, **WhatsApp**, **Indicação**, **Presencial** ou **Outro**;
+- se quiser, em poucas palavras, o que procura.
+
+O formulário avisa que só esses dados são pedidos agora e que o cadastro completo é feito com a equipe. No fim aparece "Recebemos seu contato. A equipe vai falar com você pelo WhatsApp." A pessoa entra na fila como **Pendente**, com a marca **pelo formulário do site**.
+
+Para evitar abuso, o formulário aceita no máximo 5 envios por hora da mesma conexão.
+
+### Registrar um interessado você mesmo
 
 1. No menu, clique em **Triagem**.
-2. Preencha o formulário do interessado: nome, telefone, CEP ou bairro, programa (a lista mostra os programas ativos, como SCFV, Decolagem, Famílias e Programa do Leite) e como a pessoa chegou até a ONG.
+2. Preencha **Novo interessado**: nome, telefone, CEP (a cidade e o bairro vêm sozinhos), como conheceu a ONG e, se quiser, o que a pessoa procura. Não há programa: a inscrição é feita depois, na ficha.
 3. Clique em **Cadastrar interessado**. A pessoa entra na fila como **Pendente**.
 
 ![Formulário de novo interessado](imagens/03-triagem-novo-interessado.jpg)
 
-Para registrar o resultado do estudo de território:
+### A fila e o resultado
 
-1. Encontre a pessoa na fila (use as abas Pendente, Aprovada etc.) e clique em **Registrar resultado**.
-2. Escolha o resultado: **Aprovada**, **Fora da área**, **Lista de espera** ou **Recusada**.
-3. Se quiser, escreva uma observação e clique em **Salvar resultado**.
+A fila mostra as pendentes **por ordem de chegada** (a mais antiga primeiro). Cada pessoa aparece com o telefone e a localização: em **Taboão da Serra**, a cidade e o **bairro** (por exemplo, "Taboão da Serra · Jardim Esperança"); em outra cidade, **só a cidade**. A ONG atende Taboão da Serra inteira; quando o mapeamento das ruas do Sítio das Madres chegar, essas ruas vão ganhar um selo próprio.
 
-Se você digitar o bairro, o sistema mostra se ele está na lista de bairros atendidos ("Bairro na área atendida" ou "Bairro fora da lista"). É só uma ajuda: a decisão é sua.
+Os botões de cada pessoa:
+
+- **Corrigir dados** (só enquanto está pendente): abre uma janela com os dados para corrigir;
+- **Aprovar**, **Lista de espera**, **Fora da área** e **Recusar**: abrem uma janela para confirmar e, se quiser, escrever uma observação. Clique em **Confirmar**.
+
+As janelas fecham com **Cancelar**, com o **×** ou com a tecla **Esc**. Depois do resultado, os outros botões continuam ali para mudar de ideia (por exemplo, tirar da lista de espera e aprovar), até o cadastro ficar pronto.
 
 ![Lista de triagem com resultado](imagens/04-triagem-resultado.jpg)
 
-Dados digitados errado podem ser corrigidos em **Corrigir dados**, enquanto a triagem estiver **Pendente**. Depois de salvo, o resultado pode ser alterado em **Reavaliar**.
+## 3. Da triagem aprovada para o cadastro
 
-## 3. Gerar e enviar o convite
+Na triagem **Aprovada** aparecem os dois caminhos:
 
-O convite é um **link único**. Quem recebe consegue preencher a ficha, sem precisar de senha.
+- **Preencher cadastro agora**: abre a ficha no **modo entrevista**, já com o nome, o telefone e o CEP (cidade e bairro) da triagem. Preencha as etapas junto com o(a) responsável e salve. No fim, **Abrir ficha** leva para a ficha, onde você inscreve a família nos programas.
+- **Enviar link da ficha**: gera um **link único** para a pessoa preencher a ficha no celular, sem senha. O link aparece **uma única vez**: clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
 
-1. Na Triagem, abra uma pessoa com resultado **Aprovada**.
-2. Clique em **Gerar convite** (se já houver um convite antes, o botão se chama **Gerar novo convite**).
-3. O link aparece **uma única vez**. Clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
-
-![Convite gerado com botões de copiar e WhatsApp](imagens/05-convite-gerado.jpg)
+![Link da ficha gerado com botões de copiar e WhatsApp](imagens/05-convite-gerado.jpg)
 
 Pontos importantes:
 
-- O link vale **7 dias** e só pode ser usado **uma vez**.
-- Se o link se perder ou vencer, gere um novo. O anterior para de funcionar.
-- Se a pessoa já preencheu a ficha, não é preciso gerar outro.
+- Cada triagem gera **um só cadastro**. Quando ele fica pronto (por um caminho ou pelo outro), a fila mostra **Cadastro concluído** e o link **Abrir a ficha**; os botões somem.
+- O link da ficha vale **7 dias** e só pode ser usado **uma vez**. Se ele se perder ou vencer, clique em **Enviar novo link da ficha**: o anterior para de funcionar.
+- Se você preencher o cadastro agora depois de ter enviado o link, o link deixa de valer.
+- Não existe mais **Novo cadastro** solto na lista de cadastros: o cadastro sempre começa pela triagem.
 
 ## 4. Acompanhar o cadastro
 
 A ficha é sempre do(a) **responsável** (um adulto): CPF obrigatório, NIS da família (opcional), CRAS e UBS obrigatórios (escolha da lista ou digite o nome). Na etapa **Composição familiar** entram todas as pessoas da casa, com data de nascimento. Para cada criança que vai participar das atividades da ONG, marca-se **"Criança que vai participar das atividades da ONG"** e preenchem-se: escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). Cada criança marcada vira um cadastro próprio, ligado ao responsável. A autorização de uso de imagem é respondida uma vez (Sim ou Não) pelo responsável e vale para as crianças.
 
-O formulário **não inscreve em programa**: quando a pessoa termina, a família aparece em **Cadastros**, sem inscrição, e a equipe inscreve na ficha (seção 5).
+O formulário **não inscreve em programa**: quando a ficha é salva, a família aparece em **Cadastros**, sem inscrição, e a equipe inscreve na ficha (seção 5).
 
 1. No menu, clique em **Cadastros**.
 2. Use a **busca** (nome, nome social ou CPF; não precisa de acento; acha responsáveis e crianças) e os filtros de programa, status e turno. As crianças aparecem com o selo **"Criança de (nome do responsável)"**, e o telefone mostrado é o do responsável.
@@ -78,7 +100,7 @@ O formulário **não inscreve em programa**: quando a pessoa termina, a família
 
 ![Ficha do atendido](imagens/07-ficha-atendido.jpg)
 
-Para cadastrar uma família **você mesmo** (por exemplo, no atendimento presencial), clique em **Novo cadastro** na lista e preencha as etapas da ficha com o(a) responsável. Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha**; os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão leva para a ficha do responsável). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
+Para cadastrar uma família **você mesmo** (por exemplo, no atendimento presencial), comece pela **Triagem** e use **Preencher cadastro agora** na triagem aprovada (seção 3). Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha**; os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão leva para a ficha do responsável). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
 
 ![Formulário de cadastro em etapas](imagens/08-formulario-etapas.jpg)
 
@@ -149,10 +171,10 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 
 ![Gestão de usuários](imagens/13-usuarios.jpg)
 
-## 10. Gerenciar as listas de CRAS, UBS e bairros (administrador)
+## 10. Gerenciar as listas de CRAS e UBS (administrador)
 
 1. No menu, clique em **Listas**.
-2. Digite o nome e clique em **Adicionar** nas três listas: **CRAS**, **UBS** e **bairros da área de atendimento**. Para corrigir um nome, edite o campo e clique em **Salvar nome**.
+2. Digite o nome e clique em **Adicionar** nas listas **CRAS** e **UBS**. (A antiga lista de bairros atendidos saiu da tela: a triagem mostra a cidade e o bairro pelo CEP.) Para corrigir um nome, edite o campo e clique em **Salvar nome**.
 3. Essas opções aparecem como sugestão nos formulários. Para tirar uma opção, use **Desativar** (os cadastros antigos não mudam).
 
 ![Listas configuráveis](imagens/14-listas.jpg)
@@ -161,7 +183,7 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 
 1. No menu, clique em **Configurações**.
 2. Para criar um programa, digite o nome e clique em **Criar programa**. Para renomear, edite o nome e clique em **Salvar nome** (não pode haver dois programas com o mesmo nome).
-3. **Desativar** tira o programa da triagem, do cadastro e das novas inscrições; as inscrições antigas continuam iguais. **Reativar** devolve. Nada é apagado.
+3. **Desativar** tira o programa das novas inscrições; as inscrições antigas continuam iguais. **Reativar** devolve. Nada é apagado.
 4. O **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; Gerando Falcões no Decolagem). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los.
 
 ## 11. Trocar a senha
@@ -182,9 +204,9 @@ Copie os prints para a pasta `docs/imagens/` com estes nomes:
 |---|---|
 | `01-login.jpg` | Tela de login |
 | `02-painel-inicial.jpg` | Início do painel com os números |
-| `03-triagem-novo-interessado.jpg` | Formulário de novo interessado na Triagem |
-| `04-triagem-resultado.jpg` | Lista de triagem e escolha do resultado |
-| `05-convite-gerado.jpg` | Convite gerado, com "Copiar link" e "Abrir no WhatsApp" |
+| `03-triagem-novo-interessado.jpg` | Formulário de novo interessado na Triagem (com "Copiar link da triagem") |
+| `04-triagem-resultado.jpg` | Fila de triagem com localização e a janela de resultado |
+| `05-convite-gerado.jpg` | Link da ficha gerado, com "Copiar link" e "Abrir no WhatsApp" |
 | `06-lista-cadastros.jpg` | Lista de cadastros com busca e filtros |
 | `07-ficha-atendido.jpg` | Ficha completa de uma pessoa |
 | `08-formulario-etapas.jpg` | Formulário em etapas (visão do celular) |

@@ -46,7 +46,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 | Revogar autorização de uso de imagem | sim | sim | sim |
 | Gerenciar usuários e redefinir a senha de outro usuário | não | não | sim |
 | Anonimizar ou excluir um cadastro | não | não | sim |
-| Gerenciar listas (CRAS, UBS, bairros) | não | não | sim |
+| Gerenciar listas (CRAS, UBS) | não | não | sim |
 | Trocar a própria senha | sim | sim | sim |
 
 A checagem é feita **no servidor**, em cada página e ação (`exigirUsuario` e `podeVerObservacoes`); esconder o botão na tela não é a proteção. O menu "Usuários" e "Listas" só aparece para o administrador.
@@ -73,10 +73,11 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `REDEFINIR_SENHA` | administrador define senha temporária para outro usuário |
 | `TROCAR_SENHA` | troca de senha |
 | `CRIAR_USUARIO`, `REATIVAR_USUARIO`, `DESATIVAR_USUARIO` | gestão da equipe |
-| `CRIAR_TRIAGEM`, `EDITAR_TRIAGEM`, `AVALIAR_TRIAGEM` | triagem |
+| `CRIAR_TRIAGEM`, `EDITAR_TRIAGEM`, `AVALIAR_TRIAGEM` | triagem pela equipe |
+| `TRIAGEM_PELO_SITE` | triagem enviada pelo formulário público `/triagem` (sem usuário) |
 | `GERAR_CONVITE` | novo link de convite |
 | `CADASTRO_VIA_CONVITE` | ficha enviada pelo link (sem usuário) |
-| `CRIAR_PESSOA`, `EDITAR_PESSOA` | cadastro e edição pela equipe |
+| `CRIAR_PESSOA`, `EDITAR_PESSOA` | cadastro ("Preencher cadastro agora", a partir da triagem) e edição pela equipe |
 | `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | aprovar, lista de espera, trocar turno, desligar, reativar, nova inscrição, marcar Gerando Falcões |
 | `REVOGAR_CONSENTIMENTO` | revogação do uso de imagem ou de dados sensíveis |
 | `CONCEDER_CONSENTIMENTO` | novo consentimento de dados sensíveis registrado na ficha |
@@ -87,7 +88,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
 | `VER_MOTIVO_PROCURA` | abertura do motivo da procura de uma criança (ficha da criança ou edição da ficha do responsável) |
 | `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes` e `motivos-procura`, que ele contém) |
-| `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS, UBS e bairros |
+| `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS e UBS |
 
 Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco). O resumo de erros do servidor (`erro-log.ts`) guarda só tipo, código e mensagem curta, para não levar dados pessoais ao log da Vercel.
 
@@ -98,7 +99,7 @@ Na ficha, só o ADMIN vê a seção **Excluir cadastro** (a página e a ação `
 - **Responsável e crianças**: anonimizar ou excluir o responsável faz o mesmo com as crianças participantes ligadas a ele (os dados delas foram informados por ele); o formulário de confirmação lista as crianças. Anonimizar ou excluir só uma criança tira também a linha dela da composição familiar do responsável.
 - **Anonimizar**: `Pessoa` e `Inscricao` ficam para as estatísticas. O nome vira "Cadastro anonimizado" e ficam vazios nome social, CPF, NIS, RG, telefones, e-mail, CEP, logradouro, número, complemento, cidade de nascimento, gênero, etnia, ocupação, saúde, deficiência, UBS, CRAS, escola, série, turnos, motivo da procura, o vínculo com o responsável e textos livres. A data de nascimento vira 1º de janeiro do mesmo ano (mantém a faixa etária); bairro, cidade e UF ficam. Membros da família e observações técnicas são apagados e os consentimentos são marcados como revogados. `Pessoa.anonimizadaEm` registra a data.
 - **Excluir definitivamente**: apaga a pessoa e, em cascata, inscrições, família, consentimentos e observações.
-- Nas duas opções, `Convite.pessoaId` fica vazio e a **triagem de origem** do convite também é anonimizada (nome, telefone, CEP e observação), porque ela guardaria o nome e o telefone da pessoa.
+- Nas duas opções, `Convite.pessoaId` fica vazio e a **triagem de origem** (pelo convite ou por `Triagem.pessoaId`) também é anonimizada (nome, telefone, CEP, "o que procura" e observação), porque ela guardaria o nome e o telefone da pessoa; cidade, bairro e origem ficam para as estatísticas. Na exclusão definitiva, `Triagem.pessoaId` fica vazio.
 - Cadastros anonimizados **não aparecem na busca** por nome ou CPF nem em `cadastros.csv`, `familia.csv`, `consentimentos.csv` e `observacoes.csv`; continuam na lista de cadastros e em `inscricoes.csv`, identificados como "Cadastro anonimizado", e não podem mais ser editados.
 - O log guarda só `ANONIMIZAR_PESSOA` ou `EXCLUIR_PESSOA` e o id; os logs antigos já não tinham dados pessoais.
 
@@ -110,7 +111,7 @@ Só o ADMIN exporta, em **Cadastros > Exportar dados**. A exportação é por **
 |---|---|
 | `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem o motivo da procura**) |
 | `inscricoes.csv` | inscrições por programa e ano (inclui anonimizadas, para estatística) |
-| `triagens.csv` | interessados da triagem, status e quem avaliou |
+| `triagens.csv` | interessados da triagem: CEP, cidade, bairro, como conheceu a ONG, se veio pelo site, o que procura, status, quem avaliou e o cadastro gerado (sem programa) |
 | `consentimentos.csv` | histórico completo: tipo, aceito, versão do termo, data, quem aceitou, revogado em |
 | `familia.csv` | uma linha por familiar (sem renda; indica a criança participante) |
 | `observacoes.csv` | observações técnicas, com autor e data |
@@ -134,13 +135,15 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 - **CPF no convite**: a rota pública nunca confirma que um CPF já existe (S-10); o CPF em conflito é descartado da ficha, o fato vai ao log e a ficha avisa a equipe.
 - **Busca sem CPF na URL**: o termo da busca por nome ou CPF vai por Server Action e fica num cookie `httpOnly` de 10 minutos, não na URL, no histórico do navegador nem nos logs de acesso (S-13).
 - **Geração de convite**: transação com trava por triagem, então nunca sobram dois links válidos.
+- **Um cadastro por triagem** (#46): `triagem.pessoaId` é único; "Preencher cadastro agora" usa a mesma trava por triagem e grava com a condição `pessoaId IS NULL`, e o convite, ao ser usado, também só liga o cadastro se a triagem ainda não tiver um (senão o envio é recusado como link inválido). Preencher agora invalida o link pendente.
+- **Formulário público de triagem** (`/triagem`, #46): sem captcha externo (evita mandar dados a terceiros e abrir a CSP). Campo-isca escondido (se vier preenchido, a resposta é de sucesso e nada é gravado), **5 envios por hora por IP** na tabela `envio_triagem_publica` (só o **hash** SHA-256 do IP; registros apagados depois de 24 h) e validação Zod no servidor. Só cria triagem **pendente**: a ficha completa nunca é pública. A tela final não revela nada sobre outras triagens.
 
 ## Outras proteções
 
 - **noindex**: o layout raiz define `robots: { index: false, follow: false }`, então as páginas não aparecem em buscadores.
 - **Validação no servidor** com Zod nas ações de dados (alguns ids simples ainda são lidos sem Zod, mas sempre vão parametrizados ao Prisma); consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
-- **Concorrência**: aprovação com a condição de status no próprio `UPDATE` (dois cliques não aprovam duas vezes); convite com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
-- **Política de privacidade** pública em `/privacidade` (versão `2026-11-v3`, de 26/11/2026), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
+- **Concorrência**: aprovação com a condição de status no próprio `UPDATE` (dois cliques não aprovam duas vezes); convite e cadastro a partir da triagem com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
+- **Política de privacidade** pública em `/privacidade` (versão `2026-12-v2`, de 03/12/2026, que inclui a triagem pelo formulário público), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
 
 ## Operadores e onde os dados ficam
 
@@ -161,5 +164,5 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 - **Revisão jurídica** dos termos e da política antes do uso real (o texto foi escrito pelo projeto, não por advogado).
 - **Responsável pelos dados** (controlador/encarregado) a definir pela ONG.
 - **Publicação**: o sistema já está no ar com HTTPS (https://janela-cadastro.vercel.app). Antes de usar dados reais, confirmar que o administrador de produção usa uma senha própria e forte (e não a de exemplo do `.env.example`).
-- **Prazo de guarda da triagem**: dados de quem foi recusado ou ficou fora da área não têm prazo definido (definir com a ONG, por exemplo 12 meses, e incluir a limpeza).
+- **Prazo de guarda da triagem**: dados de quem foi recusado, ficou fora da área ou nunca respondeu (inclusive as triagens enviadas pelo site) não têm prazo definido (definir com a ONG, por exemplo 12 meses, e incluir a limpeza).
 - **Pedidos de exclusão ou correção**: a edição e a exclusão/anonimização existem no painel (só ADMIN). Falta a ONG definir quem recebe e responde aos pedidos dos titulares, e em quanto tempo. Para a **cópia dos dados** do titular (art. 18, II), o ADMIN usa a exportação e entrega só as linhas daquela pessoa.

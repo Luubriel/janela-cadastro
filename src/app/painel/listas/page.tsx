@@ -21,7 +21,11 @@ export default async function PaginaListas() {
         </p>
       </div>
 
-      {Object.values(TipoOpcao).map((tipo) => (
+      {/* A lista de bairros atendidos saiu das telas (#46): a ONG atende Taboão da Serra inteira e a
+          triagem mostra o bairro pelo CEP. Os dados continuam guardados no banco. */}
+      {Object.values(TipoOpcao)
+        .filter((tipo) => tipo !== "BAIRRO_ATENDIDO")
+        .map((tipo) => (
         <section key={tipo} className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{ROTULO_TIPO_OPCAO[tipo]}</h2>
           <FormularioNovaOpcao tipo={tipo} />
@@ -36,7 +40,7 @@ export default async function PaginaListas() {
             )}
           </ul>
         </section>
-      ))}
+        ))}
     </div>
   );
 }

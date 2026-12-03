@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
-import { OrigemInteresse } from "@/generated/prisma/enums";
-import { mascaraCep, mascaraTelefone } from "@/lib/mascaras";
-import type { ProgramaOpcao } from "@/lib/programas";
+import { useActionState, useState } from "react";
+import { CamposLocalizacao } from "@/components/campos-localizacao";
+import type { OrigemInteresse } from "@/generated/prisma/enums";
+import { mascaraTelefone } from "@/lib/mascaras";
 import { ROTULO_ORIGEM } from "@/lib/rotulos";
+import { MAX_MOTIVO, ORIGENS } from "@/lib/triagem";
 import { criarTriagem, editarTriagem, type EstadoTriagem } from "./actions";
 
 export type DadosTriagem = {
@@ -12,26 +13,17 @@ export type DadosTriagem = {
   nome: string;
   telefone: string;
   cep: string | null;
+  cidade: string | null;
   bairro: string | null;
-  programa: ProgramaOpcao;
   origem: OrigemInteresse;
+  motivo: string | null;
 };
 
-/** Formulário de nova triagem; com `triagem` informada, edita uma triagem pendente. */
-export function FormularioTriagem({
-  triagem,
-  aoConcluir,
-  bairros = [],
-  programas,
-}: {
-  triagem?: DadosTriagem;
-  /** Programas ativos. Na correção, o programa atual também aparece, mesmo se tiver sido desativado. */
-  programas: ProgramaOpcao[];
-  aoConcluir?: () => void;
-  /** Bairros ativos da área de atendimento, sugeridos no campo bairro. */
-  bairros?: string[];
-}) {
-  const listaId = useId();
+/**
+ * Formulário de interessado (sem programa, #46); com `triagem` informada, corrige uma triagem
+ * pendente (dentro do modal "Corrigir dados").
+ */
+export function FormularioTriagem({ triagem, aoConcluir }: { triagem?: DadosTriagem; aoConcluir?: () => void }) {
   const editando = Boolean(triagem);
 
   const acaoComRetorno = async (estado: EstadoTriagem, formData: FormData) => {
@@ -46,81 +38,48 @@ export function FormularioTriagem({
     nome: v?.nome ?? triagem?.nome ?? "",
     telefone: v?.telefone ?? triagem?.telefone ?? "",
     cep: v?.cep ?? triagem?.cep ?? "",
+    cidade: v?.cidade ?? triagem?.cidade ?? "",
     bairro: v?.bairro ?? triagem?.bairro ?? "",
-    programa: v?.programa ?? triagem?.programa.id ?? "",
     origem: v?.origem ?? triagem?.origem ?? "PRESENCIAL",
+    motivo: v?.motivo ?? triagem?.motivo ?? "",
   };
 
-  const opcoes =
-    triagem && !programas.some((p) => p.id === triagem.programa.id) ? [...programas, triagem.programa] : programas;
-
   return (
-    // key: após sucesso o formulário é remontado e os campos são limpos.
+    // key: após sucesso (ou erro com valores) o formulário é remontado com os valores certos.
     <form
-      key={estado?.sucesso ?? "form"}
+      key={estado?.sucesso ?? (v ? JSON.stringify(v) : "form")}
       action={acao}
-      className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2"
+      className={
+        editando
+          ? "grid gap-4 sm:grid-cols-2"
+          : "grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2"
+      }
     >
       {triagem && <input type="hidden" name="id" value={triagem.id} />}
 
       <label className="flex flex-col gap-1 text-sm font-medium">
         Nome
-        <input name="nome" required defaultValue={inicial.nome} className="campo" />
+        <input name="nome" required maxLength={120} defaultValue={inicial.nome} className="campo" />
       </label>
 
-      <CampoMascarado
-        rotulo="Telefone"
-        name="telefone"
-        tipo="tel"
-        placeholder="(11) 91234-5678"
-        mascara={mascaraTelefone}
-        inicial={inicial.telefone}
-        obrigatorio
-      />
+      <CampoTelefone inicial={inicial.telefone} />
 
-      <CampoMascarado
-        rotulo="CEP (opcional)"
-        name="cep"
-        placeholder="00000-000"
-        mascara={mascaraCep}
-        inicial={inicial.cep}
-      />
+      <CamposLocalizacao inicial={inicial} />
 
       <label className="flex flex-col gap-1 text-sm font-medium">
-        Bairro (opcional)
-        <input name="bairro" list={listaId} defaultValue={inicial.bairro} className="campo" />
-        {bairros.length > 0 && (
-          <datalist id={listaId}>
-            {bairros.map((b) => (
-              <option key={b} value={b} />
-            ))}
-          </datalist>
-        )}
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Programa
-        <select name="programa" required defaultValue={inicial.programa} className="campo">
-          <option value="" disabled>
-            Selecione...
-          </option>
-          {opcoes.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Origem
+        Como conheceu a ONG
         <select name="origem" required defaultValue={inicial.origem} className="campo">
-          {Object.values(OrigemInteresse).map((o) => (
+          {ORIGENS.map((o) => (
             <option key={o} value={o}>
               {ROTULO_ORIGEM[o]}
             </option>
           ))}
         </select>
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
+        O que procura (opcional)
+        <textarea name="motivo" rows={2} maxLength={MAX_MOTIVO} defaultValue={inicial.motivo} className="campo" />
       </label>
 
       <div className="flex flex-col gap-3 sm:col-span-2">
@@ -134,12 +93,12 @@ export function FormularioTriagem({
             {estado.sucesso}
           </p>
         )}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button type="submit" disabled={enviando} className="botao-primario">
             {enviando ? "Salvando..." : editando ? "Salvar correção" : "Cadastrar interessado"}
           </button>
           {editando && (
-            <button type="button" onClick={aoConcluir} className="text-sm text-gray-600 underline">
+            <button type="button" onClick={aoConcluir} className="botao-secundario">
               Cancelar
             </button>
           )}
@@ -149,35 +108,19 @@ export function FormularioTriagem({
   );
 }
 
-function CampoMascarado({
-  rotulo,
-  name,
-  tipo = "text",
-  placeholder,
-  mascara,
-  inicial,
-  obrigatorio,
-}: {
-  rotulo: string;
-  name: string;
-  tipo?: string;
-  placeholder: string;
-  mascara: (valor: string) => string;
-  inicial: string;
-  obrigatorio?: boolean;
-}) {
+function CampoTelefone({ inicial }: { inicial: string }) {
   const [valor, setValor] = useState(inicial);
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
-      {rotulo}
+      Telefone (WhatsApp)
       <input
-        name={name}
-        type={tipo}
+        name="telefone"
+        type="tel"
         inputMode="numeric"
-        required={obrigatorio}
-        placeholder={placeholder}
+        required
+        placeholder="(11) 91234-5678"
         value={valor}
-        onChange={(e) => setValor(mascara(e.target.value))}
+        onChange={(e) => setValor(mascaraTelefone(e.target.value))}
         className="campo"
       />
     </label>

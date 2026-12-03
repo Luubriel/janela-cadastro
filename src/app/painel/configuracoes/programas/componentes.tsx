@@ -81,7 +81,7 @@ export function LinhaPrograma({
           action={acaoAtivo}
           onSubmit={(e) => {
             // Programas com comportamento interno: confirmação antes de desativar (o servidor também exige).
-            if (ativo && regra && !window.confirm(`Desativar o ${nome}? ${regra} Ele deixa de aparecer na triagem e no cadastro.`)) {
+            if (ativo && regra && !window.confirm(`Desativar o ${nome}? ${regra} Ele deixa de aparecer nas novas inscrições.`)) {
               e.preventDefault();
             }
           }}

@@ -78,7 +78,7 @@ export async function renomearPrograma(_e: EstadoPrograma, formData: FormData): 
 
 /**
  * Ativa ou desativa (nada é apagado, para manter o histórico). Desativado, o programa some das listas de
- * escolha (triagem, cadastro e nova inscrição), mas as inscrições existentes continuam iguais.
+ * escolha (nova inscrição e filtros), mas as inscrições existentes continuam iguais.
  * Programas com comportamento interno (SCFV, Decolagem) exigem confirmação explícita para desativar.
  */
 export async function alternarPrograma(_e: EstadoPrograma, formData: FormData): Promise<EstadoPrograma> {

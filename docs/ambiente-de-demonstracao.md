@@ -14,9 +14,9 @@ Todo push na `main` publica nos **dois** projetos. Os dois usam o mesmo código;
 ## O que a demonstração contém
 
 - 3 usuários, um por papel, todos com a senha de `DEMO_SENHA`: `admin.demo@exemplo.org` (Administrador), `tecnico.demo@exemplo.org` (Técnico) e `equipe.demo@exemplo.org` (Equipe).
-- Listas de CRAS, UBS e bairros e os 5 programas iniciais (SCFV, Decolagem, Famílias, Programa do Leite e 50+ desativado); ao repopular, programas criados à mão na demo são apagados e os 5 voltam ao nome original.
+- Listas de CRAS, UBS e bairros (a de bairros fica só no banco, fora das telas, desde a #46) e os 5 programas iniciais (SCFV, Decolagem, Famílias, Programa do Leite e 50+ desativado); ao repopular, programas criados à mão na demo são apagados e os 5 voltam ao nome original.
 - 27 fichas de responsáveis + 13 crianças participantes (#44) + 1 cadastro anonimizado. SCFV: 10 famílias (3 com duas crianças); 11 crianças inscritas (5 de manhã, 5 à tarde, 1 pré-inscrita) e 2 ainda sem inscrição, para mostrar o botão "Inscrever no SCFV" (uma com 12 anos, para o aviso de faixa etária). Decolagem: 9 mulheres (algumas já lançadas na Gerando Falcões, uma em lista de espera, uma desligada e uma possível duplicidade). Famílias: 3. Programa do Leite: 5 (uma delas também mãe no SCFV; uma em lista de espera). 50+: 1 inscrição desligada. Os motivos da procura das crianças são fictícios.
-- Triagens em todos os status, com convites válido, usado e expirado; consentimentos aceitos e recusados (inclusive sem autorização de imagem); observações técnicas; registros de auditoria coerentes.
+- 21 triagens (#46) em todos os status, sem programa, por ordem de chegada: de Taboão da Serra (com bairro) e de fora (Embu das Artes e São Paulo, só a cidade), com todas as origens (site, rede social, placa, WhatsApp, indicação, presencial, outro), 7 enviadas pelo formulário público (algumas com "o que procura"), 9 com **cadastro concluído** (6 pelo link da ficha, 3 pelo modo entrevista) e aprovadas aguardando o cadastro com link válido, link expirado e sem link; consentimentos aceitos e recusados (inclusive sem autorização de imagem); observações técnicas; registros de auditoria coerentes.
 - Todos os nomes têm sobrenome "Exemplo", CPFs são gerados (válidos, mas inventados), telefones são `(11) 90000-XXXX` e e-mails `@exemplo.org`.
 
 ## Como foi montado (uma vez)

@@ -29,8 +29,8 @@ export async function enviarCadastroConvite(
   });
   if (!convite || convite.usadoEm || convite.expiraEm <= new Date()) return { erro: MENSAGEM_LINK };
 
-  // O convite ainda carrega um programa (até a #46), mas ele não é mais usado: o cadastro cria o
-  // responsável e as crianças sem inscrição, e o colaborador inscreve na ficha (#44).
+  // O convite não tem programa (#46): o cadastro cria o responsável e as crianças sem inscrição, e o
+  // colaborador inscreve na ficha (#44).
   const validado = validarCadastro(formData.get("dados"));
   if (!validado.ok) return { erro: validado.erro, etapa: validado.etapa };
   const { dados } = validado;
@@ -47,6 +47,7 @@ export async function enviarCadastroConvite(
         data: { usadoEm: agora },
       });
       if (count === 0) throw new ConviteIndisponivel();
+      const { triagemId } = await tx.convite.findUniqueOrThrow({ where: { tokenHash }, select: { triagemId: true } });
 
       let conflito = descartarCpf;
       if (dados.cpf && !conflito) {
@@ -54,6 +55,12 @@ export async function enviarCadastroConvite(
       }
       const id = await criarResponsavelComCriancas(tx, conflito ? { ...dados, cpf: null } : dados, "CONVITE");
       await tx.convite.update({ where: { tokenHash }, data: { pessoaId: id } });
+      // Cada triagem gera no máximo um cadastro (#46): se a equipe já preencheu pelo modo entrevista,
+      // o link não vale mais e nada é gravado.
+      if (triagemId) {
+        const r = await tx.triagem.updateMany({ where: { id: triagemId, pessoaId: null }, data: { pessoaId: id } });
+        if (r.count === 0) throw new ConviteIndisponivel();
+      }
       return { id, conflito };
     });
   }

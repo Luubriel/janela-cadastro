@@ -21,9 +21,10 @@ export default async function PaginaCadastro({ params }: PageProps<"/cadastro/[t
 
   const convite = await prisma.convite.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { expiraEm: true, usadoEm: true },
+    select: { expiraEm: true, usadoEm: true, triagem: { select: { pessoaId: true } } },
   });
-  const valido = convite && !convite.usadoEm && convite.expiraEm > new Date();
+  // Triagem que já virou cadastro (pelo modo entrevista) também invalida o link (#46).
+  const valido = convite && !convite.usadoEm && convite.expiraEm > new Date() && !convite.triagem?.pessoaId;
   // Só os nomes das opções ativas vão para esta página pública.
   const sugestoes = valido ? await sugestoesDoFormulario() : undefined;
 

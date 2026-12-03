@@ -8,14 +8,18 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { verificarBancoDemo } from "./guarda-demo.mjs";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
-import type { PeriodoEscolar, StatusInscricao, StatusTriagem, Turno } from "../src/generated/prisma/enums";
+import type { OrigemInteresse, PeriodoEscolar, StatusInscricao, StatusTriagem, Turno } from "../src/generated/prisma/enums";
 import { gerarHashSenha } from "../src/lib/senha";
 import { gerarToken, hashToken } from "../src/lib/token";
 import { VERSAO_TERMOS } from "../src/lib/termos";
 
 verificarBancoDemo();
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+// `?schema=` na URL (como no Prisma CLI) permite testar o seed num schema separado do Postgres local.
+const schemaDaUrl = process.env.DATABASE_URL ? (new URL(process.env.DATABASE_URL).searchParams.get("schema") ?? undefined) : undefined;
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }, schemaDaUrl ? { schema: schemaDaUrl } : undefined),
+});
 
 const ANO = new Date().getFullYear();
 const DIA = 24 * 60 * 60 * 1000;
@@ -181,6 +185,7 @@ async function limparDados() {
   await prisma.$transaction([
     prisma.logAuditoria.deleteMany(),
     prisma.tentativaLogin.deleteMany(),
+    prisma.envioTriagemPublica.deleteMany(),
     prisma.sessao.deleteMany(),
     prisma.convite.deleteMany(),
     prisma.triagem.deleteMany(),
@@ -443,54 +448,83 @@ async function main() {
   log(admin.id, "ANONIMIZAR_PESSOA", haDias(12), "Pessoa", anon.id);
 
   // ---------------- Triagens e convites ----------------
-  // Triagem de quem já virou cadastro pelo convite (convite usado) ou ainda aguarda (válido/expirado).
-  type T = { nome: string; programa: ChavePrograma; status: StatusTriagem; bairro: string | null; origem: "SITE" | "WHATSAPP" | "INDICACAO" | "PRESENCIAL" | "OUTRO"; ha: number; obs?: string; convite?: "usado" | "valido" | "expirado"; pessoa?: string };
+  // Sem programa (#46). Cada triagem gera no máximo um cadastro (Triagem.pessoaId): pelo link da ficha
+  // (convite usado) ou pelo modo entrevista ("Preencher cadastro agora", cadastro: "entrevista").
+  // Algumas chegaram pelo formulário público (site: true). Localização: Taboão da Serra mostra o bairro;
+  // fora de Taboão, só a cidade.
+  type T = {
+    nome: string;
+    status: StatusTriagem;
+    cidade: string | null;
+    bairro: string | null;
+    origem: OrigemInteresse;
+    ha: number;
+    site?: boolean;
+    motivo?: string;
+    obs?: string;
+    convite?: "usado" | "valido" | "expirado";
+    entrevista?: boolean;
+    pessoa?: string;
+  };
   const idDe = (nome: string, ordem = 0) => [...pessoaPorNome.entries()].filter(([k]) => k.startsWith(`${nome}#`))[ordem]?.[1];
+  const TABOAO = "Taboão da Serra";
   const triagens: T[] = [
-    { nome: "Fernanda Almeida Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "INDICACAO", ha: 40, convite: "usado", pessoa: idDe("Fernanda Almeida Exemplo") },
-    { nome: "Juliana Costa Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Vila Nova Aurora", origem: "PRESENCIAL", ha: 38, convite: "usado", pessoa: idDe("Juliana Costa Exemplo") },
-    { nome: "Simone Martins Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Recanto Verde", origem: "WHATSAPP", ha: 3, convite: "usado", pessoa: idDe("Simone Martins Exemplo") },
-    { nome: "Renata Barbosa Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Parque das Flores", origem: "SITE", ha: 5, convite: "usado", pessoa: idDe("Renata Barbosa Exemplo") },
-    { nome: "Luciana Duarte Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Recanto Verde", origem: "WHATSAPP", ha: 17, convite: "usado", pessoa: idDe("Luciana Duarte Exemplo") },
-    { nome: "Eduarda Lopes Exemplo", programa: "DECOLAGEM", status: "APROVADA", bairro: "Jardim Primavera", origem: "WHATSAPP", ha: 1, convite: "valido" },
-    { nome: "Rafaela Souza Exemplo", programa: "SCFV", status: "APROVADA", bairro: "Jardim Esperança", origem: "PRESENCIAL", ha: 20, convite: "expirado" },
-    { nome: "Camila Nunes Exemplo", programa: "DECOLAGEM", status: "PENDENTE", bairro: "Vila Nova Aurora", origem: "SITE", ha: 1 },
-    { nome: "Gustavo Lima Exemplo", programa: "SCFV", status: "PENDENTE", bairro: "Parque das Flores", origem: "INDICACAO", ha: 0 },
-    { nome: "Bruno Cardoso Exemplo", programa: "MAIS_50", status: "FORA_DA_AREA", bairro: "Centro de Outra Cidade", origem: "SITE", ha: 9, obs: "Mora em outro município, fora da área de atendimento." },
-    { nome: "Isabela Fontes Exemplo", programa: "SCFV", status: "LISTA_ESPERA", bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 7, obs: "Aguardando vaga no turno da tarde." },
-    { nome: "Paulo Henrique Exemplo", programa: "MAIS_50", status: "RECUSADA", bairro: "Jardim Primavera", origem: "OUTRO", ha: 14, obs: "Não tem o perfil do programa." },
-    { nome: "Kátia Prado Exemplo", programa: "FAMILIAS", status: "APROVADA", bairro: "Jardim Esperança", origem: "INDICACAO", ha: 4, convite: "usado", pessoa: idDe("Kátia Prado Exemplo") },
-    { nome: "Vera Lúcia Exemplo", programa: "LEITE", status: "PENDENTE", bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 2 },
-    { nome: "Otávio Santana Exemplo", programa: "LEITE", status: "APROVADA", bairro: "Vila Nova Aurora", origem: "WHATSAPP", ha: 3, convite: "valido" },
+    { nome: "Fernanda Almeida Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Jardim Esperança", origem: "INDICACAO", ha: 40, convite: "usado", pessoa: idDe("Fernanda Almeida Exemplo") },
+    { nome: "Juliana Costa Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Vila Nova Aurora", origem: "PRESENCIAL", ha: 38, convite: "usado", pessoa: idDe("Juliana Costa Exemplo") },
+    { nome: "Rosana Ferreira Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Recanto Verde", origem: "PLACA", ha: 35, entrevista: true, pessoa: idDe("Rosana Ferreira Exemplo") },
+    { nome: "Patrícia Gomes Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Parque das Flores", origem: "REDE_SOCIAL", ha: 25, entrevista: true, pessoa: idDe("Patrícia Gomes Exemplo") },
+    { nome: "Rosa Maria Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Jardim Primavera", origem: "INDICACAO", ha: 28, entrevista: true, pessoa: idDe("Rosa Maria Exemplo") },
+    { nome: "Simone Martins Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Recanto Verde", origem: "SITE", ha: 3, site: true, motivo: "Atividade para meus filhos no contraturno da escola.", convite: "usado", pessoa: idDe("Simone Martins Exemplo") },
+    { nome: "Renata Barbosa Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Parque das Flores", origem: "SITE", ha: 5, site: true, motivo: "Curso para voltar a trabalhar.", convite: "usado", pessoa: idDe("Renata Barbosa Exemplo") },
+    { nome: "Luciana Duarte Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Recanto Verde", origem: "WHATSAPP", ha: 17, convite: "usado", pessoa: idDe("Luciana Duarte Exemplo") },
+    { nome: "Kátia Prado Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Jardim Esperança", origem: "INDICACAO", ha: 4, convite: "usado", pessoa: idDe("Kátia Prado Exemplo") },
+    // Aprovadas aguardando o cadastro: link válido, link expirado e nenhum link (aparece "Preencher cadastro agora").
+    { nome: "Eduarda Lopes Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Jardim Primavera", origem: "REDE_SOCIAL", ha: 1, site: true, convite: "valido" },
+    { nome: "Rafaela Souza Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Jardim Esperança", origem: "PRESENCIAL", ha: 20, convite: "expirado" },
+    { nome: "Otávio Santana Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Vila Nova Aurora", origem: "WHATSAPP", ha: 3, convite: "valido" },
+    { nome: "Larissa Prates Exemplo", status: "APROVADA", cidade: TABOAO, bairro: "Recanto Verde", origem: "PLACA", ha: 2 },
+    // Pendentes, por ordem de chegada (a mais antiga primeiro).
+    { nome: "Vera Lúcia Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 2 },
+    { nome: "Camila Nunes Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: "Vila Nova Aurora", origem: "SITE", ha: 1, site: true, motivo: "Vaga no projeto para meu filho de 9 anos." },
+    { nome: "Gustavo Lima Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: "Parque das Flores", origem: "INDICACAO", ha: 0 },
+    { nome: "Tereza Aquino Exemplo", status: "PENDENTE", cidade: "Embu das Artes", bairro: "Jardim Exemplo", origem: "REDE_SOCIAL", ha: 0, site: true, motivo: "Quero saber das atividades para mulheres." },
+    { nome: "Sérgio Moura Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: null, origem: "PLACA", ha: 0, site: true },
+    // Demais resultados.
+    { nome: "Bruno Cardoso Exemplo", status: "FORA_DA_AREA", cidade: "São Paulo", bairro: "Bairro de Outra Cidade", origem: "SITE", ha: 9, site: true, obs: "Mora em outro município, fora da área de atendimento." },
+    { nome: "Isabela Fontes Exemplo", status: "LISTA_ESPERA", cidade: TABOAO, bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 7, obs: "Aguardando vaga no turno da tarde." },
+    { nome: "Paulo Henrique Exemplo", status: "RECUSADA", cidade: TABOAO, bairro: "Jardim Primavera", origem: "OUTRO", ha: 14, obs: "Procurava um serviço que a ONG não oferece; orientado a procurar o CRAS." },
   ];
   let n = 0;
   for (const t of triagens) {
     n++;
-    const criada = haDias(t.ha);
+    const criada = haDias(t.ha, 8 + (n % 6)); // horários diferentes: a fila mostra a ordem de chegada
     const avaliada = t.status === "PENDENTE" ? null : haDias(Math.max(t.ha - 1, 0));
     const tri = await prisma.triagem.create({
       data: {
         nome: t.nome,
         telefone: fone(700 + n),
-        cep: `0${2000 + n}-000`,
+        cep: t.cidade === TABOAO ? `0${6750 + n}-000` : t.cidade ? `0${6800 + n}-000` : null,
+        cidade: t.cidade,
         bairro: t.bairro,
-        programaId: programaId[t.programa],
+        motivo: t.motivo ?? null,
         origem: t.origem,
+        enviadaPeloSite: t.site ?? false,
         status: t.status,
         observacao: t.obs ?? null,
         avaliadoPorId: avaliada ? equipe.id : null,
         avaliadoEm: avaliada,
+        pessoaId: t.pessoa ?? null,
         criadoEm: criada,
       },
     });
-    log(equipe.id, "CRIAR_TRIAGEM", criada, "Triagem", tri.id);
+    if (t.site) log(null, "TRIAGEM_PELO_SITE", criada, "Triagem", tri.id);
+    else log(equipe.id, "CRIAR_TRIAGEM", criada, "Triagem", tri.id);
     if (avaliada) log(tecnico.id, "AVALIAR_TRIAGEM", avaliada, "Triagem", tri.id);
     if (t.convite) {
       const token = gerarToken();
       const c = await prisma.convite.create({
         data: {
           tokenHash: hashToken(token),
-          programaId: programaId[t.programa],
           triagemId: tri.id,
           criadoPorId: equipe.id,
           criadoEm: avaliada ?? criada,

@@ -56,19 +56,18 @@ export async function excluirCadastro(_e: EstadoExcluir, formData: FormData): Pr
   await prisma.$transaction(async (tx) => {
     // A linha da composição familiar que aponta para uma criança some junto com ela.
     await tx.membroFamiliar.deleteMany({ where: { criancaId: { in: ids } } });
-    // Convites ligados à pessoa ficam sem vínculo; a triagem de origem (nome e telefone) é anonimizada.
+    // Convites ligados à pessoa ficam sem vínculo; a triagem de origem (pelo convite ou pelo modo
+    // entrevista, Triagem.pessoaId) é anonimizada. Cidade, bairro e origem ficam, para as estatísticas.
     const convites = await tx.convite.findMany({
       where: { pessoaId },
       select: { triagemId: true },
     });
     const triagemIds = convites.flatMap((c) => (c.triagemId ? [c.triagemId] : []));
     await tx.convite.updateMany({ where: { pessoaId }, data: { pessoaId: null } });
-    if (triagemIds.length > 0) {
-      await tx.triagem.updateMany({
-        where: { id: { in: triagemIds } },
-        data: { nome: NOME_ANONIMO, telefone: "", cep: null, observacao: null },
-      });
-    }
+    await tx.triagem.updateMany({
+      where: { OR: [{ id: { in: triagemIds } }, { pessoaId }] },
+      data: { nome: NOME_ANONIMO, telefone: "", cep: null, motivo: null, observacao: null },
+    });
 
     if (modo === "EXCLUIR") {
       // Inscrições, família, consentimentos, observações e as crianças (responsavelId) caem em cascata.

@@ -10,12 +10,17 @@ export default function PaginaInicial() {
         <h1 className="mt-1 text-3xl font-semibold">Cadastro de atendidos</h1>
         <span aria-hidden className="mt-3 h-1 w-16 rounded-full bg-destaque-600" />
         <p className="mt-3 text-gray-600">
-          O cadastro é feito pelo link enviado pela equipe depois da conversa inicial.
-          Se você recebeu um link, abra-o diretamente pelo WhatsApp.
+          Quer participar das atividades? Deixe seu contato e a equipe chama você pelo WhatsApp.
+          Se você recebeu um link de cadastro, abra-o diretamente pelo WhatsApp.
         </p>
-        <Link href="/login" className="botao-primario mt-8 inline-block">
-          Acesso da equipe
-        </Link>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/triagem" className="botao-primario inline-block">
+            Quero participar
+          </Link>
+          <Link href="/login" className="botao-secundario inline-block">
+            Acesso da equipe
+          </Link>
+        </div>
         <p className="mt-6 text-sm">
           <Link href="/privacidade" className="text-gray-600 underline">
             Política de privacidade

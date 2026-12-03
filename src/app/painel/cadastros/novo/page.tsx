@@ -1,26 +1,27 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { FormularioCadastro } from "@/components/formulario-cadastro";
 import { exigirUsuario } from "@/lib/dal";
-import { sugestoesDoFormulario } from "@/lib/listas";
-import { criarCadastroPainel } from "./actions";
 
+export const metadata: Metadata = { title: "Novo cadastro" };
+
+// O "Novo cadastro" avulso saiu (#46): todo cadastro passa pela triagem. Este endereço continua
+// existindo (favoritos, guia antigo) só para explicar o caminho novo.
 export default async function PaginaNovoCadastro() {
   await exigirUsuario();
-  const sugestoes = await sugestoesDoFormulario();
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <div>
-        <Link href="/painel/cadastros" className="text-sm text-marca-700 underline">
-          ← Cadastros
-        </Link>
-        <h1 className="mt-1 text-2xl font-semibold">Novo cadastro</h1>
-        <p className="text-sm text-gray-600">
-          Modo entrevista: preencha a ficha do(a) responsável junto com ele(a). As crianças vão na composição
-          familiar; as inscrições nos programas são feitas depois, na ficha.
+      <h1 className="text-2xl font-semibold">O cadastro começa pela triagem</h1>
+      <div role="status" className="flex flex-col gap-3 rounded-xl border border-marca-200 bg-marca-50 p-4 text-marca-900">
+        <p>
+          Para cadastrar uma família, registre a pessoa na <strong>Triagem</strong> (ou peça que ela preencha o
+          link da triagem) e aprove. Na triagem aprovada, escolha <strong>Preencher cadastro agora</strong> para
+          fazer a ficha com ela ou <strong>Enviar link da ficha</strong> para ela preencher pelo celular.
         </p>
-      </div>
-      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
-        <FormularioCadastro modo="painel" acao={criarCadastroPainel} sugestoes={sugestoes} />
+        <div>
+          <Link href="/painel/triagem" className="botao-primario">
+            Ir para a triagem
+          </Link>
+        </div>
       </div>
     </div>
   );

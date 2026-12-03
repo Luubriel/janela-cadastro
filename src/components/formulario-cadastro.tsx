@@ -48,13 +48,15 @@ type Props = {
    * inscreve em programa (o colaborador inscreve na ficha, #44).
    */
   modo: "convite" | "painel" | "edicao";
-  /** Modo edição: valores atuais da ficha e id da pessoa. */
+  /** Modo edição: valores atuais da ficha e id da pessoa. No modo entrevista: dados vindos da triagem. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
   /** Opções ativas das listas configuráveis (só nomes), usadas como sugestões. O texto livre continua valendo. */
   sugestoes?: { cras: string[]; ubs: string[] };
   /** Token do convite, enviado junto com o formulário. */
   token?: string;
+  /** Modo entrevista a partir de uma triagem aprovada (#46): id enviado junto com o formulário. */
+  triagemId?: string;
 };
 
 const SIM_NAO: [string, string][] = [
@@ -62,7 +64,7 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, token, dadosIniciais, pessoaId, sugestoes }: Props) {
+export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais, pessoaId, sugestoes }: Props) {
   const edicao = modo === "edicao";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
   const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? DADOS_INICIAIS);
@@ -150,6 +152,7 @@ export function FormularioCadastro({ acao, modo, token, dadosIniciais, pessoaId,
     fd.set("dados", JSON.stringify(dados));
     if (token) fd.set("token", token);
     if (pessoaId) fd.set("pessoaId", pessoaId);
+    if (triagemId) fd.set("triagemId", triagemId);
     startTransition(() => enviar(fd));
   }
 
@@ -241,9 +244,9 @@ export function FormularioCadastro({ acao, modo, token, dadosIniciais, pessoaId,
                   Abrir ficha
                 </Link>
               )}
-              <button type="button" onClick={() => window.location.reload()} className="botao-secundario">
-                Novo cadastro
-              </button>
+              <Link href="/painel/triagem" className="botao-secundario">
+                Voltar para a triagem
+              </Link>
             </div>
           </>
         )}

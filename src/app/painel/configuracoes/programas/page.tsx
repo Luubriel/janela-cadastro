@@ -25,7 +25,7 @@ export default async function PaginaProgramas() {
       <div>
         <h1 className="text-2xl font-semibold">Programas</h1>
         <p className="text-gray-600">
-          Programas que aparecem na triagem, no cadastro e nas inscrições. Nada é apagado: um programa
+          Programas em que a equipe inscreve as famílias, na ficha. Nada é apagado: um programa
           desativado deixa de aparecer para novas inscrições, mas o histórico continua igual.
         </p>
       </div>
