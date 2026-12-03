@@ -137,7 +137,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
   });
   if (!pessoa) notFound();
 
-  // Observações técnicas: só ADMIN e TECNICO. Para os demais papéis nem chegam a ser buscadas.
+  // Observações técnicas: todos os usuários logados (Administrador e Colaborador, #40).
   const verObservacoes = podeVerObservacoes(usuario);
   const observacoes = verObservacoes
     ? await prisma.observacaoTecnica.findMany({
@@ -685,7 +685,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
       {verObservacoes && !anonimizada && (
         <Secao titulo="Vulnerabilidades sociofamiliares (preenchimento técnico)">
           <p className="text-sm text-gray-600">
-            Visível apenas para Técnico e Administrador. Cada registro guarda o autor e a data.
+            Visível apenas para a equipe logada (colaboradores e administradores). Cada registro guarda o autor e a data, e cada leitura fica registrada.
           </p>
           <FormAcao acao={criarObservacao} rotulo="Adicionar observação" tipo="primario" className="flex-col items-stretch">
             <input type="hidden" name="pessoaId" value={pessoa.id} />

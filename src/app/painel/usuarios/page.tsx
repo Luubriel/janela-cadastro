@@ -28,6 +28,7 @@ export default async function PaginaUsuarios() {
           <thead className="border-b border-gray-200 text-gray-600">
             <tr>
               <th className="px-4 py-3 font-medium">Nome</th>
+              <th className="px-4 py-3 font-medium">Usuário</th>
               <th className="px-4 py-3 font-medium">E-mail</th>
               <th className="px-4 py-3 font-medium">Papel</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -38,7 +39,8 @@ export default async function PaginaUsuarios() {
             {usuarios.map((u) => (
               <tr key={u.id} className={u.ativo ? undefined : "text-gray-500"}>
                 <td className="px-4 py-3">{u.nome}</td>
-                <td className="px-4 py-3">{u.email}</td>
+                <td className="px-4 py-3 font-mono">{u.usuario}</td>
+                <td className="px-4 py-3">{u.email ?? <span className="text-gray-500">—</span>}</td>
                 <td className="px-4 py-3">{ROTULO_PAPEL[u.papel]}</td>
                 <td className="px-4 py-3">
                   {u.ativo ? "Ativo" : "Desativado"}

@@ -9,15 +9,25 @@ export function FormularioLogin() {
   return (
     <form action={acao} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm font-medium">
-        E-mail
+        Usuário
         <input
-          name="email"
-          type="email"
+          name="usuario"
+          type="text"
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
-          defaultValue={estado?.email}
+          maxLength={254}
+          placeholder="ex.: elisangela.silva"
+          defaultValue={estado?.usuario}
+          aria-describedby="dica-usuario"
           className="campo"
         />
+        <span id="dica-usuario" className="text-xs font-normal text-gray-600">
+          Use o nome de usuário que o administrador passou. Por enquanto, quem tem e-mail cadastrado
+          também pode entrar com ele.
+        </span>
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-medium">

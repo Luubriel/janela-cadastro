@@ -5,64 +5,67 @@ import * as z from "zod";
 import { registrarLog } from "@/lib/auditoria";
 import {
   estaBloqueado,
-  hashEmailLogin,
+  hashIdentificadorLogin,
   ipDoCliente,
   limparTentativas,
   MENSAGEM_BLOQUEIO,
   registrarFalhaLogin,
 } from "@/lib/limite-login";
+import { normalizarIdentificador } from "@/lib/nome-usuario";
 import { prisma } from "@/lib/prisma";
 import { criarSessao, encerrarSessao } from "@/lib/sessao";
 import { gerarHashSenha, verificarSenha } from "@/lib/senha";
 
+// O login é pelo nome de usuário (#40). Durante a transição, quem ainda tem e-mail cadastrado também
+// pode entrar com ele: se o texto tem "@", é tratado como e-mail (nomes de usuário não têm "@").
 const LoginSchema = z.object({
-  email: z.email({ error: "Informe um e-mail válido." }).trim().toLowerCase(),
-  senha: z.string().min(1, { error: "Informe a senha." }),
+  usuario: z.string().max(254).transform(normalizarIdentificador).pipe(z.string().min(1, { error: "Informe o usuário." })),
+  senha: z.string().min(1, { error: "Informe a senha." }).max(200),
 });
 
-export type EstadoLogin = { erro?: string; email?: string } | undefined;
+export type EstadoLogin = { erro?: string; usuario?: string } | undefined;
 
-// Hash "falso" usado quando o e-mail não existe, para a resposta demorar o mesmo
-// tempo e não revelar quais e-mails estão cadastrados.
+// Hash "falso" usado quando o usuário não existe, para a resposta demorar o mesmo
+// tempo e não revelar quais usuários estão cadastrados.
 let hashFalso: Promise<string> | undefined;
 
 export async function entrar(_estado: EstadoLogin, formData: FormData): Promise<EstadoLogin> {
-  const dados = LoginSchema.safeParse({
-    email: formData.get("email"),
-    senha: formData.get("senha"),
-  });
+  const digitado = String(formData.get("usuario") ?? "").slice(0, 254);
+  const dados = LoginSchema.safeParse({ usuario: digitado, senha: formData.get("senha") ?? "" });
 
   if (!dados.success) {
-    return { erro: dados.error.issues[0]?.message, email: String(formData.get("email") ?? "") };
+    return { erro: dados.error.issues[0]?.message, usuario: digitado };
   }
 
-  const { email, senha } = dados.data;
-  const emailHash = hashEmailLogin(email);
+  const { usuario: identificador, senha } = dados.data;
+  const conta = await prisma.usuario.findUnique({
+    where: identificador.includes("@") ? { email: identificador } : { usuario: identificador },
+  });
+  // A chave do limite é a conta (pelo nome de usuário), qualquer que seja o identificador digitado.
+  const chave = hashIdentificadorLogin(conta?.usuario ?? identificador);
   const ip = await ipDoCliente();
+  const bloqueado = await estaBloqueado(chave, ip);
 
-  const bloqueado = await estaBloqueado(emailHash, ip);
-  const usuario = await prisma.usuario.findUnique({ where: { email } });
-
-  // A verificação roda mesmo quando bloqueado (e com hash falso se o e-mail não existe),
+  // A verificação roda mesmo quando bloqueado (e com hash falso se o usuário não existe),
   // para a resposta demorar o mesmo tempo e não revelar nada.
   hashFalso ??= gerarHashSenha("senha-inexistente");
-  const senhaOk = await verificarSenha(senha, usuario?.senhaHash ?? (await hashFalso));
+  const senhaOk = await verificarSenha(senha, conta?.senhaHash ?? (await hashFalso));
 
   if (bloqueado) {
     await registrarLog(null, "LOGIN_BLOQUEADO");
-    return { erro: MENSAGEM_BLOQUEIO, email };
+    return { erro: MENSAGEM_BLOQUEIO, usuario: digitado };
   }
 
-  if (!usuario || !usuario.ativo || !senhaOk) {
-    await registrarFalhaLogin(emailHash, ip);
-    // O log não guarda o e-mail digitado; só o usuário, quando ele existe.
-    await registrarLog(usuario?.id ?? null, "LOGIN_FALHOU");
-    return { erro: "E-mail ou senha incorretos.", email };
+  if (!conta || !conta.ativo || !senhaOk) {
+    await registrarFalhaLogin(chave, ip);
+    // O log não guarda o que foi digitado; só o usuário, quando ele existe.
+    await registrarLog(conta?.id ?? null, "LOGIN_FALHOU");
+    return { erro: "Usuário ou senha incorretos.", usuario: digitado };
   }
 
-  await limparTentativas(emailHash);
-  await criarSessao(usuario.id);
-  await registrarLog(usuario.id, "LOGIN");
+  await limparTentativas(chave);
+  await criarSessao(conta.id);
+  await registrarLog(conta.id, "LOGIN");
   redirect("/painel");
 }
 

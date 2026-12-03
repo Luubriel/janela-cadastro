@@ -29,7 +29,7 @@ erDiagram
         string email UK
         string senhaHash
         boolean trocarSenha
-        enum papel "ADMIN, TECNICO, EQUIPE"
+        enum papel "ADMIN, COLABORADOR"
         boolean ativo
     }
     SESSAO {
@@ -142,8 +142,8 @@ erDiagram
 
 | Tabela | Para que serve |
 |---|---|
-| `usuario` | Pessoa da equipe com acesso ao painel. Guarda o hash da senha (nunca a senha), o papel (`ADMIN`, `TECNICO`, `EQUIPE`) e se está ativa. Usuários são desativados, não apagados. |
-| `tentativa_login` | Falhas de login (hash SHA-256 do e-mail, IP e data) para o limite de tentativas; registros com mais de 24 h são apagados. |
+| `usuario` | Pessoa da equipe com acesso ao painel. Guarda o **nome de usuário** do login (único, minúsculo, 3 a 40 caracteres), o e-mail (opcional), o hash da senha (nunca a senha), o papel (`ADMIN` ou `COLABORADOR`) e se está ativa. Usuários são desativados, não apagados. |
+| `tentativa_login` | Falhas de login (hash SHA-256 do nome de usuário, na coluna `emailHash`, IP e data) para o limite de tentativas; registros com mais de 24 h são apagados. |
 | `sessao` | Sessão de login. Guarda só o hash (SHA-256) do token do cookie e a data de expiração (8 h). |
 | `triagem` | Interessado que ainda não é atendido (#46): nome, telefone, CEP, cidade e bairro (do ViaCEP, editáveis), como conheceu a ONG (`origem`), o que procura (`motivo`, texto curto opcional), se veio pelo formulário público (`enviadaPeloSite`) e o resultado da triagem (status, observação, quem avaliou e quando). **Sem programa**: a inscrição é feita depois, na ficha. `pessoaId` (único) é o cadastro gerado a partir dela, pelo modo entrevista ou pelo convite: no máximo um por triagem. |
 | `convite` | "Link da ficha" gerado para uma triagem aprovada e sem cadastro. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. Sem programa (#46). |
@@ -153,7 +153,7 @@ erDiagram
 | `programa` | Programas da ONG, mantidos pelo Administrador: nome, ativo e ordem de exibição. Desativados, não apagados. O `codigo` (não editável) marca os comportamentos internos: `SCFV` (turno e aviso de faixa etária) e `DECOLAGEM` (Gerando Falcões). |
 | `inscricao` | Participação da pessoa em um programa em um ano: status, turno (só SCFV), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
-| `observacao_tecnica` | Texto livre da equipe técnica sobre vulnerabilidades sociofamiliares, com autor e data. Visível só para `TECNICO` e `ADMIN`. |
+| `observacao_tecnica` | Texto livre da equipe técnica sobre vulnerabilidades sociofamiliares, com autor e data. Visível para todos os usuários logados (#40). |
 | `opcao_lista` | Listas mantidas pela ONG: CRAS e UBS. Opções são desativadas, não apagadas. A lista de bairros atendidos (`BAIRRO_ATENDIDO`) saiu das telas na #46, mas os dados continuam no banco. |
 | `log_auditoria` | Registro de quem fez o quê (ação, entidade, id e data). Ver [seguranca-e-lgpd.md](seguranca-e-lgpd.md). |
 
@@ -175,7 +175,7 @@ erDiagram
 | `cpf`, `rg`, `nis` | Identificadores | CPF único; CPF repetido é recusado. NIS com dígito verificador conferido |
 | `motivoProcura`, `motivoProcuraOutro` (criança) | Situações prioritárias do SCFV (violência, exploração sexual, trabalho infantil...): dado **muito sensível** de criança | Aparece só na ficha da criança (e na edição da ficha do responsável), para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log. Fora do `cadastros.csv` e de qualquer CSV avulso: só no backup (ZIP), em `motivos-procura.csv`, com log próprio |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |
-| `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só `TECNICO` e `ADMIN`; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
+| `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só a equipe logada; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
 | Dados de crianças (`escola`, `serie`, `periodoEscolar`, `turnoDesejado`, `nis`, nascimento) | Dados de criança (LGPD, art. 14) | Informados e consentidos pelo responsável legal na ficha dele; a autorização de imagem do responsável vale para as crianças |
 
 ### Remoção da religião

@@ -18,7 +18,7 @@ const ObservacaoSchema = z.object({
     .max(MAX_OBSERVACAO, { error: `A observação pode ter no máximo ${MAX_OBSERVACAO} caracteres.` }),
 });
 
-/** Registra uma observação técnica. Só ADMIN e TECNICO; a checagem é refeita aqui, no servidor. */
+/** Registra uma observação técnica. Qualquer usuário logado e ativo (#40); a checagem é refeita aqui, no servidor. */
 export async function criarObservacao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   if (!podeVerObservacoes(usuario)) return { erro: "Você não tem permissão para registrar observações técnicas." };

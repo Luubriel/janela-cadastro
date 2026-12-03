@@ -104,15 +104,15 @@ function nomeCurto(nome: string) {
   return partes.length > 1 ? `${partes[0]} ${partes[partes.length - 1]}` : partes[0];
 }
 
-/** Nome do usuário (primeiro e último) com um painel: nível de acesso, e-mail, "Minha conta" e "Sair". */
+/** Nome do usuário (primeiro e último) com um painel: nível de acesso, nome de usuário, "Minha conta" e "Sair". */
 export function MenuUsuario({
   nome,
-  email,
+  usuario,
   papel,
   acaoSair,
 }: {
   nome: string;
-  email: string;
+  usuario: string;
   papel: string;
   acaoSair: () => void | Promise<void>;
 }) {
@@ -156,7 +156,7 @@ export function MenuUsuario({
         >
           <div className="flex flex-col gap-1 px-3 py-2">
             <p className="break-words text-sm font-semibold text-gray-900">{nome}</p>
-            <p className="break-all text-xs text-gray-600">{email}</p>
+            <p className="break-all text-xs text-gray-600">Usuário: {usuario}</p>
             <span className="mt-1 w-fit rounded-full bg-marca-100 px-2.5 py-0.5 text-xs font-medium text-marca-800">{papel}</span>
           </div>
           <div className="mt-1 flex flex-col border-t border-gray-100 pt-1">

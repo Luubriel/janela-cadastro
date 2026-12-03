@@ -32,7 +32,7 @@ export default async function LayoutPainel({ children }: LayoutProps<"/painel">)
             <span className="hidden lg:inline">Janela para o Futuro</span>
           </Link>
           <NavPainel itens={[...MENU, ...(usuario.papel === "ADMIN" ? MENU_ADMIN : [])]} />
-          <MenuUsuario nome={usuario.nome} email={usuario.email} papel={ROTULO_PAPEL[usuario.papel]} acaoSair={sair} />
+          <MenuUsuario nome={usuario.nome} usuario={usuario.usuario} papel={ROTULO_PAPEL[usuario.papel]} acaoSair={sair} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>

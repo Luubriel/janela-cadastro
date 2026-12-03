@@ -69,8 +69,9 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="4. Quem tem acesso">
           <p>
-            Só a equipe da ONG que tem login no sistema, com papéis diferentes. As observações técnicas de
-            vulnerabilidade sociofamiliar só podem ser vistas por técnicos e administradores.
+            Só a equipe da ONG que tem login no sistema (administradores e colaboradores). As observações
+            técnicas de vulnerabilidade sociofamiliar são vistas só por essa equipe logada; exportar os dados,
+            excluir ou anonimizar um cadastro e gerenciar os acessos são tarefas só dos administradores.
           </p>
         </Secao>
 

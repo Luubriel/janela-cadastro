@@ -180,6 +180,10 @@ const MAIS_50: Spec[] = [
   { homem: true, nome: "Antônio Ramos Exemplo", programa: "MAIS_50", nascimento: data("1962-05-14"), status: "DESLIGADA", criadaHa: 60 },
 ];
 
+// Usuários fictícios: login terminado em ".demo" (#40) ou e-mail @exemplo.org (inclui os antigos
+// tecnico.demo e equipe.demo, que saem no DEMO_REPOPULAR).
+const USUARIOS_DEMO = { OR: [{ usuario: { endsWith: ".demo" } }, { email: { endsWith: "@exemplo.org" } }] };
+
 async function limparDados() {
   console.log("DEMO_REPOPULAR=sim: apagando os dados do banco de demonstração...");
   await prisma.$transaction([
@@ -193,7 +197,7 @@ async function limparDados() {
     prisma.opcaoLista.deleteMany(),
     // Programas criados à mão na demo saem; os 5 iniciais são restaurados por `garantirProgramas`.
     prisma.programa.deleteMany({ where: { codigo: null, nome: { notIn: Object.values(PROGRAMAS).map((p) => p.nome) } } }),
-    prisma.usuario.deleteMany({ where: { email: { endsWith: "@exemplo.org" } } }),
+    prisma.usuario.deleteMany({ where: USUARIOS_DEMO }),
   ]);
 }
 
@@ -229,7 +233,7 @@ async function main() {
   }
 
   // Usuários que vieram da produção (a branch do Neon herda o admin real).
-  const reais = await prisma.usuario.findMany({ where: { NOT: { email: { endsWith: "@exemplo.org" } } }, select: { id: true } });
+  const reais = await prisma.usuario.findMany({ where: { NOT: USUARIOS_DEMO }, select: { id: true } });
   if (reais.length > 0) {
     if (process.env.DEMO_REMOVER_USUARIOS_REAIS === "sim") {
       const ids = reais.map((u) => u.id);
@@ -245,18 +249,19 @@ async function main() {
   }
 
   const hash = await gerarHashSenha(senha);
-  const [admin, tecnico, equipe] = await Promise.all(
+  // Login por nome de usuário (#40); o e-mail é opcional (a Patrícia não tem).
+  const [admin, colaborador, patricia] = await Promise.all(
     (
       [
-        ["Marina Souza Exemplo", "admin.demo@exemplo.org", "ADMIN"],
-        ["Carlos Lima Exemplo", "tecnico.demo@exemplo.org", "TECNICO"],
-        ["Patrícia Rocha Exemplo", "equipe.demo@exemplo.org", "EQUIPE"],
+        ["Marina Souza Exemplo", "admin.demo", "admin.demo@exemplo.org", "ADMIN"],
+        ["Carlos Lima Exemplo", "colaborador.demo", "colaborador.demo@exemplo.org", "COLABORADOR"],
+        ["Patrícia Rocha Exemplo", "patricia.demo", null, "COLABORADOR"],
       ] as const
-    ).map(([nome, email, papel]) =>
+    ).map(([nome, usuario, email, papel]) =>
       prisma.usuario.upsert({
-        where: { email },
-        update: { nome, senhaHash: hash, papel, ativo: true, trocarSenha: false },
-        create: { nome, email, senhaHash: hash, papel, criadoEm: haDias(60) },
+        where: { usuario },
+        update: { nome, email, senhaHash: hash, papel, ativo: true, trocarSenha: false },
+        create: { nome, usuario, email, senhaHash: hash, papel, criadoEm: haDias(60) },
       }),
     ),
   );
@@ -276,7 +281,7 @@ async function main() {
   const log = (usuarioId: string | null, acao: string, quando: Date, entidade?: string, entidadeId?: string) =>
     logs.push({ usuarioId, acao, entidade, entidadeId, criadoEm: quando });
 
-  for (const [u, n] of [[admin, 60], [tecnico, 59], [equipe, 58]] as const) {
+  for (const [u, n] of [[admin, 60], [colaborador, 59], [patricia, 58]] as const) {
     if (u !== admin) log(admin.id, "CRIAR_USUARIO", haDias(n), "Usuario", u.id);
   }
   log(admin.id, "CRIAR_OPCAO", haDias(55), "OpcaoLista");
@@ -294,7 +299,7 @@ async function main() {
     quando: Date,
     extra: { turno?: Turno; gf?: number; aprovadaHa?: number; n: number },
   ) => {
-    const aprovador = extra.n % 2 ? tecnico.id : equipe.id;
+    const aprovador = extra.n % 2 ? colaborador.id : patricia.id;
     const insc = await prisma.inscricao.create({
       data: {
         pessoaId,
@@ -308,10 +313,10 @@ async function main() {
         criadoEm: quando,
       },
     });
-    log(equipe.id, "ALTERAR_INSCRICAO", quando, "Inscricao", insc.id);
+    log(patricia.id, "ALTERAR_INSCRICAO", quando, "Inscricao", insc.id);
     if (extra.aprovadaHa) log(aprovador, "APROVAR_INSCRICAO", haDias(extra.aprovadaHa), "Inscricao", insc.id);
-    if (status === "LISTA_ESPERA" || status === "DESLIGADA") log(equipe.id, "ALTERAR_INSCRICAO", haDias(5), "Inscricao", insc.id);
-    if (extra.gf) log(equipe.id, "ALTERAR_INSCRICAO", haDias(extra.gf, 12), "Inscricao", insc.id);
+    if (status === "LISTA_ESPERA" || status === "DESLIGADA") log(patricia.id, "ALTERAR_INSCRICAO", haDias(5), "Inscricao", insc.id);
+    if (extra.gf) log(patricia.id, "ALTERAR_INSCRICAO", haDias(extra.gf, 12), "Inscricao", insc.id);
   };
 
   for (const s of todos) {
@@ -424,7 +429,7 @@ async function main() {
     });
 
     if (s.convite) log(null, "CADASTRO_VIA_CONVITE", quando, "Pessoa", pessoa.id);
-    else log(equipe.id, "CRIAR_PESSOA", quando, "Pessoa", pessoa.id);
+    else log(patricia.id, "CRIAR_PESSOA", quando, "Pessoa", pessoa.id);
     if (s.programa && s.status) {
       await inscrever(pessoa.id, s.programa, s.status, quando, { gf: s.gf, aprovadaHa: s.aprovadaHa, n: seq });
     }
@@ -444,7 +449,7 @@ async function main() {
       inscricoes: { create: { programaId: programaId.DECOLAGEM, ano: ANO, status: "DESLIGADA", criadoEm: haDias(70) } },
     },
   });
-  log(equipe.id, "CRIAR_PESSOA", haDias(70), "Pessoa", anon.id);
+  log(patricia.id, "CRIAR_PESSOA", haDias(70), "Pessoa", anon.id);
   log(admin.id, "ANONIMIZAR_PESSOA", haDias(12), "Pessoa", anon.id);
 
   // ---------------- Triagens e convites ----------------
@@ -511,52 +516,52 @@ async function main() {
         enviadaPeloSite: t.site ?? false,
         status: t.status,
         observacao: t.obs ?? null,
-        avaliadoPorId: avaliada ? equipe.id : null,
+        avaliadoPorId: avaliada ? patricia.id : null,
         avaliadoEm: avaliada,
         pessoaId: t.pessoa ?? null,
         criadoEm: criada,
       },
     });
     if (t.site) log(null, "TRIAGEM_PELO_SITE", criada, "Triagem", tri.id);
-    else log(equipe.id, "CRIAR_TRIAGEM", criada, "Triagem", tri.id);
-    if (avaliada) log(tecnico.id, "AVALIAR_TRIAGEM", avaliada, "Triagem", tri.id);
+    else log(patricia.id, "CRIAR_TRIAGEM", criada, "Triagem", tri.id);
+    if (avaliada) log(colaborador.id, "AVALIAR_TRIAGEM", avaliada, "Triagem", tri.id);
     if (t.convite) {
       const token = gerarToken();
       const c = await prisma.convite.create({
         data: {
           tokenHash: hashToken(token),
           triagemId: tri.id,
-          criadoPorId: equipe.id,
+          criadoPorId: patricia.id,
           criadoEm: avaliada ?? criada,
           expiraEm: t.convite === "usado" ? haDias(t.ha - 8) : t.convite === "valido" ? emDias(6) : haDias(3),
           usadoEm: t.convite === "usado" ? haDias(Math.max(t.ha - 2, 0)) : null,
           pessoaId: t.convite === "usado" ? (t.pessoa ?? null) : null,
         },
       });
-      log(equipe.id, "GERAR_CONVITE", avaliada ?? criada, "Convite", c.id);
+      log(patricia.id, "GERAR_CONVITE", avaliada ?? criada, "Convite", c.id);
       if (t.convite === "valido") console.log(`Convite válido de demonstração (7 dias): /cadastro/${token}`);
     }
   }
 
-  // ---------------- Observações técnicas (só ADMIN/TECNICO veem) ----------------
+  // ---------------- Observações técnicas (todos os usuários veem) ----------------
   const obs: [string, string, number][] = [
     [idDe("Joana Pereira Exemplo")!, "Relata sobrecarga com o cuidado de três filhos e dificuldade de renda. Encaminhada ao CRAS para revisão do cadastro único.", 30],
     [idDe("Rosana Ferreira Exemplo")!, "Família informa dificuldade de transporte nos dias de atendimento. Combinado reforçar contato com a mãe antes de cada encontro.", 25],
     [idDe("Maria das Dores Silva Exemplo")!, "Participou bem do primeiro grupo; demonstrou interesse em oficina de costura. Acompanhar frequência.", 18],
   ];
   for (const [pessoaId, texto, ha] of obs) {
-    const o = await prisma.observacaoTecnica.create({ data: { pessoaId, texto, autorId: tecnico.id, criadoEm: haDias(ha) } });
-    log(tecnico.id, "CRIAR_OBSERVACAO", haDias(ha), "ObservacaoTecnica", o.id);
+    const o = await prisma.observacaoTecnica.create({ data: { pessoaId, texto, autorId: colaborador.id, criadoEm: haDias(ha) } });
+    log(colaborador.id, "CRIAR_OBSERVACAO", haDias(ha), "ObservacaoTecnica", o.id);
   }
 
-  for (const [u, ha] of [[admin, 2], [tecnico, 1], [equipe, 0]] as const) log(u.id, "LOGIN", haDias(ha, 9));
+  for (const [u, ha] of [[admin, 2], [colaborador, 1], [patricia, 0]] as const) log(u.id, "LOGIN", haDias(ha, 9));
   log(admin.id, "EXPORTAR", haDias(6), "Pessoa");
 
   await prisma.logAuditoria.createMany({ data: logs });
 
   const [p, t, c, l] = await Promise.all([prisma.pessoa.count(), prisma.triagem.count(), prisma.convite.count(), prisma.logAuditoria.count()]);
   console.log(`Demonstração pronta: ${p} pessoas, ${t} triagens, ${c} convites, ${l} registros de auditoria.`);
-  console.log("Usuários (senha = DEMO_SENHA): admin.demo@exemplo.org, tecnico.demo@exemplo.org, equipe.demo@exemplo.org");
+  console.log("Usuários (senha = DEMO_SENHA): admin.demo (Administrador), colaborador.demo e patricia.demo (Colaboradores)");
 }
 
 main()

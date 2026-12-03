@@ -234,7 +234,7 @@ const ConcederSchema = z.object({
  * saúde e deficiência (LGPD art. 8º, §5º). O registro do aceite anterior é mantido, com `revogadoEm`.
  */
 export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
-  const usuario = await exigirUsuario(["ADMIN", "TECNICO"]);
+  const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("pessoaId"));
   if (!id.success) return { erro: ERRO_GENERICO };
 
@@ -273,7 +273,7 @@ export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData):
 
 /** Registra um novo consentimento de dados sensíveis (versão atual do termo). Só vale se não houver um vigente. */
 export async function concederDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
-  const usuario = await exigirUsuario(["ADMIN", "TECNICO"]);
+  const usuario = await exigirUsuario();
   const r = ConcederSchema.safeParse({
     pessoaId: formData.get("pessoaId"),
     nomeResponsavel: formData.get("nomeResponsavel"),

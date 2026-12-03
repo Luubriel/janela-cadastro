@@ -15,18 +15,25 @@ datasource db {
 // Equipe e acesso
 // =====================================================================
 
+// Decisão da ONG (27/11/2026): não há distinção entre técnico e equipe; todos são colaboradores.
+// TECNICO e EQUIPE ficam só durante a transição (#40): o código os trata como COLABORADOR e a
+// migração seguinte converte os registros e remove os dois valores.
 enum Papel {
-  ADMIN // gerencia usuários e configurações
-  TECNICO // acesso completo, inclusive observações de vulnerabilidade
-  EQUIPE // cadastros e triagem, sem ver observações técnicas
+  ADMIN // usuários, programas, listas, exportação, exclusão e anonimização
+  COLABORADOR // todo o resto, inclusive as observações técnicas
+  TECNICO // legado: tratado como COLABORADOR
+  EQUIPE // legado: tratado como COLABORADOR
 }
 
 model Usuario {
   id          String   @id @default(uuid())
   nome        String
-  email       String   @unique
+  // Nome de usuário usado no login (ex.: elisangela.silva): minúsculo, 3 a 40 caracteres, sem acento.
+  usuario     String   @unique
+  // Opcional: a equipe não precisa informar e-mail pessoal. Durante a transição ainda serve para entrar.
+  email       String?  @unique
   senhaHash   String
-  papel       Papel    @default(EQUIPE)
+  papel       Papel    @default(COLABORADOR)
   ativo       Boolean  @default(true)
   // true depois que o Admin redefine a senha: o usuário precisa trocá-la no próximo acesso.
   trocarSenha Boolean  @default(false)
@@ -440,16 +447,17 @@ model LogAuditoria {
   @@map("log_auditoria")
 }
 
-// Falhas de login, para limitar tentativas (por e-mail e por IP). Fica no banco porque
-// o sistema roda em funções serverless, sem memória compartilhada. O e-mail só é
-// guardado como hash (SHA-256 do e-mail normalizado) e os registros duram no máximo 24h.
+// Falhas de login, para limitar tentativas (por conta e por IP). Fica no banco porque
+// o sistema roda em funções serverless, sem memória compartilhada. O identificador só é
+// guardado como hash (SHA-256 do nome de usuário normalizado) e os registros duram no máximo 24h.
+// A coluna continua se chamando "emailHash" (nome antigo) para não precisar de migração.
 model TentativaLogin {
-  id        String   @id @default(uuid())
-  emailHash String
-  ip        String?
-  criadoEm  DateTime @default(now())
+  id                String   @id @default(uuid())
+  identificadorHash String   @map("emailHash")
+  ip                String?
+  criadoEm          DateTime @default(now())
 
-  @@index([emailHash, criadoEm])
+  @@index([identificadorHash, criadoEm])
   @@index([ip, criadoEm])
   @@index([criadoEm])
   @@map("tentativa_login")

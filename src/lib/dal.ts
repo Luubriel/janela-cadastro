@@ -12,7 +12,8 @@ import { hashToken } from "@/lib/token";
 export type UsuarioLogado = {
   id: string;
   nome: string;
-  email: string;
+  usuario: string;
+  email: string | null;
   papel: Papel;
   trocarSenha: boolean;
 };
@@ -38,8 +39,8 @@ export const getUsuarioAtual = cache(async (): Promise<UsuarioLogado | null> => 
       .catch(() => undefined); // se falhar, a sessão continua valendo até a expiração atual
   }
 
-  const { id, nome, email, papel, trocarSenha } = sessao.usuario;
-  return { id, nome, email, papel, trocarSenha };
+  const { id, nome, usuario, email, papel, trocarSenha } = sessao.usuario;
+  return { id, nome, usuario, email, papel, trocarSenha };
 });
 
 /**
@@ -60,7 +61,11 @@ export async function exigirUsuario(
   return usuario;
 }
 
-/** Quem pode ver as observações de vulnerabilidade sociofamiliar. */
-export function podeVerObservacoes(usuario: UsuarioLogado) {
-  return usuario.papel === "ADMIN" || usuario.papel === "TECNICO";
+/**
+ * Quem pode ver e registrar as observações de vulnerabilidade sociofamiliar: qualquer usuário logado e
+ * ativo (decisão da ONG em 27/11/2026, #40: não há distinção entre técnico e equipe). `getUsuarioAtual`
+ * já descarta usuários desativados. Continua como função para a regra ficar em um lugar só.
+ */
+export function podeVerObservacoes(usuario: UsuarioLogado | null) {
+  return usuario !== null;
 }

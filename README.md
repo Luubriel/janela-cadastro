@@ -40,7 +40,7 @@ npm run db:seed             # cria o administrador definido no .env
 npm run dev                 # http://localhost:3000
 ```
 
-Acesse `http://localhost:3000/login` com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.env`.
+Acesse `http://localhost:3000/login` com o `ADMIN_USUARIO` e a `ADMIN_SENHA` do `.env` (o login é pelo **nome de usuário**; se `ADMIN_USUARIO` ficar vazio, ele sai do `ADMIN_EMAIL`, parte antes do @).
 
 ## Scripts úteis
 
@@ -69,7 +69,7 @@ O sistema roda na Vercel (região São Paulo, `vercel.json`) com PostgreSQL no N
 | `DATABASE_URL` | Vercel e `.env.production.local` | String do Neon **com pooling** (host com `-pooler`, `sslmode=require`). Usada pelo app. |
 | `DIRECT_URL` | só `.env.production.local` | String do Neon **sem pooling**. Usada pelo CLI do Prisma nas migrações. |
 | `NEXT_PUBLIC_APP_URL` | Vercel | Endereço público, sem barra no final (monta o link dos convites). É fixada no build: ao mudar, faça Redeploy. |
-| `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_SENHA` | só `.env.production.local` | Primeiro administrador, lidos apenas pelo seed. Depois do seed pode apagar `ADMIN_SENHA` do arquivo. |
+| `ADMIN_NOME`, `ADMIN_USUARIO`, `ADMIN_EMAIL` (opcional), `ADMIN_SENHA` | só `.env.production.local` | Primeiro administrador, lidos apenas pelo seed. O login é pelo `ADMIN_USUARIO` (se vazio, gerado do e-mail). Depois do seed pode apagar `ADMIN_SENHA` do arquivo. |
 
 O `.env.production.local` fica só na sua máquina (o `.gitignore` já o ignora). Nunca coloque connection strings ou senhas no Git.
 
@@ -122,7 +122,8 @@ Nada é apagado: use "Desativar" para tirar uma opção das sugestões (os cadas
 - Senhas com hash **scrypt**; sessões e convites guardam só o **hash** do token no banco.
 - Sessão expira após 2 horas sem uso (limite de 8 horas desde o login); limite de tentativas de login; cabeçalhos de segurança e CSP; cookie `httpOnly`, `sameSite=lax` e `secure` em produção.
 - Formulário público de triagem protegido sem captcha externo: campo-isca, limite de 5 envios por hora por IP (só o hash do IP é guardado) e validação no servidor.
-- Papéis de acesso: **Admin**, **Técnico** e **Equipe**. As observações de vulnerabilidade só aparecem para Técnico e Admin.
+- Papéis de acesso: **Administrador** e **Colaborador** (#40). Todos veem e registram as observações de vulnerabilidade (decisão da ONG em 27/11/2026); só o Administrador gerencia usuários, programas e listas, exporta, exclui e anonimiza.
+- Login por **nome de usuário** (ex.: `elisangela.silva`); o e-mail do usuário é opcional (na transição, ainda serve para entrar).
 - O campo **religião** da ficha em papel foi removido (dado sensível desnecessário, LGPD art. 5º, II e art. 6º, III).
 - Consentimentos registrados com tipo, versão do termo e data: condicionalidades, dados sensíveis e **uso de imagem** (ECA + LGPD art. 14). Dados sensíveis e imagem podem ser revogados na ficha; os dados sensíveis também podem ser consentidos depois.
 - Exclusão e anonimização de cadastro (direito do titular), só para o Admin.

@@ -10,7 +10,7 @@
 | Dados de crianças e adolescentes | nome, nascimento, escola, série, turno da escola, turno desejado na ONG, NIS, imagem | `pessoa` da criança participante (ligada ao responsável) e `membro_familiar` |
 | Motivo da procura (criança) | situações prioritárias do SCFV: violência, negligência, abuso ou exploração sexual, trabalho infantil, situação de rua, medida socioeducativa... | `pessoa.motivoProcura` da criança: **dado muito sensível** |
 | Avaliação técnica | observações de vulnerabilidade sociofamiliar | `observacao_tecnica` |
-| Dados da equipe | nome, e-mail, hash da senha, papel | `usuario` |
+| Dados da equipe | nome, nome de usuário, e-mail (opcional), hash da senha, papel | `usuario` |
 | Registros de uso | log de ações | `log_auditoria` |
 
 O campo **religião**, que existia na ficha em papel, não é coletado (veja [modelo-de-dados.md](modelo-de-dados.md)).
@@ -36,28 +36,30 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 
 ## Papéis e o que cada um vê
 
-| Ação | EQUIPE | TECNICO | ADMIN |
-|---|:-:|:-:|:-:|
-| Triagem, convites, cadastros, inscrições | sim | sim | sim |
-| Resumo para a Gerando Falcões | sim | sim | sim |
-| Ver e registrar **observações técnicas** | não | sim | sim |
-| Exportar dados (CSV e backup ZIP, inclusive observações técnicas) | não | não | sim |
-| Revogar ou registrar consentimento de **dados sensíveis** | não | sim | sim |
-| Revogar autorização de uso de imagem | sim | sim | sim |
-| Gerenciar usuários e redefinir a senha de outro usuário | não | não | sim |
-| Anonimizar ou excluir um cadastro | não | não | sim |
-| Gerenciar listas (CRAS, UBS) | não | não | sim |
-| Trocar a própria senha | sim | sim | sim |
+Há dois papéis: **Administrador** (`ADMIN`) e **Colaborador** (`COLABORADOR`). Na visita de 27/11/2026 a ONG decidiu que não há distinção entre técnico e equipe: **todos os colaboradores veem e registram as observações técnicas** (#40). Os papéis antigos `TECNICO` e `EQUIPE` foram convertidos em `COLABORADOR`.
 
-A checagem é feita **no servidor**, em cada página e ação (`exigirUsuario` e `podeVerObservacoes`); esconder o botão na tela não é a proteção. O menu "Usuários" e "Listas" só aparece para o administrador.
+| Ação | Colaborador | Administrador |
+|---|:-:|:-:|
+| Triagem, convites, cadastros, inscrições | sim | sim |
+| Resumo para a Gerando Falcões | sim | sim |
+| Ver e registrar **observações técnicas** | sim | sim |
+| Revogar ou registrar consentimento de **dados sensíveis** | sim | sim |
+| Revogar autorização de uso de imagem | sim | sim |
+| Trocar a própria senha | sim | sim |
+| Exportar dados (CSV e backup ZIP, inclusive observações técnicas) | não | sim |
+| Gerenciar usuários e redefinir a senha de outro usuário | não | sim |
+| Anonimizar ou excluir um cadastro | não | sim |
+| Gerenciar programas e listas (CRAS, UBS) | não | sim |
+
+A checagem é feita **no servidor**, em cada página e ação (`exigirUsuario` e `podeVerObservacoes`); esconder o botão na tela não é a proteção. Os menus "Usuários", "Listas" e "Configurações" só aparecem para o administrador. Como as observações técnicas passaram a ser vistas por toda a equipe logada, a proteção delas é: login individual, leitura registrada no log (`VER_OBSERVACOES`), nenhuma edição depois de salva e exportação só pelo administrador, em arquivo separado.
 
 ## Senhas, sessões, convites
 
 - **Senhas**: hash **scrypt** com sal aleatório; mínimo de 10 caracteres. A senha nunca é guardada nem registrada em log.
 - **Tokens**: sessões e convites usam tokens aleatórios de 32 bytes. O banco guarda só o **hash SHA-256**; se o banco vazar, os links e sessões não podem ser reconstruídos.
 - **Sessão**: expira após **2 horas sem uso** e nunca passa de **8 horas** desde o login (a expiração é renovada no máximo a cada 15 minutos; `dal.ts`). Cookie `httpOnly`, `sameSite=lax`, `secure` em produção. Trocar a senha encerra as outras sessões; redefinir a senha de um usuário (pelo administrador) encerra todas as dele.
-- **Login**: mensagem igual para e-mail ou senha errados, e tempo de resposta parecido, para não revelar quais e-mails existem. Usuário desativado não entra.
-- **Limite de tentativas**: as falhas de login ficam na tabela `tentativa_login` (hash SHA-256 do e-mail normalizado, IP e data; funciona em serverless, sem memória local). Com **5 falhas para o mesmo e-mail** ou **20 do mesmo IP** nos últimos 15 minutos, o login fica bloqueado com a mensagem genérica "Muitas tentativas. Aguarde alguns minutos e tente de novo." (que não revela se o e-mail existe; o hash falso mantém o tempo de resposta). Login bem-sucedido limpa as falhas daquele e-mail e registros com mais de 24h são apagados a cada login e a cada falha. O IP vem de `x-forwarded-for` (primeiro valor) ou `x-real-ip`. Efeito colateral aceito: alguém pode bloquear o login de um e-mail por 15 minutos de propósito.
+- **Login por nome de usuário** (#40): a equipe entra com um **nome de usuário** (por exemplo `elisangela.silva`) e a senha, e não com o e-mail, para ninguém precisar informar o e-mail pessoal; o e-mail do usuário é opcional. Durante a transição, quem tem e-mail cadastrado ainda pode digitá-lo no campo "Usuário" (texto com "@" é tratado como e-mail), mas o certo é o nome de usuário, que aparece em "Minha conta" e no menu. Mensagem igual ("Usuário ou senha incorretos.") para usuário inexistente ou senha errada, e tempo de resposta parecido (hash falso), para não revelar quais usuários existem. Usuário desativado não entra.
+- **Limite de tentativas**: as falhas de login ficam na tabela `tentativa_login` (hash SHA-256 do identificador normalizado, IP e data; funciona em serverless, sem memória local). Quando a conta existe, a chave é o **nome de usuário da conta**, mesmo que a pessoa tenha digitado o e-mail, para o limite não dobrar alternando os dois; quando não existe, é o texto digitado (a coluna ainda se chama `emailHash`, nome antigo). Com **5 falhas para a mesma conta** ou **20 do mesmo IP** nos últimos 15 minutos, o login fica bloqueado com a mensagem genérica "Muitas tentativas. Aguarde alguns minutos e tente de novo." (que não revela se o usuário existe; o hash falso mantém o tempo de resposta). Login bem-sucedido limpa as falhas daquela conta e registros com mais de 24h são apagados a cada login e a cada falha. O IP vem de `x-forwarded-for` (primeiro valor) ou `x-real-ip`. Efeito colateral aceito: alguém pode bloquear o login de uma conta por 15 minutos de propósito.
 - **Senha redefinida pelo administrador**: como o sistema não envia e-mails, o administrador define uma senha temporária (mínimo 10 caracteres) para outro usuário; `Usuario.trocarSenha` fica `true` e `exigirUsuario` redireciona todo o painel para "Minha conta" até o usuário definir a própria senha. O administrador não usa isso na própria conta.
 - **Convites de uso único**: valem **7 dias**; ao gerar um novo, os anteriores não usados perdem a validade; ao ser usado, o convite é marcado na mesma transação que cria o cadastro (duas pessoas não usam o mesmo link). Se a triagem deixa de ser "aprovada", o link pendente é invalidado. Link inválido, usado ou vencido mostra a mesma mensagem.
 
@@ -68,7 +70,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | Ação | Quando |
 |---|---|
 | `LOGIN` | entrada no painel |
-| `LOGIN_FALHOU` | senha ou e-mail incorretos (sem o e-mail digitado; guarda só o usuário, quando ele existe) |
+| `LOGIN_FALHOU` | usuário ou senha incorretos (sem o texto digitado; guarda só o usuário, quando ele existe) |
 | `LOGIN_BLOQUEADO` | tentativa recusada pelo limite de tentativas |
 | `REDEFINIR_SENHA` | administrador define senha temporária para outro usuário |
 | `TROCAR_SENHA` | troca de senha |

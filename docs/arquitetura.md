@@ -108,7 +108,7 @@ O *Data Access Layer* concentra a verificação de login:
 
 - `getUsuarioAtual()` lê o cookie, busca a sessão pelo **hash** do token e devolve o usuário, ou `null` se a sessão não existe, expirou ou o usuário está inativo. Usa `cache` do React para consultar o banco uma vez por requisição.
 - `exigirUsuario(papeis?)` redireciona para `/login` se não houver sessão, e para `/painel?erro=sem-permissao` se o papel não estiver na lista.
-- `podeVerObservacoes(usuario)` é verdadeiro só para `ADMIN` e `TECNICO`.
+- `podeVerObservacoes(usuario)` é verdadeiro para qualquer usuário logado e ativo (#40).
 
 Como layouts do Next.js não são reavaliados a cada navegação, **cada página e cada Server Action chama `exigirUsuario()`** por conta própria. O layout do painel também chama, mas só para mostrar o cabeçalho.
 
@@ -119,7 +119,8 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 - Ao entrar, é gerado um **token aleatório** (32 bytes). O navegador guarda o token no cookie `jpf_sessao`; o banco guarda só o **SHA-256** dele, na tabela `sessao`.
 - Cookie: `httpOnly`, `sameSite=lax`, `secure` em produção. A sessão expira após **2 horas sem uso** (a expiração é renovada no máximo a cada 15 minutos) e nunca passa de **8 horas** desde o login.
 - Ao **trocar a senha**, as outras sessões da pessoa são apagadas (a atual continua). Ao **sair**, a sessão é apagada do banco.
-- Papéis: `ADMIN`, `TECNICO` e `EQUIPE` (veja [seguranca-e-lgpd.md](seguranca-e-lgpd.md)).
+- Login por **nome de usuário** (`usuario.usuario`); o e-mail é opcional e, na transição, também é aceito.
+- Papéis: `ADMIN` e `COLABORADOR` (veja [seguranca-e-lgpd.md](seguranca-e-lgpd.md)).
 
 ## Programas e a exceção do SCFV
 

@@ -23,12 +23,12 @@ Cada triagem gera **um** cadastro. Quando ele fica pronto, a fila mostra **Cadas
 ## 1. Entrar no sistema
 
 1. Abra o endereço do sistema no navegador.
-2. Digite o seu **e-mail** e a sua **senha** e clique em **Entrar**.
+2. Digite o seu **usuário** (por exemplo `elisangela.silva`, passado pelo administrador) e a sua **senha** e clique em **Entrar**. Por enquanto, quem tem e-mail cadastrado também consegue entrar com ele, mas o certo é usar o usuário: ele aparece em **Minha conta** e no menu com o seu nome.
 3. Para sair, clique em **Sair** no alto da tela. Faça isso sempre que terminar, principalmente em computador compartilhado. Por segurança, o sistema também desconecta sozinho depois de 8 horas.
 
 ![Tela de login](imagens/01-login.jpg)
 
-Se aparecer "E-mail ou senha incorretos", confira os dados. Depois de 5 tentativas erradas aparece "Muitas tentativas": aguarde 15 minutos. Se esquecer a senha, peça ao administrador: ele não consegue ver a sua senha, mas define uma senha temporária em Usuários > Redefinir senha, e o sistema pede que você crie a sua própria no primeiro acesso.
+Se aparecer "Usuário ou senha incorretos", confira os dados (o usuário é todo em minúsculas, sem acento). Depois de 5 tentativas erradas aparece "Muitas tentativas": aguarde 15 minutos. Se esquecer a senha, peça ao administrador: ele não consegue ver a sua senha, mas define uma senha temporária em Usuários > Redefinir senha, e o sistema pede que você crie a sua própria no primeiro acesso.
 
 ![Tela inicial do painel](imagens/02-painel-inicial.jpg)
 
@@ -124,13 +124,13 @@ Avisos que a ficha pode mostrar antes de aprovar:
 - **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar; o sistema só avisa.
 - **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento da criança estiver fora disso, a ficha mostra um **aviso** (também no formulário); a aprovação não é bloqueada (a ONG pode aceitar exceções). Confira se a data está certa e corrija na ficha do responsável, se for o caso.
 
-### Consentimentos (técnico e administrador)
+### Consentimentos
 
 Os termos ficam na ficha do **responsável** (a ficha da criança mostra só se há autorização de imagem). Revogar a autorização de uso de imagem do responsável vale também para as crianças. Na seção **Consentimentos** da ficha fica o histórico: tipo, versão do termo, data, quem aceitou e, se for o caso, quando foi revogado. Se a pessoa pedir para **retirar o consentimento de dados sensíveis**, clique em **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência são apagadas da ficha (o aceite antigo continua no histórico). Se ela quiser voltar a informar esses dados, use **Registrar novo consentimento de dados sensíveis** (leia o texto para a pessoa e informe o nome de quem aceitou); depois, preencha os campos em **Editar ficha**.
 
 ## 6. Observações técnicas
 
-Só quem tem perfil **Técnico** ou **Administrador** vê esta parte. Ela fica no fim da ficha, em "Vulnerabilidades sociofamiliares (preenchimento técnico)".
+Todos os usuários (**Colaborador** e **Administrador**) veem e registram esta parte, por decisão da ONG (27/11/2026). Ela fica no fim da ficha, em "Vulnerabilidades sociofamiliares (preenchimento técnico)".
 
 1. Escreva a observação no campo "Nova observação".
 2. Clique em **Adicionar observação**. Fica registrado quem escreveu e quando.
@@ -165,8 +165,8 @@ Cuidado: o arquivo tem dados pessoais. Guarde em local seguro, não envie por e-
 ## 9. Gerenciar usuários (administrador)
 
 1. No menu, clique em **Usuários**.
-2. Para criar um acesso, em **Novo usuário**, informe nome, e-mail, **papel** e uma senha inicial (mínimo de 10 caracteres) e clique em **Criar usuário**. Repasse a senha à pessoa.
-3. Papéis: **Equipe** (cadastros e triagem), **Técnico** (também vê observações técnicas) e **Administrador** (também gerencia usuários, listas e exportação).
+2. Para criar um acesso, em **Novo usuário**, informe o nome, o **usuário** (o sistema sugere `nome.sobrenome` ao sair do campo Nome; só letras minúsculas sem acento, números, ponto, hífen e sublinhado), o e-mail (**opcional**), o **papel** e uma senha inicial (mínimo de 10 caracteres) e clique em **Criar usuário**. Repasse à pessoa o usuário e a senha.
+3. Papéis: **Colaborador** (cadastros, triagem, vagas e observações técnicas) e **Administrador** (também gerencia usuários, programas, listas, exportação, exclusão e anonimização).
 4. Para tirar o acesso de alguém, clique em **Desativar**. Ninguém é apagado, para manter o histórico. **Reativar** devolve o acesso.
 
 ![Gestão de usuários](imagens/13-usuarios.jpg)
