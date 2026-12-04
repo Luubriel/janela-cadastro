@@ -115,7 +115,7 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 ## Autenticação e sessões
 
 - **Login próprio**, sem biblioteca (veja [decisoes.md](decisoes.md)).
-- Senha com **scrypt** (sal aleatório de 16 bytes), formato `scrypt$sal$hash`, comparada com `timingSafeEqual`. Quando o e-mail não existe, o sistema compara com um hash "falso", para a resposta demorar o mesmo tempo e não revelar quais e-mails existem.
+- Senha com **scrypt** (sal aleatório de 16 bytes), formato `scrypt$sal$hash`, comparada com `timingSafeEqual`. Quando o usuário (ou o e-mail, aceito na transição) não existe, o sistema compara com um hash "falso", para a resposta demorar o mesmo tempo e não revelar quais usuários existem.
 - Ao entrar, é gerado um **token aleatório** (32 bytes). O navegador guarda o token no cookie `jpf_sessao`; o banco guarda só o **SHA-256** dele, na tabela `sessao`.
 - Cookie: `httpOnly`, `sameSite=lax`, `secure` em produção. A sessão expira após **2 horas sem uso** (a expiração é renovada no máximo a cada 15 minutos) e nunca passa de **8 horas** desde o login.
 - Ao **trocar a senha**, as outras sessões da pessoa são apagadas (a atual continua). Ao **sair**, a sessão é apagada do banco.

@@ -8,7 +8,7 @@ Documentação técnica e de uso do sistema de cadastro da **Associação Janela
 | [arquitetura.md](arquitetura.md) | Tecnologias e motivos, estrutura de pastas, componentes, camada de acesso, autenticação e hospedagem |
 | [modelo-de-dados.md](modelo-de-dados.md) | Diagrama entidade-relacionamento e descrição de cada tabela |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | Dados tratados, bases legais, papéis, proteções, auditoria e pendências com a ONG |
-| [guia-de-uso.md](guia-de-uso.md) | Passo a passo para a equipe da ONG (linguagem simples, com espaços para prints) |
+| [guia-de-uso.md](guia-de-uso.md) | Passo a passo para a equipe da ONG (linguagem simples, com prints da interface atual e dados fictícios) |
 | [decisoes.md](decisoes.md) | Registro das principais decisões técnicas e de processo |
 | [ambiente-de-demonstracao.md](ambiente-de-demonstracao.md) | Cópia do sistema com dados fictícios para apresentar e treinar: como montar, repopular e proteções |
 
