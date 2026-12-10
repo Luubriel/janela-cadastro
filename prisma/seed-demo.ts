@@ -58,7 +58,7 @@ function nis(n: number) {
 const fone = (n: number) => `(11) 90000-${String(n).padStart(4, "0")}`;
 const cyc = <T>(a: T[], i: number) => a[i % a.length];
 
-const BAIRROS = ["Jardim Esperança", "Vila Nova Aurora", "Parque das Flores", "Recanto Verde", "Jardim Primavera"];
+const BAIRROS = ["Jardim Esperança", "Vila Nova Aurora", "Parque das Flores", "Recanto Verde", "Jardim Primavera", "Sítio das Madres"];
 const CRAS = ["CRAS Exemplo Jardim Esperança", "CRAS Exemplo Vila Nova", "CRAS Exemplo Parque das Flores"];
 const UBS = ["UBS Exemplo Jardim Esperança", "UBS Exemplo Recanto Verde", "UBS Exemplo Vila Nova"];
 const RUAS = ["Rua das Acácias", "Rua Exemplo", "Avenida dos Ipês", "Rua Santa Clara", "Travessa da Paz"];
