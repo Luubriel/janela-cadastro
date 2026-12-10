@@ -68,6 +68,7 @@ Quando a equipe preenche a ficha junto com a pessoa ("Preencher cadastro agora")
 | Ficha do atendido e inscrição | #9 |
 | Programas configuráveis, sem limite de vagas | #45 |
 | Triagem a distância (formulário público), sem programa e com localização | #46 |
+| Selo "Sítio das Madres" na triagem, na ficha e na lista, com filtro | #50 |
 | Observações técnicas de vulnerabilidade | #10 |
 | Exportação em CSV | #12 |
 | Resumo da ficha para a Gerando Falcões | #13 |
@@ -78,7 +79,6 @@ Quando a equipe preenche a ficha junto com a pessoa ("Preencher cadastro agora")
 
 | Issue | Ideia |
 |---|---|
-| — | Selo para as ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46) |
 | #19 | Indicador de criticidade de vulnerabilidade social |
 | #20 | Importação de planilha da Gerando Falcões |
 | #21 | Impressão da ficha e dos termos em PDF |

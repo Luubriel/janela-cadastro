@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SeloSitioDasMadres } from "@/components/selo-sitio-das-madres";
+import { ehSitioDasMadres } from "@/lib/localizacao";
 import { AvisoNisPendente } from "@/components/aviso-nis";
 import { hojeISO, nisPendentes } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
@@ -169,6 +171,8 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   const responsavel = pessoa.responsavel;
   const ehCrianca = pessoa.responsavelId !== null;
+  // A criança não tem endereço próprio: o selo vem do endereço do responsável (#50).
+  const sitioDasMadres = ehSitioDasMadres(responsavel ?? pessoa);
   // Motivo da procura (dado muito sensível de criança): só aqui, e o acesso fica no log.
   if (ehCrianca && pessoa.motivoProcura.length > 0) {
     await registrarLog(usuario.id, "VER_MOTIVO_PROCURA", "Pessoa", pessoa.id);
@@ -221,6 +225,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               {idadeDe(pessoa.dataNascimento)} anos · cadastrada em {formatarData(pessoa.criadoEm)} (
               {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
             </p>
+            {sitioDasMadres && <SeloSitioDasMadres className="mt-1 block" />}
             {responsavel && (
               <p className="mt-1 w-fit rounded bg-marca-50 px-2 py-0.5 text-sm font-medium text-marca-800">
                 Criança de{" "}

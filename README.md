@@ -155,7 +155,7 @@ Em andamento ou pendente:
 - [x] Publicação na Vercel com Neon (#2)
 - [ ] Subdomínio (#17) e validação com a ONG (#11)
 - [ ] Dúvidas da ficha para a ONG confirmar (#1)
-- [ ] Selo das ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46)
+- [x] Selo "Sítio das Madres" na triagem, na ficha e na lista de cadastros, com filtro (#50)
 - [ ] Trabalhos futuros: criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
 
 ## Documentação

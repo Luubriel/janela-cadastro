@@ -470,6 +470,7 @@ async function main() {
     status: StatusTriagem;
     cidade: string | null;
     bairro: string | null;
+    semCep?: boolean;
     origem: OrigemInteresse;
     ha: number;
     site?: boolean;
@@ -506,6 +507,8 @@ async function main() {
     { nome: "Bruno Cardoso Exemplo", status: "FORA_DA_AREA", cidade: "São Paulo", bairro: "Bairro de Outra Cidade", origem: "SITE", ha: 9, site: true, obs: "Mora em outro município, fora da área de atendimento." },
     { nome: "Isabela Fontes Exemplo", status: "LISTA_ESPERA", cidade: TABOAO, bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 7, obs: "Aguardando vaga no turno da tarde." },
     { nome: "Paulo Henrique Exemplo", status: "RECUSADA", cidade: TABOAO, bairro: "Jardim Primavera", origem: "OUTRO", ha: 14, obs: "Procurava um serviço que a ONG não oferece; orientado a procurar o CRAS." },
+    // Sem CEP e com o bairro digitado sem acento nem maiúsculas: mostra o selo "Sítio das Madres" (#50).
+    { nome: "Denise Rocha Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: "sitio das madres", semCep: true, origem: "PRESENCIAL", ha: 0 },
   ];
   let n = 0;
   for (const t of triagens) {
@@ -516,7 +519,7 @@ async function main() {
       data: {
         nome: t.nome,
         telefone: fone(700 + n),
-        cep: t.cidade === TABOAO ? `0${6750 + n}-000` : t.cidade ? `0${6800 + n}-000` : null,
+        cep: t.semCep ? null : t.cidade === TABOAO ? `0${6750 + n}-000` : t.cidade ? `0${6800 + n}-000` : null,
         cidade: t.cidade,
         bairro: t.bairro,
         motivo: t.motivo ?? null,

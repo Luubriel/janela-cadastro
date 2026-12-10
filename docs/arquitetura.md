@@ -48,7 +48,7 @@ src/
     limite-login.ts      limite de tentativas de login (tabela tentativa_login)
     limite-triagem.ts    limite do formulário público: 5 envios por hora por IP (tabela envio_triagem_publica)
     triagem.ts           validação (Zod) e opções de origem da triagem, iguais no painel e no site
-    localizacao.ts       "Taboão da Serra · bairro" ou só a cidade (TODO: selo do Sítio das Madres)
+    localizacao.ts       "Taboão da Serra · bairro" ou só a cidade; regra do selo "Sítio das Madres"
     faixa-etaria.ts      datas e idade (fuso de São Paulo)
     programa-scfv.ts     exceção fixa do SCFV: turno e aviso de faixa etária (6 a 11 anos e 11 meses)
     programas.ts, programas-servidor.ts   tipos, códigos internos (SCFV, DECOLAGEM) e consulta dos programas

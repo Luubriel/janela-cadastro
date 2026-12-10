@@ -65,7 +65,7 @@ Para evitar abuso, o formulário aceita no máximo 5 envios por hora da mesma co
 
 ### A fila e o resultado
 
-A fila tem abas por situação (**Pendente**, **Aprovada**, **Fora da área**, **Lista de espera**, **Recusada** e **Todas**) e mostra as pessoas **por ordem de chegada** (a mais antiga primeiro). Cada pessoa aparece com o telefone, a localização, como conheceu a ONG, a data de chegada e, se ela escreveu, o que procura. Em **Taboão da Serra** aparecem a cidade e o **bairro** (por exemplo, "Taboão da Serra · Jardim Esperança"); em outra cidade, **só a cidade**. A ONG atende Taboão da Serra inteira; quando o mapeamento das ruas do Sítio das Madres chegar, essas ruas vão ganhar um selo próprio.
+A fila tem abas por situação (**Pendente**, **Aprovada**, **Fora da área**, **Lista de espera**, **Recusada** e **Todas**) e mostra as pessoas **por ordem de chegada** (a mais antiga primeiro). Cada pessoa aparece com o telefone, a localização, como conheceu a ONG, a data de chegada e, se ela escreveu, o que procura. Em **Taboão da Serra** aparecem a cidade e o **bairro** (por exemplo, "Taboão da Serra · Jardim Esperança"); em outra cidade, **só a cidade**. Quem é do Sítio das Madres ganha o selo **Sítio das Madres**: quando o CEP informado é de uma das ruas do bairro ou quando o bairro digitado é "Sítio das Madres" (com ou sem acento e maiúsculas). O selo só ajuda a identificar: a ONG continua atendendo Taboão da Serra inteira e nenhuma regra muda.
 
 ![Fila de triagens pendentes](imagens/06-triagem-fila.jpg)
 
@@ -122,6 +122,8 @@ O formulário **não inscreve em programa**: quando a ficha é salva, a família
 ![Lista de cadastros com busca e filtros](imagens/12-lista-cadastros.jpg)
 
 **NIS pendente.** O NIS da família (o do responsável) e o de cada criança participante não impedem o cadastro nem a inscrição, mas o sistema não deixa esquecer: a revisão do formulário avisa, a ficha mostra um aviso grande **NIS pendente** dizendo de quem falta, e a lista de cadastros mostra o selo **NIS pendente**. Para ver só quem precisa trazer o documento, marque **Só com NIS pendente** e clique em **Filtrar**. Quando o número for preenchido na edição, o aviso some sozinho.
+
+**Sítio das Madres.** A lista e a ficha mostram o selo **Sítio das Madres** quando o endereço do responsável é de lá: o CEP ou o nome da rua (com ou sem a palavra "Rua") é de uma das ruas do bairro, ou o bairro é "Sítio das Madres". A criança leva o selo pelo endereço do responsável. Para ver só essas famílias, marque **Sítio das Madres** e clique em **Filtrar**.
 
 A **ficha do responsável** traz, de cima para baixo: os botões **Imprimir ficha** e **Editar ficha**; as **Inscrições** dele; as **Crianças participantes** (escola, turnos e inscrição de cada uma); identificação, composição familiar, situação socioeconômica, documentos, saúde e lazer; os **Consentimentos**; e as **observações técnicas**. A **ficha da criança** mostra os dados da criança, o responsável e, só ali, o motivo da procura (informação sigilosa: cada acesso fica registrado).
 
