@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Modal } from "@/components/modal";
+import { SeloSitioDasMadres } from "@/components/selo-sitio-das-madres";
 import type { StatusTriagem } from "@/generated/prisma/enums";
 import { ROTULO_ORIGEM, ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { avaliarTriagem, type EstadoTriagem } from "./actions";
@@ -18,6 +19,7 @@ export type ItemTriagem = DadosTriagem & {
   enviadaPeloSite: boolean;
   /** "Taboão da Serra · bairro", só a cidade, ou null (ver src/lib/localizacao.ts). */
   localizacao: string | null;
+  sitioDasMadres: boolean;
   /** Cadastro gerado a partir desta triagem (no máximo um). */
   pessoaId: string | null;
   convite: { situacao: "ENVIADO" | "EXPIRADO" | "USADO"; validoAte: string } | null;
@@ -104,6 +106,7 @@ export function ItemTriagemLinha({ item }: { item: ItemTriagem }) {
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${COR_STATUS[item.status]}`}>
             {ROTULO_STATUS_TRIAGEM[item.status]}
           </span>
+          {item.sitioDasMadres && <SeloSitioDasMadres />}
           {concluido && (
             <span className="rounded-full bg-sucesso-800 px-2.5 py-0.5 text-xs font-medium text-white">
               Cadastro concluído

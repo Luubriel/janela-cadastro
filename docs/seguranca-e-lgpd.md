@@ -5,7 +5,7 @@
 | Tipo | Exemplos | Onde ficam |
 |---|---|---|
 | Dados pessoais | nome, nome social, CPF, NIS, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
-| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência | `pessoa` (só com consentimento) |
+| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência, condição de saúde ou alergia das crianças | `pessoa` (só com consentimento, exceto a condição de saúde ou alergia das crianças) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
 | Dados de crianças e adolescentes | nome, nascimento, escola, série, turno da escola, turno desejado na ONG, NIS, imagem | `pessoa` da criança participante (ligada ao responsável) e `membro_familiar` |
 | Motivo da procura (criança) | situações prioritárias do SCFV: violência, negligência, abuso ou exploração sexual, trabalho infantil, situação de rua, medida socioeducativa... | `pessoa.motivoProcura` da criança: **dado muito sensível** |
@@ -18,6 +18,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Bases legais
 
 - **Dados sensíveis**: **consentimento específico** (LGPD, art. 11, I). Na etapa 6 da ficha a pessoa escolhe "Aceito" ou "Não aceito". Se não aceitar, o servidor **não grava** etnia, gênero, saúde e deficiência (`cadastro-servidor.ts`), e o cadastro segue normalmente.
+- **Condição de saúde ou alergia da criança** (#49, exceção decidida em 10/12/2026): é gravada, mostrada na ficha e impressa **mesmo sem** o consentimento de dados sensíveis do responsável, e a revogação **não** a apaga. Base legal: **proteção da vida e da segurança** da criança (LGPD, art. 11, II, "e") e melhor interesse (art. 14). O termo (`DADOS_SENSIVEIS`) e a política de privacidade explicam isso. Continua fora do CSV geral (só no backup, em `saude-criancas.csv`, com log próprio) e é apagada na anonimização.
 - **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). A ficha é do responsável (#44): é ele quem informa os dados das crianças na composição familiar e aceita os termos.
 - **Motivo da procura** (criança participante): é o critério de prioridade do SCFV (Resolução CNAS nº 1/2013) e revela situações de violação de direitos, por isso é tratado como dado **muito sensível** de criança, no melhor interesse dela e só para a inclusão e o acompanhamento no serviço. Proteções: aparece **só** na ficha da criança e na edição da ficha do responsável, para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log; não entra em `cadastros.csv` nem em nenhum CSV avulso (só no backup ZIP, em `motivos-procura.csv`, com log próprio); some na anonimização. A base legal exata (consentimento do responsável, art. 14 §1º, ou proteção da criança) e a lista oficial de situações ficam **a confirmar com a ONG** e na revisão jurídica.
 - **Uso de imagem**: resposta **obrigatória** (Sim ou Não; autorizar é livre e não muda o atendimento) para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. É dada **uma vez pelo responsável** e vale também para as crianças participantes da família (a lista mostra "Sem autorização de imagem" nas crianças conforme a do responsável). Pode ser **revogada** pela equipe na ficha do responsável (grava `revogadoEm`, sem apagar o histórico).
@@ -28,7 +29,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Minimização
 
 - Coleta só o que a ficha da ONG pede, **sem religião**.
-- Dados sensíveis só com consentimento; sem ele, ficam vazios.
+- Dados sensíveis só com consentimento; sem ele, ficam vazios (exceção: a condição de saúde ou alergia da criança, por segurança).
 - E-mail e vários campos são opcionais.
 - A exportação é só do ADMIN. As observações técnicas ficam em arquivo **separado** (`observacoes.csv`) com log próprio.
 - O resumo para a Gerando Falcões traz só os campos listados em `src/lib/gerando-falcoes.ts`.
@@ -80,7 +81,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `GERAR_CONVITE` | novo link de convite |
 | `CADASTRO_VIA_CONVITE` | ficha enviada pelo link (sem usuário) |
 | `CRIAR_PESSOA`, `EDITAR_PESSOA` | cadastro ("Preencher cadastro agora", a partir da triagem) e edição pela equipe |
-| `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | aprovar, lista de espera, trocar turno, desligar, reativar, nova inscrição, marcar Gerando Falcões |
+| `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | `APROVAR_INSCRICAO`: inscrição que nasce ativa ou sai da lista de espera. `ALTERAR_INSCRICAO`: inscrição direto na lista de espera, trocar turno, desligar, reativar, marcar Gerando Falcões |
 | `REVOGAR_CONSENTIMENTO` | revogação do uso de imagem ou de dados sensíveis |
 | `CONCEDER_CONSENTIMENTO` | novo consentimento de dados sensíveis registrado na ficha |
 | `CPF_EM_CONFLITO` | ficha enviada pelo convite com CPF que já era de outro cadastro (o CPF é descartado da ficha) |
@@ -90,7 +91,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
 | `IMPRIMIR_FICHA`, `IMPRIMIR_FICHA_SIGILOSOS` | abertura da versão de impressão da ficha do responsável; a segunda quando a equipe marcou "Incluir informações sigilosas" (observações técnicas e motivo da procura) |
 | `VER_MOTIVO_PROCURA` | abertura do motivo da procura de uma criança (ficha da criança ou edição da ficha do responsável) |
-| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes` e `motivos-procura`, que ele contém) |
+| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes`, `motivos-procura`, `saude-criancas` e `dados-sensiveis`, que ele contém) |
 | `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS e UBS |
 
 Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco). O resumo de erros do servidor (`erro-log.ts`) guarda só tipo, código e mensagem curta, para não levar dados pessoais ao log da Vercel.
@@ -112,13 +113,15 @@ Só o ADMIN exporta, em **Cadastros > Exportar dados**. A exportação é por **
 
 | Arquivo | Conteúdo |
 |---|---|
-| `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem o motivo da procura**) |
+| `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem nenhum dado sensível**: nem saúde, deficiência, etnia ou identidade de gênero, nem a saúde ou o motivo da procura das crianças) |
 | `inscricoes.csv` | inscrições por programa e ano (inclui anonimizadas, para estatística) |
 | `triagens.csv` | interessados da triagem: CEP, cidade, bairro, como conheceu a ONG, se veio pelo site, o que procura, status, quem avaliou e o cadastro gerado (sem programa) |
 | `consentimentos.csv` | histórico completo: tipo, aceito, versão do termo, data, quem aceitou, revogado em |
 | `familia.csv` | uma linha por familiar (sem renda; indica a criança participante) |
 | `observacoes.csv` | observações técnicas, com autor e data |
 | `motivos-procura.csv` | **só dentro do backup**: motivo da procura de cada criança participante |
+| `saude-criancas.csv` | **só dentro do backup**: condição de saúde ou alergia de cada criança participante |
+| `dados-sensiveis.csv` | **só dentro do backup**: saúde, deficiência, etnia e identidade de gênero de cada responsável |
 | `backup-janela-AAAA-MM-DD.zip` | todos os arquivos acima em um ZIP só (sem compressão, gerado por `src/lib/zip.ts`, sem dependência externa) |
 
 Como o ZIP é montado na memória do servidor, ele serve ao tamanho de dados de uma ONG. Se o volume crescer muito, vale trocar por um backup do próprio Neon. O plano de continuidade (quem guarda os backups e as contas) é a issue #31.
@@ -133,8 +136,8 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 ## Regras de negócio que protegem os dados
 
-- **Faixa etária do SCFV**: crianças de 6 anos a 11 anos e 11 meses. O formulário e a ficha só **avisam**; a aprovação não é bloqueada, porque a ONG aceita exceções (resposta de 27/11/2026, #45).
-- **Duplicidade**: enquanto houver inscrição a aprovar, a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
+- **Faixa etária do SCFV**: crianças de 6 anos a 11 anos e 11 meses. O formulário e a ficha só **avisam**; a inscrição não é bloqueada, porque a ONG aceita exceções (resposta de 27/11/2026, #45).
+- **Duplicidade**: na hora de inscrever (junto do formulário de inscrição), a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
 - **CPF no convite**: a rota pública nunca confirma que um CPF já existe (S-10); o CPF em conflito é descartado da ficha, o fato vai ao log e a ficha avisa a equipe.
 - **Busca sem CPF na URL**: o termo da busca por nome ou CPF vai por Server Action e fica num cookie `httpOnly` de 10 minutos, não na URL, no histórico do navegador nem nos logs de acesso (S-13).
 - **Geração de convite**: transação com trava por triagem, então nunca sobram dois links válidos.
@@ -145,7 +148,7 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 - **noindex**: o layout raiz define `robots: { index: false, follow: false }`, então as páginas não aparecem em buscadores.
 - **Validação no servidor** com Zod nas ações de dados (alguns ids simples ainda são lidos sem Zod, mas sempre vão parametrizados ao Prisma); consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
-- **Concorrência**: aprovação com a condição de status no próprio `UPDATE` (dois cliques não aprovam duas vezes); convite e cadastro a partir da triagem com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
+- **Concorrência**: ativação com a condição de status no próprio `UPDATE` (dois cliques não ativam duas vezes); convite e cadastro a partir da triagem com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
 - **Política de privacidade** pública em `/privacidade` (versão `2026-12-v2`, de 03/12/2026, que inclui a triagem pelo formulário público), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
 
 ## Operadores e onde os dados ficam
@@ -162,7 +165,7 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 
 - **Prazo de guarda**: **10 anos depois do desligamento**, conforme informado pela ONG (resposta da visita de 27/11/2026). Vale também para as fichas em papel. Durante esse prazo, um pedido de exclusão pode ser atendido por **anonimização** (a função que já existe no painel), porque a guarda é obrigatória; a política explica isso em linguagem simples. A limpeza automática depois do prazo ainda não existe: hoje o administrador anonimiza ou exclui pelo painel.
 - **Contato do controlador** para pedidos dos titulares, publicado na política (seção 8): e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745 (contato da instituição enviado em 03/12/2026).
-- Política na versão `2026-12-v4`, de 03/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
+- Política na versão `2026-12-v6`, de 10/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
 
 ## Pendências que dependem da ONG
 
@@ -180,5 +183,5 @@ A ficha impressa (#21) é uma cópia fora do sistema: não tem senha nem registr
 
 - Por padrão ela **não** leva as observações técnicas nem o motivo da procura. Para incluí-los, a equipe marca "Incluir informações sigilosas" na tela de impressão, que mostra um aviso de cuidado com o papel; a folha sai com a faixa "Contém informações sigilosas".
 - Cada abertura da versão de impressão grava `IMPRIMIR_FICHA` ou, com os dados sigilosos, `IMPRIMIR_FICHA_SIGILOSOS` (a ação diferente é a indicação, porque o log não tem campo de detalhe).
-- Dados sensíveis (saúde, deficiência, gênero, etnia) só aparecem com o consentimento vigente, como na tela.
+- Dados sensíveis (saúde, deficiência, gênero, etnia) do responsável só aparecem com o consentimento vigente, como na tela. A condição de saúde ou alergia da criança sai sempre.
 - A ficha em branco não tem dados pessoais. Depois de digitada no sistema, a ficha em papel preenchida deve ser guardada em local trancado ou destruída, conforme o prazo de guarda.

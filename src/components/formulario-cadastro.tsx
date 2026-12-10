@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { AvisoNisPendente } from "@/components/aviso-nis";
 import { CampoData } from "@/components/campo-data";
 import { CampoMoeda } from "@/components/campo-moeda";
 import type { PeriodoEscolar, Turno } from "@/generated/prisma/enums";
@@ -13,6 +14,7 @@ import {
   MAX_MEMBROS,
   MEMBRO_VAZIO,
   type MembroForm,
+  nisPendentes,
   TITULO_ETAPA,
   TOTAL_ETAPAS,
   type TriEstado,
@@ -52,6 +54,8 @@ type Props = {
   /** Modo edição: valores atuais da ficha e id da pessoa. No modo entrevista: dados vindos da triagem. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
+  /** Modo edição: etapa em que o formulário abre (links "Editar ..." da ficha). */
+  etapaInicial?: number;
   /** Opções ativas das listas configuráveis (só nomes), usadas como sugestões. O texto livre continua valendo. */
   sugestoes?: { cras: string[]; ubs: string[] };
   /** Token do convite, enviado junto com o formulário. */
@@ -65,11 +69,11 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais, pessoaId, sugestoes }: Props) {
+export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais, pessoaId, etapaInicial = 1, sugestoes }: Props) {
   const edicao = modo === "edicao";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
   const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? DADOS_INICIAIS);
-  const [etapa, setEtapa] = useState(1);
+  const [etapa, setEtapa] = useState(etapaInicial);
   const [erro, setErro] = useState<string | null>(null);
   const alertaErro = useRef<HTMLParagraphElement>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
@@ -128,7 +132,8 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
   }
 
   function avancar() {
-    const problema = validarEtapa(etapa, dados);
+    // Na edição a navegação é livre: a ficha inteira é conferida ao salvar.
+    const problema = edicao ? null : validarEtapa(etapa, dados);
     if (problema) {
       mostrarErro(problema);
       return;
@@ -138,7 +143,13 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
 
   function submeter(e: React.FormEvent) {
     e.preventDefault();
+    // No primeiro preenchimento, só a última etapa envia. Na edição, "enviar" (Enter) só avança.
     if (etapa < TOTAL_ETAPAS) return avancar();
+    if (!edicao) salvar();
+  }
+
+  /** Confere a ficha inteira e grava; um erro em outra etapa leva até ela. */
+  function salvar() {
     for (let i = 1; i <= TOTAL_ETAPAS; i++) {
       if (edicao && i === TOTAL_ETAPAS) continue; // os termos não são alterados na edição
       const problema = validarEtapa(i, dados);
@@ -258,8 +269,10 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
   return (
     <form onSubmit={submeter} noValidate className="flex flex-col gap-6">
       <div ref={topo} className="scroll-mt-4">
-        <Progresso etapa={etapa} />
-        <h2 className="mt-4 text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
+        <Progresso etapa={etapa} irParaEtapa={edicao ? mudarEtapa : undefined} />
+        <h2 className="mt-4 text-xl font-semibold">
+          {edicao && etapa === TOTAL_ETAPAS ? "Revisão" : TITULO_ETAPA[etapa - 1]}
+        </h2>
       </div>
 
       {modo === "convite" && etapa === 1 && (
@@ -304,7 +317,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Campo rotulo={opcional(CAMPO.nis)}>
+          <Campo rotulo={CAMPO.nis}>
             <input
               inputMode="numeric"
               placeholder="000.00000.00-0"
@@ -312,7 +325,9 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               onChange={(e) => set("nis", mascaraNis(e.target.value))}
               className="campo"
             />
-            <Dica>Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável.</Dica>
+            <Dica>
+              Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável. Se não tiver agora, pode trazer depois.
+            </Dica>
           </Campo>
           <Campo rotulo={opcional(CAMPO.rg)}>
             <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
@@ -485,7 +500,12 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                   {CAMPO.participa}
                 </label>
                 {m.participa && (
-                  <CamposCrianca membro={m} i={i} setMembro={setMembro} alternarMotivo={alternarMotivo} />
+                  <CamposCrianca
+                    membro={m}
+                    i={i}
+                    setMembro={setMembro}
+                    alternarMotivo={alternarMotivo}
+                  />
                 )}
                 <div className="flex items-end sm:col-span-2 sm:justify-end">
                   <button
@@ -715,26 +735,34 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
       </p>
 
       {/* No celular os botões ficam fixos no rodapé (com o espaço do cartão por baixo, para não cobrir o último campo). */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-gray-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0">
         {etapa > 1 && (
           <button
             type="button"
             onClick={() => mudarEtapa(etapa - 1)}
             disabled={enviando}
-            className="botao-secundario py-3"
+            className="botao-secundario px-3 py-3 sm:px-4"
           >
             Voltar
           </button>
         )}
-        <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
-          {etapa < TOTAL_ETAPAS
-            ? "Próximo"
-            : enviando
-              ? "Enviando..."
-              : edicao
-                ? "Salvar alterações"
-                : "Enviar cadastro"}
-        </button>
+        {edicao ? (
+          <>
+            {etapa < TOTAL_ETAPAS && (
+              <button type="submit" disabled={enviando} className="botao-secundario px-3 py-3 sm:px-4">
+                Próximo
+              </button>
+            )}
+            {/* Na edição dá para salvar de qualquer etapa. */}
+            <button type="button" onClick={salvar} disabled={enviando} className="botao-primario min-w-0 flex-1 px-3 py-3">
+              {enviando ? "Salvando..." : "Salvar alterações"}
+            </button>
+          </>
+        ) : (
+          <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
+            {etapa < TOTAL_ETAPAS ? "Próximo" : enviando ? "Enviando..." : "Enviar cadastro"}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -762,7 +790,9 @@ function CamposCrianca({
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 rounded-lg bg-marca-50 p-3 sm:col-span-2 sm:grid-cols-2">
-      <p className="text-sm font-semibold text-marca-800 sm:col-span-2">Dados da criança (todos obrigatórios)</p>
+      <p className="text-sm font-semibold text-marca-800 sm:col-span-2">
+        Dados da criança (os com * são obrigatórios; o NIS pode ser trazido depois)
+      </p>
       {foraDaFaixaScfv(m.dataNascimento) && (
         <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">
           Atenção: o SCFV atende crianças de {TEXTO_FAIXA_SCFV}. Você pode continuar; a equipe vai conferir.
@@ -794,7 +824,7 @@ function CamposCrianca({
           onChange={(v) => setMembro(i, { turnoDesejado: v })}
         />
       </Grupo>
-      <Campo rotulo={obrigatorio(CAMPO.nisCrianca)}>
+      <Campo rotulo={CAMPO.nisCrianca}>
         <input
           inputMode="numeric"
           placeholder="000.00000.00-0"
@@ -802,7 +832,29 @@ function CamposCrianca({
           onChange={(e) => setMembro(i, { nis: mascaraNis(e.target.value) })}
           className="campo"
         />
+        <Dica>Se não tiver agora, pode trazer depois.</Dica>
       </Campo>
+      <Grupo rotulo={CAMPO.condicaoSaude} className="sm:col-span-2">
+        <p className="text-sm text-gray-600">
+          Informação de segurança da criança: é guardada mesmo sem o consentimento de dados sensíveis.
+        </p>
+        <Opcoes
+          nome={`membro-condicao-${i}`}
+          valor={m.condicaoSaude}
+          opcoes={SIM_NAO}
+          onChange={(v) => setMembro(i, { condicaoSaude: v as TriEstado })}
+        />
+      </Grupo>
+      {m.condicaoSaude === "SIM" && (
+        <Campo rotulo={obrigatorio(CAMPO.condicaoSaudeQual)} className="sm:col-span-2">
+          <input
+            value={m.condicaoSaudeQual}
+            onChange={(e) => setMembro(i, { condicaoSaudeQual: e.target.value })}
+            placeholder="ex.: alergia a amendoim, asma"
+            className="campo"
+          />
+        </Campo>
+      )}
       <Grupo rotulo={`${CAMPO.motivoProcura} * (marque todos que se aplicam)`} className="sm:col-span-2">
         <p className="text-sm text-gray-600">Informação sigilosa: só a equipe da ONG vê, e só na ficha.</p>
         <Marcadores valores={m.motivoProcura} rotulos={MOTIVOS_PROCURA_SCFV} onToggle={(c) => alternarMotivo(i, c)} />
@@ -821,18 +873,19 @@ function CamposCrianca({
 }
 
 
-function Progresso({ etapa }: { etapa: number }) {
+/** Bolinhas das etapas. Com `irParaEtapa` (edição), cada uma é um botão. */
+function Progresso({ etapa, irParaEtapa }: { etapa: number; irParaEtapa?: (n: number) => void }) {
   return (
-    <nav aria-label="Progresso do cadastro">
+    <nav aria-label={irParaEtapa ? "Etapas da ficha" : "Progresso do cadastro"}>
       <ol className="flex items-start">
         {ROTULO_PROGRESSO.map((rotulo, i) => {
           const n = i + 1;
           const atual = n === etapa;
-          const concluida = n < etapa;
+          const concluida = !irParaEtapa && n < etapa;
           return (
             <li
               key={rotulo}
-              aria-current={atual ? "step" : undefined}
+              aria-current={atual && !irParaEtapa ? "step" : undefined}
               className="relative flex flex-1 flex-col items-center gap-1 text-center"
             >
               {i > 0 && (
@@ -859,10 +912,24 @@ function Progresso({ etapa }: { etapa: number }) {
               >
                 {rotulo}
               </span>
-              <span className="sr-only">
-                Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
-                {concluida ? " (concluída)" : atual ? " (etapa atual)" : ""}
-              </span>
+              {irParaEtapa ? (
+                // Botão invisível por cima da bolinha e do nome: a área de toque é o item inteiro.
+                <button
+                  type="button"
+                  onClick={() => irParaEtapa(n)}
+                  aria-current={atual ? "step" : undefined}
+                  className="absolute inset-0 z-20 cursor-pointer rounded-md hover:bg-marca-600/10"
+                >
+                  <span className="sr-only">
+                    Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
+                  </span>
+                </button>
+              ) : (
+                <span className="sr-only">
+                  Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
+                  {concluida ? " (concluída)" : atual ? " (etapa atual)" : ""}
+                </span>
+              )}
             </li>
           );
         })}
@@ -897,6 +964,15 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
+
+      <AvisoNisPendente
+        faltam={nisPendentes(
+          dados,
+          membros.filter((m) => m.participa),
+        )}
+      >
+        Dá para continuar sem ele, mas o NIS precisa ser trazido à ONG (cartão do Bolsa Família ou do CadÚnico).
+      </AvisoNisPendente>
 
       <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
         <Linha rotulo="Responsável" valor={dados.nomeCompleto} />
@@ -939,6 +1015,9 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
                 `escola: ${ROTULO_PERIODO_ESCOLAR[m.periodoEscolar as PeriodoEscolar] ?? "—"}`,
                 `ONG: ${ROTULO_TURNO[m.turnoDesejado as Turno] ?? "—"}`,
                 m.nis ? `NIS ${m.nis}` : "",
+                m.condicaoSaude
+                  ? `saúde/alergia: ${m.condicaoSaude === "SIM" ? m.condicaoSaudeQual : "Não"}`
+                  : "",
                 `motivo: ${rotulosMotivoProcura(m.motivoProcura, m.motivoProcuraOutro).join(", ") || "—"}`,
               ]
                 .filter(Boolean)
@@ -973,7 +1052,7 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
           <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
         )}
         {!sensiveis && dados.consentimentoDadosSensiveis === "NAO" && (
-          <p className="text-gray-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
+          <p className="text-gray-500">Dados sensíveis do responsável (saúde, deficiência, etnia, gênero): não serão salvos.</p>
         )}
         <Linha rotulo="UBS" valor={dados.ubsReferencia} />
         <Linha rotulo="Lazer" valor={dados.lazer} />

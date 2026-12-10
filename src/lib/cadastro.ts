@@ -22,6 +22,8 @@ export type MembroForm = {
   periodoEscolar: string; // turno/horário da escola: "" ou um valor de PeriodoEscolar
   turnoDesejado: string; // turno na ONG: "" ou um valor de Turno
   nis: string;
+  condicaoSaude: TriEstado; // condição de saúde ou alergia (#49): dado sensível, guardado mesmo sem consentimento
+  condicaoSaudeQual: string;
   motivoProcura: string[]; // códigos de MOTIVOS_PROCURA_SCFV
   motivoProcuraOutro: string;
 };
@@ -47,7 +49,7 @@ export type DadosCadastro = {
   estadoCivil: string;
   rg: string;
   cpf: string;
-  nis: string; // NIS da família (opcional)
+  nis: string; // NIS da família (semi-obrigatório: ver `nisPendentes`)
   cidadeNascimento: string;
   identidadeGenero: string;
   etnia: string;
@@ -104,6 +106,8 @@ export const MEMBRO_VAZIO: MembroForm = {
   periodoEscolar: "",
   turnoDesejado: "",
   nis: "",
+  condicaoSaude: "",
+  condicaoSaudeQual: "",
   motivoProcura: [],
   motivoProcuraOutro: "",
 };
@@ -166,6 +170,27 @@ export const DADOS_INICIAIS: DadosCadastro = {
   autorizacaoImagem: "",
   nomeResponsavel: "",
 };
+
+/**
+ * Formulário já preenchido com o que a própria pessoa informou na triagem: modo entrevista (#46) e link da
+ * ficha (#51). "O que procura" e as observações da equipe ficam de fora.
+ */
+export function dadosDaTriagem(t: {
+  nome: string;
+  telefone: string;
+  cep: string | null;
+  cidade: string | null;
+  bairro: string | null;
+}): DadosCadastro {
+  return {
+    ...DADOS_INICIAIS,
+    nomeCompleto: t.nome,
+    telefonePrincipal: t.telefone,
+    cep: t.cep ?? "",
+    cidade: t.cidade ?? "",
+    bairro: t.bairro ?? "",
+  };
+}
 
 export const TOTAL_ETAPAS = 6;
 export const MAX_MEMBROS = 15;
@@ -268,6 +293,14 @@ export function nisValido(valor: string) {
 
 export const MENSAGEM_NIS_INVALIDO = "O NIS informado não é válido (11 dígitos, como no cartão do Bolsa Família ou do CadÚnico).";
 
+/**
+ * De quem falta o NIS (#48): "família" (o NIS do responsável) e o nome de cada criança participante.
+ * O NIS é semi-obrigatório: não bloqueia o cadastro, mas fica marcado como pendente até ser preenchido.
+ */
+export function nisPendentes(familia: { nis: string | null } | null, criancas: { nome: string; nis: string | null }[]) {
+  return [...(familia && !familia.nis ? ["família"] : []), ...criancas.filter((c) => !c.nis).map((c) => c.nome)];
+}
+
 /** Aceita yyyy-mm-dd de uma data real, entre 1900 e hoje. */
 export function dataValida(valor: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
@@ -326,8 +359,9 @@ export function problemaCrianca(m: MembroForm, i: number): string | null {
   if (!m.serie.trim()) return `${n}: informe a série/ano.`;
   if (!m.periodoEscolar) return `${n}: informe o turno/horário da escola.`;
   if (!m.turnoDesejado) return `${n}: escolha o turno desejado na ONG (manhã ou tarde).`;
-  if (!m.nis.trim()) return `${n}: informe o NIS da criança.`;
-  if (!nisValido(m.nis)) return `${n}: ${MENSAGEM_NIS_INVALIDO.charAt(0).toLowerCase()}${MENSAGEM_NIS_INVALIDO.slice(1)}`;
+  // O NIS não bloqueia (#48); só precisa ser válido quando informado.
+  if (m.nis && !nisValido(m.nis)) return `${n}: ${MENSAGEM_NIS_INVALIDO.charAt(0).toLowerCase()}${MENSAGEM_NIS_INVALIDO.slice(1)}`;
+  if (m.condicaoSaude === "SIM" && !m.condicaoSaudeQual.trim()) return `${n}: diga qual é a condição de saúde ou alergia.`;
   if (m.motivoProcura.length === 0) return `${n}: marque o motivo da procura.`;
   if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro.trim()) return `${n}: descreva o outro motivo da procura.`;
   return null;

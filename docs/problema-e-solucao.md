@@ -5,7 +5,7 @@
 A **Associação Janela para o Futuro** é uma ONG de Taboão da Serra/SP. Ela atende vários públicos, chamados de programas no sistema. Os programas são abertos: o administrador cria, renomeia e desativa quantos quiser (decisão da ONG, dezembro de 2026). Os iniciais são:
 
 - **SCFV** (Serviço de Convivência e Fortalecimento de Vínculos): crianças de 6 a 11 anos e 11 meses, nos turnos da manhã e da tarde.
-- **Decolagem**: mulheres, em parceria com a **Gerando Falcões**.
+- **Decolagem**: em parceria com a **Gerando Falcões**. Na ONG participam mulheres e homens; na Gerando Falcões, só mulheres.
 - **Famílias**: cadastro geral, para quem fica sem programa se outro encerrar.
 - **Programa do Leite**.
 - **50+**: pessoas com 50 anos ou mais (desativado; só volta a ser divulgado em 2027).
@@ -43,7 +43,7 @@ flowchart TD
     G1 --> K["Cadastro criado (um por triagem),<br/>com os termos aceitos"]
     I --> K
     K --> L["Equipe inscreve a família nos programas<br/>(SCFV: cada criança)"]
-    L --> M["Aprova a inscrição<br/>(SCFV: escolhe o turno)"]
+    L --> M["Inscreve no programa<br/>(SCFV: escolhe o turno)"]
     M --> N["Decolagem: resumo para lançar<br/>no sistema da Gerando Falcões"]
     M --> O["Exportação CSV (administrador)"]
 ```
@@ -68,6 +68,7 @@ Quando a equipe preenche a ficha junto com a pessoa ("Preencher cadastro agora")
 | Ficha do atendido e inscrição | #9 |
 | Programas configuráveis, sem limite de vagas | #45 |
 | Triagem a distância (formulário público), sem programa e com localização | #46 |
+| Selo "Sítio das Madres" na triagem, na ficha e na lista, com filtro | #50 |
 | Observações técnicas de vulnerabilidade | #10 |
 | Exportação em CSV | #12 |
 | Resumo da ficha para a Gerando Falcões | #13 |
@@ -78,7 +79,6 @@ Quando a equipe preenche a ficha junto com a pessoa ("Preencher cadastro agora")
 
 | Issue | Ideia |
 |---|---|
-| — | Selo para as ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46) |
 | #19 | Indicador de criticidade de vulnerabilidade social |
 | #20 | Importação de planilha da Gerando Falcões |
 | #21 | Impressão da ficha e dos termos em PDF |

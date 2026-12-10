@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusTriagem } from "@/generated/prisma/enums";
 import { exigirUsuario } from "@/lib/dal";
-import { textoLocalizacao } from "@/lib/localizacao";
+import { ehSitioDasMadres, textoLocalizacao } from "@/lib/localizacao";
 import { prisma } from "@/lib/prisma";
 import { ROTULO_STATUS_TRIAGEM } from "@/lib/rotulos";
 import { CopiarLinkTriagem } from "./copiar-link-triagem";
@@ -120,6 +120,7 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
                   avaliadoEm: t.avaliadoEm ? formatarData(t.avaliadoEm) : null,
                   avaliadoPor: t.avaliadoPor?.nome ?? null,
                   localizacao: textoLocalizacao(t.cidade, t.bairro),
+                  sitioDasMadres: ehSitioDasMadres(t),
                   pessoaId: t.pessoaId,
                   convite: situacaoConvite(t.convites[0]),
                 }}

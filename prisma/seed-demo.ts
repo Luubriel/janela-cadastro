@@ -84,8 +84,10 @@ type Crianca = {
   turnoDesejado: Turno;
   motivo: string[]; // códigos de MOTIVOS_PROCURA_SCFV (lista provisória)
   motivoOutro?: string;
+  semNis?: boolean; // NIS ainda não trazido (aparece "NIS pendente", #48)
+  condicao?: string; // condição de saúde ou alergia (#49)
   status?: StatusInscricao; // sem status: ainda não inscrita no SCFV
-  turno?: Turno; // turno confirmado na aprovação
+  turno?: Turno; // turno escolhido ao inscrever
   aprovadaHa?: number;
 };
 
@@ -113,7 +115,7 @@ const SCFV: Spec[] = [
     { nome: "Lucas Almeida Exemplo", nascimento: nasc(8, 3), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["ISOLAMENTO"], status: "ATIVA", turno: "MANHA", aprovadaHa: 35 },
   ] },
   { nome: "Juliana Costa Exemplo", nascimento: data("1990-07-02"), convite: true, criadaHa: 36, criancas: [
-    { nome: "Helena Costa Exemplo", nascimento: nasc(7, 1), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["VIOLENCIA_NEGLIGENCIA"], status: "ATIVA", turno: "MANHA", aprovadaHa: 33 },
+    { nome: "Helena Costa Exemplo", nascimento: nasc(7, 1), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["VIOLENCIA_NEGLIGENCIA"], status: "ATIVA", turno: "MANHA", aprovadaHa: 33, condicao: "Alergia a amendoim" },
     { nome: "Rafael Costa Exemplo", nascimento: nasc(10, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["VIOLENCIA_NEGLIGENCIA", "FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 33 },
   ] },
   { nome: "Rosana Ferreira Exemplo", nascimento: data("1984-11-20"), criadaHa: 34, criancas: [
@@ -134,16 +136,16 @@ const SCFV: Spec[] = [
     { nome: "Sofia Gomes Exemplo", nascimento: nasc(7, 6), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["DEFICIENCIA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 20 },
   ] },
   { nome: "Viviane Nascimento Exemplo", nascimento: data("1982-04-25"), criadaHa: 21, criancas: [
-    { nome: "Arthur Nascimento Exemplo", nascimento: nasc(10, 1), periodo: "INTEGRAL", turnoDesejado: "TARDE", motivo: ["FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 18 },
+    { nome: "Arthur Nascimento Exemplo", nascimento: nasc(10, 1), periodo: "INTEGRAL", turnoDesejado: "TARDE", motivo: ["FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 18, condicao: "Asma (usa bombinha)" },
   ] },
-  // Pré-inscrita: aparece "Aprovar" com o turno desejado já sugerido.
+  // Lista de espera: na ficha da criança aparece "Ativar" com o turno desejado já sugerido.
   { nome: "Daniele Barros Exemplo", nascimento: data("1995-08-11"), sens: "nao", criadaHa: 4, criancas: [
-    { nome: "Valentina Barros Exemplo", nascimento: nasc(6, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], status: "PRE_INSCRITA" },
+    { nome: "Valentina Barros Exemplo", nascimento: nasc(6, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], status: "LISTA_ESPERA" },
   ] },
   // Família recém-cadastrada pelo link: as crianças ainda não foram inscritas ("Inscrever no SCFV" na ficha);
   // Kauã tem 12 anos (aviso de faixa etária).
   { nome: "Simone Martins Exemplo", nascimento: data("1989-02-27"), convite: true, criadaHa: 1, criancas: [
-    { nome: "Isabela Martins Exemplo", nascimento: nasc(8, 0), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
+    { nome: "Isabela Martins Exemplo", nascimento: nasc(8, 0), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], semNis: true },
     { nome: "Kauã Martins Exemplo", nascimento: nasc(12, 1), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
   ] },
 ];
@@ -154,18 +156,21 @@ const DECOLAGEM: Spec[] = [
   { nome: "Aline Moreira Exemplo", programa: "DECOLAGEM", nascimento: data("1992-01-27"), status: "ATIVA", sens: "nao", criadaHa: 32, aprovadaHa: 29 },
   { nome: "Cláudia Teixeira Exemplo", programa: "DECOLAGEM", nascimento: data("1980-06-18"), status: "ATIVA", nomeSocial: "Cléo Teixeira", criadaHa: 29, aprovadaHa: 26 },
   { nome: "Sandra Oliveira Exemplo", programa: "DECOLAGEM", nascimento: data("1975-11-30"), status: "ATIVA", gf: 12, criadaHa: 25, aprovadaHa: 21 },
-  { nome: "Renata Barbosa Exemplo", programa: "DECOLAGEM", nascimento: data("1996-03-08"), status: "PRE_INSCRITA", sens: "nao", convite: true, criadaHa: 3 },
+  { nome: "Renata Barbosa Exemplo", programa: "DECOLAGEM", nascimento: data("1996-03-08"), status: "ATIVA", sens: "nao", convite: true, criadaHa: 3, aprovadaHa: 2 },
   { nome: "Luciana Duarte Exemplo", programa: "DECOLAGEM", nascimento: data("1988-08-21"), status: "LISTA_ESPERA", convite: true, criadaHa: 15 },
   { nome: "Tânia Mendes Exemplo", programa: "DECOLAGEM", nascimento: data("1983-12-05"), status: "DESLIGADA", imagem: "nao", criadaHa: 45, aprovadaHa: 42 },
-  // Mesmo nome e nascimento de Joana Pereira Exemplo, sem CPF: aparece o alerta de possível duplicidade.
-  { nome: "Joana Pereira Exemplo", programa: "DECOLAGEM", nascimento: data("1985-04-12"), status: "PRE_INSCRITA", semCpf: true, criadaHa: 2 },
+  // Homem no Decolagem (#54): participa na ONG, mas na ficha aparece o aviso de que não vai para a GF.
+  { homem: true, nome: "Rogério Alves Exemplo", programa: "DECOLAGEM", nascimento: data("1987-05-05"), status: "ATIVA", criadaHa: 12, aprovadaHa: 11 },
+  // Mesmo nome e nascimento de Joana Pereira Exemplo, sem CPF e ainda sem inscrição: na ficha, o alerta de
+  // possível duplicidade aparece junto do "Inscrever".
+  { nome: "Joana Pereira Exemplo", programa: "DECOLAGEM", nascimento: data("1985-04-12"), semCpf: true, criadaHa: 2 },
 ];
 
 // Famílias: cadastro geral, para quem fica sem programa se outro encerrar.
 const FAMILIAS: Spec[] = [
   { nome: "Rosa Maria Exemplo", programa: "FAMILIAS", nascimento: data("1979-02-10"), status: "ATIVA", criadaHa: 27, aprovadaHa: 24 },
   { homem: true, nome: "Josué Batista Exemplo", programa: "FAMILIAS", nascimento: data("1986-07-22"), status: "ATIVA", sens: "nao", criadaHa: 19, aprovadaHa: 16 },
-  { nome: "Kátia Prado Exemplo", programa: "FAMILIAS", nascimento: data("1991-10-04"), status: "PRE_INSCRITA", convite: true, criadaHa: 2 },
+  { nome: "Kátia Prado Exemplo", programa: "FAMILIAS", nascimento: data("1991-10-04"), status: "ATIVA", convite: true, criadaHa: 2, aprovadaHa: 1 },
 ];
 
 const LEITE: Spec[] = [
@@ -310,12 +315,13 @@ async function main() {
         cadastradaGerandoFalcoesEm: extra.gf ? haDias(extra.gf, 12) : null,
         aprovadoPorId: extra.aprovadaHa ? aprovador : null,
         aprovadoEm: extra.aprovadaHa ? haDias(extra.aprovadaHa) : null,
-        criadoEm: quando,
+        // Um passo só: quem nasce ativa é inscrita no mesmo momento em que é ativada.
+        criadoEm: extra.aprovadaHa ? haDias(extra.aprovadaHa) : quando,
       },
     });
-    log(patricia.id, "ALTERAR_INSCRICAO", quando, "Inscricao", insc.id);
     if (extra.aprovadaHa) log(aprovador, "APROVAR_INSCRICAO", haDias(extra.aprovadaHa), "Inscricao", insc.id);
-    if (status === "LISTA_ESPERA" || status === "DESLIGADA") log(patricia.id, "ALTERAR_INSCRICAO", haDias(5), "Inscricao", insc.id);
+    else log(patricia.id, "ALTERAR_INSCRICAO", quando, "Inscricao", insc.id);
+    if (status === "DESLIGADA") log(patricia.id, "ALTERAR_INSCRICAO", haDias(5), "Inscricao", insc.id);
     if (extra.gf) log(patricia.id, "ALTERAR_INSCRICAO", haDias(extra.gf, 12), "Inscricao", insc.id);
   };
 
@@ -393,7 +399,9 @@ async function main() {
           serie: `${Math.min(9, Math.max(1, anos - 5))}º ano`,
           periodoEscolar: c.periodo,
           turnoDesejado: c.turnoDesejado,
-          nis: nis(100 + seqCrianca),
+          nis: c.semNis ? null : nis(100 + seqCrianca),
+          condicaoSaude: Boolean(c.condicao), // guardada mesmo sem o consentimento (#49)
+          condicaoSaudeQual: c.condicao ?? null,
           motivoProcura: c.motivo,
           motivoProcuraOutro: c.motivoOutro ?? null,
           origemCadastro: origem,
@@ -462,6 +470,7 @@ async function main() {
     status: StatusTriagem;
     cidade: string | null;
     bairro: string | null;
+    semCep?: boolean;
     origem: OrigemInteresse;
     ha: number;
     site?: boolean;
@@ -498,6 +507,8 @@ async function main() {
     { nome: "Bruno Cardoso Exemplo", status: "FORA_DA_AREA", cidade: "São Paulo", bairro: "Bairro de Outra Cidade", origem: "SITE", ha: 9, site: true, obs: "Mora em outro município, fora da área de atendimento." },
     { nome: "Isabela Fontes Exemplo", status: "LISTA_ESPERA", cidade: TABOAO, bairro: "Recanto Verde", origem: "PRESENCIAL", ha: 7, obs: "Aguardando vaga no turno da tarde." },
     { nome: "Paulo Henrique Exemplo", status: "RECUSADA", cidade: TABOAO, bairro: "Jardim Primavera", origem: "OUTRO", ha: 14, obs: "Procurava um serviço que a ONG não oferece; orientado a procurar o CRAS." },
+    // Sem CEP e com o bairro digitado sem acento nem maiúsculas: mostra o selo "Sítio das Madres" (#50).
+    { nome: "Denise Rocha Exemplo", status: "PENDENTE", cidade: TABOAO, bairro: "sitio das madres", semCep: true, origem: "PRESENCIAL", ha: 0 },
   ];
   let n = 0;
   for (const t of triagens) {
@@ -508,7 +519,7 @@ async function main() {
       data: {
         nome: t.nome,
         telefone: fone(700 + n),
-        cep: t.cidade === TABOAO ? `0${6750 + n}-000` : t.cidade ? `0${6800 + n}-000` : null,
+        cep: t.semCep ? null : t.cidade === TABOAO ? `0${6750 + n}-000` : t.cidade ? `0${6800 + n}-000` : null,
         cidade: t.cidade,
         bairro: t.bairro,
         motivo: t.motivo ?? null,

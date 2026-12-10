@@ -33,6 +33,8 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
   // Programas desativados só aparecem se ainda tiverem atendidos ativos no ano.
   const visiveis = programas.filter((p) => p.ativo || ativasDe(p.id) > 0);
   const scfv = programas.find((p) => usaTurno(p));
+  // Ativas sem turno não entram em manhã nem tarde: as que eram pré-inscritas antes da #53.
+  const semTurno = scfv ? ativas.filter((g) => g.programaId === scfv.id && !g.turno).reduce((n, g) => n + g._count, 0) : 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -58,6 +60,17 @@ export default async function PaginaPainel({ searchParams }: PageProps<"/painel"
           </>
         )}
       </section>
+
+      {scfv && semTurno > 0 && (
+        <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {semTurno === 1 ? "1 inscrição ativa" : `${semTurno} inscrições ativas`} no {scfv.nome} sem turno. Escolha o
+          turno na ficha de cada criança (
+          <Link href={`/painel/cadastros?programa=${scfv.id}&status=ATIVA`} className="underline">
+            ver inscrições ativas
+          </Link>
+          ).
+        </p>
+      )}
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Atendidos ativos por programa</h2>

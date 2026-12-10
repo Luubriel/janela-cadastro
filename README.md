@@ -14,7 +14,7 @@ Um cadastro único, que é a fonte oficial dos dados da ONG:
 1. **Interesse e triagem:** a pessoa preenche sozinha o formulário curto de triagem (`/triagem`, link do site e do WhatsApp) ou a equipe registra os dados dela. Todo cadastro passa pela triagem.
 2. **Resultado:** na fila, por ordem de chegada, a equipe aprova, coloca na lista de espera, marca fora da área ou recusa.
 3. **Cadastro:** com a triagem aprovada, a equipe preenche a ficha com a pessoa (modo entrevista) ou envia um link único e com validade pelo WhatsApp. Cada triagem gera um cadastro.
-5. **Painel:** a equipe revisa, aprova as inscrições nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
+5. **Painel:** a equipe revisa, inscreve nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
 
 ## Tecnologias
 
@@ -155,7 +155,7 @@ Em andamento ou pendente:
 - [x] Publicação na Vercel com Neon (#2)
 - [ ] Subdomínio (#17) e validação com a ONG (#11)
 - [ ] Dúvidas da ficha para a ONG confirmar (#1)
-- [ ] Selo das ruas do Sítio das Madres, quando a ONG enviar o mapeamento (#46)
+- [x] Selo "Sítio das Madres" na triagem, na ficha e na lista de cadastros, com filtro (#50)
 - [ ] Trabalhos futuros: criticidade de vulnerabilidade (#19), importação da Gerando Falcões (#20), PDF da ficha (#21)
 
 ## Documentação

@@ -155,6 +155,8 @@ function dadosApagados() {
     serie: null,
     periodoEscolar: null,
     nis: null,
+    condicaoSaude: null,
+    condicaoSaudeQual: null,
     turnoDesejado: null,
     motivoProcura: [],
     motivoProcuraOutro: null,

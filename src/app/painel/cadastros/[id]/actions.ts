@@ -10,7 +10,7 @@ import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 import { programaAtivo } from "@/lib/programas-servidor";
 import { bloqueioInscricaoScfv, ehScfv, usaTurno } from "@/lib/programa-scfv";
-import { ehDecolagem } from "@/lib/programas";
+import { AVISO_SEM_GERANDO_FALCOES, ehDecolagem, podeLancarNaGerandoFalcoes } from "@/lib/programas";
 import { VERSAO_TERMOS } from "@/lib/termos";
 
 export type EstadoAcao = { erro?: string; sucesso?: string } | undefined;
@@ -28,8 +28,8 @@ function atualizarTela(pessoaId: string) {
 }
 
 /**
- * Aprova uma pré-inscrição (ou tira da lista de espera / reativa) e ativa. Não há limite de vagas
- * (decisão da ONG, #45). No SCFV, a aprovação pede o turno; a faixa etária é só aviso na ficha.
+ * Ativa uma inscrição que está na lista de espera ou desligada (reativar). Não há limite de vagas
+ * (decisão da ONG, #45). No SCFV, ativar pede o turno; a faixa etária é só aviso na ficha.
  */
 export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
@@ -52,7 +52,7 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
       turno = t.data;
     }
 
-    // A condição de status vai no próprio update: dois cliques ao mesmo tempo não aprovam duas vezes.
+    // A condição de status vai no próprio update: dois cliques ao mesmo tempo não ativam duas vezes.
     const { count } = await prisma.inscricao.updateMany({
       where: { id: insc.id, status: { not: "ATIVA" } },
       data: { status: "ATIVA", turno, aprovadoPorId: usuario.id, aprovadoEm: new Date() },
@@ -60,32 +60,14 @@ export async function ativarInscricao(_e: EstadoAcao, formData: FormData): Promi
     if (count === 0) return { erro: "Esta inscrição já está ativa." };
     await registrarLog(usuario.id, reativando ? "ALTERAR_INSCRICAO" : "APROVAR_INSCRICAO", "Inscricao", insc.id);
     atualizarTela(insc.pessoaId);
-    return { sucesso: reativando ? "Inscrição reativada." : "Inscrição aprovada." };
+    return { sucesso: reativando ? "Inscrição reativada." : "Inscrição ativada." };
   } catch (e) {
     console.error("Falha ao ativar inscrição:", erroParaLog(e));
     return { erro: ERRO_GENERICO };
   }
 }
 
-/** Coloca a inscrição em lista de espera (a equipe decide; não há trava de vagas). */
-export async function colocarEmListaEspera(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
-  const usuario = await exigirUsuario();
-  const id = Id.safeParse(formData.get("inscricaoId"));
-  if (!id.success) return { erro: ERRO_GENERICO };
-  const insc = await prisma.inscricao.findUnique({ where: { id: id.data } });
-  if (!insc || insc.status === "DESLIGADA" || insc.status === "LISTA_ESPERA") {
-    return { erro: "Não é possível colocar esta inscrição em lista de espera." };
-  }
-  await prisma.inscricao.update({
-    where: { id: insc.id },
-    data: { status: "LISTA_ESPERA", turno: null, aprovadoPorId: null, aprovadoEm: null },
-  });
-  await registrarLog(usuario.id, "ALTERAR_INSCRICAO", "Inscricao", insc.id);
-  atualizarTela(insc.pessoaId);
-  return { sucesso: "Inscrição colocada em lista de espera." };
-}
-
-/** Troca o turno de uma inscrição ativa no SCFV. */
+/** Troca (ou define, se estiver sem) o turno de uma inscrição ativa no SCFV. */
 export async function trocarTurno(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
   const id = Id.safeParse(formData.get("inscricaoId"));
@@ -126,12 +108,14 @@ export async function marcarGerandoFalcoes(_e: EstadoAcao, formData: FormData): 
   if (!id.success) return { erro: ERRO_GENERICO };
   const insc = await prisma.inscricao.findUnique({
     where: { id: id.data },
-    include: { programa: { select: { codigo: true } } },
+    include: { programa: { select: { codigo: true } }, pessoa: { select: { identidadeGenero: true } } },
   });
   if (!insc || !ehDecolagem(insc.programa)) return { erro: "Este registro vale só para o programa Decolagem." };
 
   let data: Date | null = null;
   if (formData.get("desmarcar") !== "1") {
+    // Desmarcar continua possível para corrigir; marcar, não para quem tem outra identidade registrada (#54).
+    if (!podeLancarNaGerandoFalcoes(insc.pessoa.identidadeGenero)) return { erro: AVISO_SEM_GERANDO_FALCOES };
     const v = String(formData.get("data") ?? "");
     if (!dataValida(v)) return { erro: "Informe uma data válida (não pode ser futura)." };
     data = new Date(`${v}T12:00:00.000Z`); // meio-dia: o dia não muda ao exibir no fuso de São Paulo
@@ -149,8 +133,9 @@ const NovaInscricaoSchema = z.object({
 });
 
 /**
- * Inscreve uma pessoa já cadastrada em um programa e ano. No SCFV, só uma criança participante com os
- * dados completos (regra em `programa-scfv.ts`); nos demais programas, qualquer pessoa, sem regra.
+ * Inscreve uma pessoa já cadastrada em um programa e ano, num passo só (#53): a inscrição nasce ativa ou,
+ * se a equipe marcar, direto na lista de espera. No SCFV, só uma criança participante com os dados
+ * completos (regra em `programa-scfv.ts`), e ativar pede o turno; nos demais, qualquer pessoa, sem regra.
  */
 export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
@@ -161,6 +146,7 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
   });
   if (!r.success) return { erro: r.error.issues[0].message };
   const { pessoaId, programa, ano } = r.data;
+  const espera = formData.get("espera") === "1";
 
   const pessoa = await prisma.pessoa.findUnique({
     where: { id: pessoaId },
@@ -187,12 +173,27 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
     const bloqueio = bloqueioInscricaoScfv(pessoa, pessoa._count.criancas);
     if (bloqueio) return { erro: bloqueio };
   }
+  // Lista de espera não tem turno: ele é escolhido ao ativar.
+  let turno: Turno | null = null;
+  if (!espera && usaTurno(prog)) {
+    const t = TurnoSchema.safeParse(formData.get("turno"));
+    if (!t.success) return { erro: t.error.issues[0].message };
+    turno = t.data;
+  }
 
   try {
     const nova = await prisma.inscricao.create({
-      data: { pessoaId, programaId: programa, ano, status: "PRE_INSCRITA" },
+      data: {
+        pessoaId,
+        programaId: programa,
+        ano,
+        turno,
+        status: espera ? "LISTA_ESPERA" : "ATIVA",
+        aprovadoPorId: espera ? null : usuario.id,
+        aprovadoEm: espera ? null : new Date(),
+      },
     });
-    await registrarLog(usuario.id, "ALTERAR_INSCRICAO", "Inscricao", nova.id);
+    await registrarLog(usuario.id, espera ? "ALTERAR_INSCRICAO" : "APROVAR_INSCRICAO", "Inscricao", nova.id);
   } catch (e) {
     if ((e as { code?: string })?.code === "P2002") {
       return { erro: "Esta pessoa já tem inscrição nesse programa e ano." };
@@ -202,7 +203,7 @@ export async function criarInscricao(_e: EstadoAcao, formData: FormData): Promis
   }
   atualizarTela(pessoaId);
   if (pessoa.responsavelId) atualizarTela(pessoa.responsavelId);
-  return { sucesso: "Inscrição criada como pré-inscrita." };
+  return { sucesso: espera ? "Inscrição feita na lista de espera." : "Inscrição feita: já está ativa." };
 }
 
 /** Revoga a autorização de uso de imagem vigente (o registro do aceite é mantido; grava `revogadoEm`). */
@@ -232,6 +233,7 @@ const ConcederSchema = z.object({
 /**
  * Revoga o consentimento vigente de dados sensíveis. Na mesma transação apaga etnia, identidade de gênero,
  * saúde e deficiência (LGPD art. 8º, §5º). O registro do aceite anterior é mantido, com `revogadoEm`.
+ * A condição de saúde ou alergia das crianças (#49) não é apagada: não depende deste consentimento.
  */
 export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();

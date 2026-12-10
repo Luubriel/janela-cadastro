@@ -342,7 +342,15 @@ function TabelaMembros({ membros }: { membros: MembroForm[] | null }) {
   );
 }
 
-function BlocoCrianca({ numero, membro, incluirSigilosos }: { numero: number; membro: MembroForm | null; incluirSigilosos: boolean }) {
+function BlocoCrianca({
+  numero,
+  membro,
+  incluirSigilosos,
+}: {
+  numero: number;
+  membro: MembroForm | null;
+  incluirSigilosos: boolean;
+}) {
   const itens = CAMPOS_CRIANCA.filter((c) => incluirSigilosos || !c.sigiloso);
   const sigilosoOmitido = !incluirSigilosos && CAMPOS_CRIANCA.some((c) => c.sigiloso);
   return (

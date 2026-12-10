@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hojeISO } from "@/lib/cadastro";
+import { SeloSitioDasMadres } from "@/components/selo-sitio-das-madres";
+import { ehSitioDasMadres } from "@/lib/localizacao";
+import { AvisoNisPendente } from "@/components/aviso-nis";
+import { hojeISO, nisPendentes } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
-import { buscarPossiveisDuplicados, cpfFoiEmConflito } from "@/lib/duplicidade";
+import { buscarPossiveisDuplicados, cpfFoiEmConflito, type PossivelDuplicado } from "@/lib/duplicidade";
 import { isoDeDataUtc } from "@/lib/faixa-etaria";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
@@ -36,11 +39,15 @@ import {
   rotulosMotivoProcura,
   usaTurno,
 } from "@/lib/programa-scfv";
-import { ehDecolagem } from "@/lib/programas";
+import {
+  AVISO_GENERO_NAO_INFORMADO,
+  AVISO_SEM_GERANDO_FALCOES,
+  ehDecolagem,
+  podeLancarNaGerandoFalcoes,
+} from "@/lib/programas";
 import { listarProgramas } from "@/lib/programas-servidor";
 import {
   ativarInscricao,
-  colocarEmListaEspera,
   criarInscricao,
   desligarInscricao,
   concederDadosSensiveis,
@@ -148,11 +155,15 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     : [];
   if (observacoes.length > 0) await registrarAberturaDeObservacoes(usuario.id, pessoa.id);
 
-  // Alerta de possível duplicidade (mesmo nome + nascimento) enquanto houver inscrição a aprovar.
-  const aguardandoAprovacao = pessoa.inscricoes.some((i) => i.status === "PRE_INSCRITA");
-  const [duplicados, cpfConflito] = aguardandoAprovacao
-    ? await Promise.all([buscarPossiveisDuplicados(pessoa.id), cpfFoiEmConflito(pessoa.id)])
-    : [[], false];
+  // Alerta de possível duplicidade (mesmo nome + nascimento) na hora de inscrever (#53): aparece junto do
+  // formulário de inscrição, o da própria pessoa e o de cada criança em "Inscrever no SCFV".
+  const [duplicados, cpfConflito] = await Promise.all([
+    buscarPossiveisDuplicados(pessoa.id),
+    cpfFoiEmConflito(pessoa.id),
+  ]);
+  const duplicadosDasCriancas = new Map(
+    await Promise.all(pessoa.criancas.map(async (c) => [c.id, await buscarPossiveisDuplicados(c.id)] as const)),
+  );
 
   // Programas ativos, para "Inscrever em outro programa ou ano".
   const programasAtivos = await listarProgramas({ somenteAtivos: true });
@@ -160,6 +171,8 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   const responsavel = pessoa.responsavel;
   const ehCrianca = pessoa.responsavelId !== null;
+  // A criança não tem endereço próprio: o selo vem do endereço do responsável (#50).
+  const sitioDasMadres = ehSitioDasMadres(responsavel ?? pessoa);
   // Motivo da procura (dado muito sensível de criança): só aqui, e o acesso fica no log.
   if (ehCrianca && pessoa.motivoProcura.length > 0) {
     await registrarLog(usuario.id, "VER_MOTIVO_PROCURA", "Pessoa", pessoa.id);
@@ -167,6 +180,21 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
+  // NIS semi-obrigatório (#48): na ficha do responsável, o da família e o das crianças; na da criança, o dela.
+  const semNis = anonimizada
+    ? []
+    : nisPendentes(
+        ehCrianca ? null : pessoa,
+        (ehCrianca ? [pessoa] : pessoa.criancas.filter((c) => !c.anonimizadaEm)).map((c) => ({
+          nome: c.nomeCompleto,
+          nis: c.nis,
+        })),
+      );
+  // Links "Editar ..." de cada seção (#52): a ficha editada é sempre a do responsável.
+  const editar = (etapa: number, rotulo: string) =>
+    anonimizada
+      ? undefined
+      : { href: `/painel/cadastros/${responsavel?.id ?? pessoa.id}/editar?etapa=${etapa}`, rotulo };
   const anoAtual = new Date().getFullYear();
   const imagemAtual = pessoa.consentimentos.find((c) => c.tipo === "USO_IMAGEM");
   const imagemVigente = imagemAutorizada(imagemAtual);
@@ -197,6 +225,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               {idadeDe(pessoa.dataNascimento)} anos · cadastrada em {formatarData(pessoa.criadoEm)} (
               {pessoa.origemCadastro === "CONVITE" ? "pelo link" : "pela equipe"})
             </p>
+            {sitioDasMadres && <SeloSitioDasMadres className="mt-1 block" />}
             {responsavel && (
               <p className="mt-1 w-fit rounded bg-marca-50 px-2 py-0.5 text-sm font-medium text-marca-800">
                 Criança de{" "}
@@ -228,27 +257,10 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             {formatarData(pessoa.anonimizadaEm)}; restam só as inscrições e dados gerais para estatística.
           </p>
         )}
-        {duplicados.length > 0 && (
-          <div role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <p className="font-semibold">Possível cadastro duplicado</p>
-            <p>Já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar:</p>
-            <ul className="mt-1 list-disc pl-5">
-              {duplicados.map((d) => (
-                <li key={d.id}>
-                  <Link href={`/painel/cadastros/${d.id}`} className="underline">
-                    {d.nomeCompleto}
-                  </Link>{" "}
-                  (cadastrada em {formatarData(d.criadoEm)})
-                </li>
-              ))}
-            </ul>
+        {semNis.length > 0 && (
+          <div className="mt-3">
+            <AvisoNisPendente faltam={semNis} />
           </div>
-        )}
-        {cpfConflito && (
-          <p role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            O CPF informado no link já pertence a outro cadastro e não foi gravado nesta ficha. Confira se é a mesma
-            pessoa antes de aprovar.
-          </p>
         )}
         {editado && (
           <p role="status" className="mt-3 rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
@@ -276,14 +288,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 </div>
                 {i.aprovadoEm && (
                   <p className="text-sm text-gray-600">
-                    Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
+                    Ativada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
                   </p>
                 )}
                 {!i.programa.ativo && (
                   <p className="text-sm text-gray-600">O programa {i.programa.nome} está desativado.</p>
                 )}
 
-                {/* SCFV: faixa etária é só aviso; a equipe decide se aprova (ver `programa-scfv.ts`). */}
+                {/* SCFV: faixa etária é só aviso; a equipe decide se ativa (ver `programa-scfv.ts`). */}
                 {scfv && i.status !== "ATIVA" && foraDaFaixaScfv(isoDeDataUtc(pessoa.dataNascimento)) && (
                   <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {mensagemForaDaFaixaScfv(idadeDe(pessoa.dataNascimento))} É só um aviso: confira se a data de
@@ -292,26 +304,31 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 )}
 
                 {i.status !== "ATIVA" && (
-                  <div className="flex flex-col gap-2">
-                    <FormAtivar
-                      key={i.status}
-                      inscricaoId={i.id}
-                      turno={scfv}
-                      reativar={i.status === "DESLIGADA"}
-                      acao={ativarInscricao}
-                      dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
-                      turnoSugerido={pessoa.turnoDesejado}
-                      rotulo={i.status === "DESLIGADA" ? "Reativar" : i.status === "LISTA_ESPERA" ? "Ativar" : "Aprovar"}
-                    />
-                    {(i.status === "PRE_INSCRITA") && (
-                      <FormAcao acao={colocarEmListaEspera} rotulo="Colocar em lista de espera">
-                        <input type="hidden" name="inscricaoId" value={i.id} />
-                      </FormAcao>
-                    )}
-                  </div>
+                  <FormAtivar
+                    key={i.status}
+                    inscricaoId={i.id}
+                    turno={scfv}
+                    reativar={i.status === "DESLIGADA"}
+                    acao={ativarInscricao}
+                    dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+                    turnoSugerido={pessoa.turnoDesejado}
+                    rotulo={i.status === "DESLIGADA" ? "Reativar" : "Ativar"}
+                  />
+                )}
+                {i.status === "ATIVA" && scfv && !i.turno && (
+                  <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Esta inscrição está ativa, mas sem turno. Escolha o turno.
+                  </p>
                 )}
                 {i.status === "ATIVA" && scfv && (
-                  <FormTrocarTurno inscricaoId={i.id} turnoAtual={i.turno} acao={trocarTurno} />
+                  <FormTrocarTurno
+                    key={i.turno ?? "sem-turno"}
+                    inscricaoId={i.id}
+                    turnoAtual={i.turno}
+                    acao={trocarTurno}
+                    dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+                    turnoSugerido={pessoa.turnoDesejado}
+                  />
                 )}
                 {i.status !== "DESLIGADA" && (
                   <FormAcao
@@ -326,26 +343,39 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
                 {ehDecolagem(i.programa) && (
                   <div className="flex flex-col gap-2 border-t border-gray-100 pt-3">
-                    <p className="text-sm">
-                      Gerando Falcões:{" "}
-                      {gf ? (
-                        <strong>lançada em {formatarData(gf)}</strong>
-                      ) : (
-                        <span className="text-gray-600">ainda não lançada</span>
-                      )}
-                    </p>
-                    <Link
-                      href={`/painel/cadastros/${pessoa.id}/gerando-falcoes`}
-                      className="w-fit text-sm text-marca-700 underline"
-                    >
-                      Resumo para a Gerando Falcões
-                    </Link>
-                    <FormGerandoFalcoes
-                      inscricaoId={i.id}
-                      dataAtual={gf ? gf.toISOString().slice(0, 10) : null}
-                      hoje={hoje}
-                      acao={marcarGerandoFalcoes}
-                    />
+                    {!podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) && (
+                      <p className="text-sm text-gray-600">{AVISO_SEM_GERANDO_FALCOES}</p>
+                    )}
+                    {pessoa.identidadeGenero === null && (
+                      <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{AVISO_GENERO_NAO_INFORMADO}</p>
+                    )}
+                    {/* Uma marcação antiga continua visível (e pode ser desfeita) mesmo sem o resumo. */}
+                    {(podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
+                      <p className="text-sm">
+                        Gerando Falcões:{" "}
+                        {gf ? (
+                          <strong>lançada em {formatarData(gf)}</strong>
+                        ) : (
+                          <span className="text-gray-600">ainda não lançada</span>
+                        )}
+                      </p>
+                    )}
+                    {podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) && (
+                      <Link
+                        href={`/painel/cadastros/${pessoa.id}/gerando-falcoes`}
+                        className="w-fit text-sm text-marca-700 underline"
+                      >
+                        Resumo para a Gerando Falcões
+                      </Link>
+                    )}
+                    {(podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
+                      <FormGerandoFalcoes
+                        inscricaoId={i.id}
+                        dataAtual={gf ? gf.toISOString().slice(0, 10) : null}
+                        hoje={hoje}
+                        acao={marcarGerandoFalcoes}
+                      />
+                    )}
                   </div>
                 )}
               </li>
@@ -354,17 +384,25 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </ul>
         <div className="mt-2 border-t border-gray-100 pt-3">
           <h3 className="mb-2 text-sm font-semibold">Inscrever em outro programa ou ano</h3>
+          {!anonimizada && <AvisosAntesDeInscrever duplicados={duplicados} cpfConflito={cpfConflito} />}
           <FormNovaInscricao
             pessoaId={pessoa.id}
             anos={[anoAtual, anoAtual + 1]}
             programas={programasAtivos}
             acao={criarInscricao}
+            dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+            turnoSugerido={pessoa.turnoDesejado}
+            avisoScfv={
+              ehCrianca && foraDaFaixaScfv(isoDeDataUtc(pessoa.dataNascimento))
+                ? `${mensagemForaDaFaixaScfv(idadeDe(pessoa.dataNascimento))} É só um aviso: confira a data de nascimento.`
+                : null
+            }
           />
         </div>
       </Secao>
 
       {!ehCrianca && (pessoa.criancas.length > 0 || !anonimizada) && (
-        <Secao titulo="Crianças participantes">
+        <Secao titulo="Crianças participantes" editar={editar(2, "Editar composição familiar")}>
           {pessoa.criancas.length === 0 ? (
             <p className="text-sm text-gray-600">
               Nenhuma criança marcada para participar das atividades. Para inscrever no SCFV, edite a ficha e marque, na
@@ -418,17 +456,27 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                           Editar ficha.
                         </p>
                       ) : (
-                        <FormInscreverScfv
-                          criancaId={c.id}
-                          programaId={scfvAtivo.id}
-                          anos={[anoAtual, anoAtual + 1]}
-                          acao={criarInscricao}
-                        />
+                        <>
+                          <AvisosAntesDeInscrever duplicados={duplicadosDasCriancas.get(c.id) ?? []} />
+                          <FormInscreverScfv
+                            criancaId={c.id}
+                            programaId={scfvAtivo.id}
+                            anos={[anoAtual, anoAtual + 1]}
+                            acao={criarInscricao}
+                            dicaTurno={dicaTurnoPorPeriodoEscolar(c.periodoEscolar)}
+                            turnoSugerido={c.turnoDesejado}
+                          />
+                        </>
                       )
                     )}
-                    {!c.anonimizadaEm && c.inscricoes.some((i) => i.status !== "ATIVA" && i.status !== "DESLIGADA") && (
+                    {!c.anonimizadaEm && c.inscricoes.some((i) => i.status === "LISTA_ESPERA") && (
                       <Link href={`/painel/cadastros/${c.id}`} className="w-fit text-sm text-marca-700 underline">
-                        Aprovar e escolher o turno na ficha da criança
+                        Ativar na ficha da criança
+                      </Link>
+                    )}
+                    {!c.anonimizadaEm && c.inscricoes.some((i) => usaTurno(i.programa) && i.status === "ATIVA" && !i.turno) && (
+                      <Link href={`/painel/cadastros/${c.id}`} className="w-fit text-sm text-marca-700 underline">
+                        Escolher o turno na ficha da criança
                       </Link>
                     )}
                   </li>
@@ -441,7 +489,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
       {ehCrianca ? (
         <>
-          <Secao titulo="Dados da criança">
+          <Secao titulo="Dados da criança" editar={editar(2, "Editar dados da criança")}>
             <Dados>
               <Item rotulo="Data de nascimento">{formatarDataUtc(pessoa.dataNascimento)}</Item>
               <Item rotulo="NIS da criança">{pessoa.nis}</Item>
@@ -451,6 +499,9 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 {pessoa.periodoEscolar && ROTULO_PERIODO_ESCOLAR[pessoa.periodoEscolar]}
               </Item>
               <Item rotulo="Turno desejado na ONG">{pessoa.turnoDesejado && ROTULO_TURNO[pessoa.turnoDesejado]}</Item>
+              <Item rotulo="Condição de saúde ou alergia" largo>
+                {[simNao(pessoa.condicaoSaude), pessoa.condicaoSaudeQual].filter(Boolean).join(" · ")}
+              </Item>
               <Item rotulo="Motivo da procura (sigiloso)" largo>
                 {pessoa.motivoProcura.length > 0 && (
                   <ul className="list-disc pl-5">
@@ -506,7 +557,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </>
       ) : (
         <>
-      <Secao titulo="Identificação">
+      <Secao titulo="Identificação" editar={editar(1, "Editar identificação")}>
         <Dados>
           <Item rotulo="Telefone">
             {pessoa.telefonePrincipal && (
@@ -538,7 +589,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Composição familiar">
+      <Secao titulo="Composição familiar" editar={editar(2, "Editar composição familiar")}>
         {pessoa.membrosFamilia.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -581,7 +632,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Situação socioeconômica">
+      <Secao titulo="Situação socioeconômica" editar={editar(3, "Editar situação socioeconômica")}>
         <Dados>
           <Item rotulo="CRAS de referência">{pessoa.crasReferencia}</Item>
           <Item rotulo="Recebe benefício">{simNao(pessoa.recebeBeneficio)}</Item>
@@ -599,7 +650,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Documentos">
+      <Secao titulo="Documentos" editar={editar(4, "Editar documentos")}>
         <Dados>
           {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => {
             const v = (pessoa as unknown as Record<string, string | null>)[campo];
@@ -612,7 +663,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Saúde e lazer">
+      <Secao titulo="Saúde e lazer" editar={editar(5, "Editar saúde e lazer")}>
         <Dados>
           <Item rotulo="UBS de referência">{pessoa.ubsReferencia}</Item>
           <Item rotulo="Lazer">{pessoa.lazer}</Item>
@@ -659,7 +710,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             acao={revogarDadosSensiveis}
             rotulo="Revogar consentimento de dados sensíveis"
             tipo="perigo"
-            confirmar="Revogar o consentimento e APAGAR etnia, identidade de gênero, saúde e deficiência desta ficha? Isso não pode ser desfeito; o aceite anterior fica no histórico."
+            confirmar="Revogar o consentimento e APAGAR etnia, identidade de gênero, saúde e deficiência desta ficha? A condição de saúde ou alergia das crianças é mantida, por segurança delas. Isso não pode ser desfeito; o aceite anterior fica no histórico."
           >
             <input type="hidden" name="pessoaId" value={pessoa.id} />
           </FormAcao>
@@ -753,7 +804,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
 /**
  * Registra VER_OBSERVACOES uma vez por abertura da ficha. A página também é renderizada de novo depois de
- * cada ação (aprovar, revogar etc.), então a mesma pessoa/ficha só gera novo registro após 10 minutos.
+ * cada ação (inscrever, revogar etc.), então a mesma pessoa/ficha só gera novo registro após 10 minutos.
  */
 async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: string) {
   const recente = await prisma.logAuditoria.findFirst({
@@ -769,10 +820,62 @@ async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: strin
   if (!recente) await registrarLog(usuarioId, "VER_OBSERVACOES", "Pessoa", pessoaId);
 }
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+/** Só informa, nunca bloqueia: o que conferir antes de inscrever. */
+function AvisosAntesDeInscrever({
+  duplicados,
+  cpfConflito = false,
+}: {
+  duplicados: PossivelDuplicado[];
+  cpfConflito?: boolean;
+}) {
+  return (
+    <>
+      {duplicados.length > 0 && (
+        <div role="alert" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-semibold">Possível cadastro duplicado</p>
+          <p>Já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de inscrever:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {duplicados.map((d) => (
+              <li key={d.id}>
+                <Link href={`/painel/cadastros/${d.id}`} className="underline">
+                  {d.nomeCompleto}
+                </Link>{" "}
+                (cadastrada em {formatarData(d.criadoEm)})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {cpfConflito && (
+        <p role="alert" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          O CPF informado no link já pertence a outro cadastro e não foi gravado nesta ficha. Confira se é a mesma
+          pessoa antes de inscrever.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** `editar`: link para a edição da ficha direto na etapa correspondente. */
+function Secao({
+  titulo,
+  editar,
+  children,
+}: {
+  titulo: string;
+  editar?: { href: string; rotulo: string };
+  children: React.ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">{titulo}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">{titulo}</h2>
+        {editar && (
+          <Link href={editar.href} className="text-sm text-marca-700 underline">
+            {editar.rotulo}
+          </Link>
+        )}
+      </div>
       {children}
     </section>
   );

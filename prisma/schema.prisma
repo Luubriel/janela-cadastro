@@ -283,11 +283,15 @@ model Pessoa {
   escola             String?
   serie              String?
   periodoEscolar     PeriodoEscolar? // turno/horário da escola: ajuda a escolher o turno na ONG (contraturno)
-  turnoDesejado      Turno? // turno que a família quer na ONG; a equipe confirma na aprovação do SCFV
+  turnoDesejado      Turno? // turno que a família quer na ONG; a equipe confirma ao inscrever no SCFV
   // Motivo da procura: situações prioritárias do SCFV (códigos em src/lib/programa-scfv.ts) + texto livre.
   // Dado MUITO sensível de criança: só aparece na ficha (equipe logada, acesso no log) e não vai no CSV geral.
   motivoProcura      String[]
   motivoProcuraOutro String?
+  // Condição de saúde ou alergia da criança (#49). Dado sensível, gravado mesmo sem o consentimento de dados
+  // sensíveis do responsável (proteção da vida, LGPD art. 11, II, "e"); sai sempre na impressão e fica fora do CSV geral.
+  condicaoSaude      Boolean?
+  condicaoSaudeQual  String?
 
   origemCadastro OrigemCadastro @default(PAINEL)
   criadoEm       DateTime       @default(now())
@@ -332,7 +336,7 @@ model MembroFamiliar {
 // =====================================================================
 
 // Período em que a criança estuda. Enum (e não texto livre) para filtrar e contar na equipe
-// e para a dica de turno na aprovação; "Integral" e "Não estuda" não existem em Turno.
+// e para a dica de turno na inscrição; "Integral" e "Não estuda" não existem em Turno.
 enum PeriodoEscolar {
   MANHA
   TARDE
@@ -346,7 +350,6 @@ enum Turno {
 }
 
 enum StatusInscricao {
-  PRE_INSCRITA
   ATIVA
   LISTA_ESPERA
   DESLIGADA
@@ -360,9 +363,10 @@ model Inscricao {
   programa                   Programa        @relation(fields: [programaId], references: [id])
   ano                        Int
   turno                      Turno? // só no SCFV (manhã ou tarde na ONG)
-  status                     StatusInscricao @default(PRE_INSCRITA)
+  status                     StatusInscricao @default(ATIVA)
   // Data em que a equipe também lançou a pessoa no sistema da Gerando Falcões (programa Decolagem).
   cadastradaGerandoFalcoesEm DateTime?
+  // Quem ativou (na inscrição, na saída da lista de espera ou na reativação) e quando.
   aprovadoPorId              String?
   aprovadoPor                Usuario?        @relation(fields: [aprovadoPorId], references: [id])
   aprovadoEm                 DateTime?

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { SeloSitioDasMadres } from "@/components/selo-sitio-das-madres";
 import type { Prisma } from "@/generated/prisma/client";
 import { StatusInscricao, Turno } from "@/generated/prisma/enums";
 import { buscarIdsPorTermo, COOKIE_BUSCA } from "@/lib/busca-cadastros";
 import { exigirUsuario } from "@/lib/dal";
 import { formatarData, idadeDe } from "@/lib/formatar";
+import { ehSitioDasMadres } from "@/lib/localizacao";
 import { prisma } from "@/lib/prisma";
 import { nomeComSituacao } from "@/lib/programas";
 import { listarProgramas } from "@/lib/programas-servidor";
@@ -28,6 +30,19 @@ const ARQUIVOS_EXPORTACAO: [string, string][] = [
   ["programas", "Programas (CSV)"],
 ];
 
+const ENDERECO = { cep: true, logradouro: true, bairro: true, cidade: true } satisfies Prisma.PessoaSelect;
+
+/**
+ * Ids de quem é do Sítio das Madres (a criança, pelo endereço do responsável). Filtra em memória para
+ * usar a mesma regra do selo (sem acentos nem o prefixo "Rua"); o volume de cadastros da ONG é pequeno.
+ */
+async function idsDoSitioDasMadres() {
+  const todas = await prisma.pessoa.findMany({
+    select: { id: true, ...ENDERECO, responsavel: { select: ENDERECO } },
+  });
+  return todas.filter((p) => ehSitioDasMadres(p.responsavel ?? p)).map((p) => p.id);
+}
+
 const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const doEnum = <T extends string>(valores: Record<string, T>, v: string): T | undefined =>
   Object.values(valores).find((x) => x === v);
@@ -48,6 +63,10 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const turno = doEnum(Turno, primeiro(sp.turno));
   const paginaPedida = Math.max(1, Number.parseInt(primeiro(sp.pagina), 10) || 1);
 
+  const soNisPendente = primeiro(sp.nis) === "pendente";
+
+  const soSitioDasMadres = primeiro(sp.madres) === "1";
+
   // Os filtros de programa, status e turno valem para a mesma inscrição do ano atual.
   const filtroInscricao: Prisma.InscricaoWhereInput = { ano, programaId: programa, status, turno };
   const filtrandoInscricao = Boolean(programa || status || turno);
@@ -55,6 +74,12 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const where: Prisma.PessoaWhereInput = {
     ...(busca ? { id: { in: await buscarIdsPorTermo(busca) } } : {}),
     ...(filtrandoInscricao ? { inscricoes: { some: filtroInscricao } } : {}),
+    // NIS pendente (#48): a mesma regra do aviso da ficha (o próprio ou o de uma criança participante).
+    ...(soNisPendente
+      ? { anonimizadaEm: null, OR: [{ nis: null }, { criancas: { some: { nis: null, anonimizadaEm: null } } }] }
+      : {}),
+    // Sítio das Madres (#50). Dentro de AND para não substituir o filtro de ids da busca.
+    ...(soSitioDasMadres ? { AND: { id: { in: await idsDoSitioDasMadres() } } } : {}),
   };
 
   const total = await prisma.pessoa.count({ where });
@@ -73,6 +98,10 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       dataNascimento: true,
       telefonePrincipal: true,
       criadoEm: true,
+      nis: true,
+      anonimizadaEm: true,
+      ...ENDERECO,
+      criancas: { where: { nis: null, anonimizadaEm: null }, select: { id: true }, take: 1 },
       // Criança participante: o contato e a autorização de imagem são os do responsável.
       responsavel: {
         select: {
@@ -80,6 +109,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           nomeCompleto: true,
           nomeSocial: true,
           telefonePrincipal: true,
+          ...ENDERECO,
           consentimentos: {
             where: { tipo: "USO_IMAGEM" },
             orderBy: { aceitoEm: "desc" },
@@ -100,13 +130,13 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
 
   function href(extra: Record<string, string | number | undefined>) {
     const p = new URLSearchParams();
-    const base = { q: busca ? "1" : undefined, programa, status, turno, ...extra };
+    const base = { q: busca ? "1" : undefined, programa, status, turno, nis: soNisPendente ? "pendente" : undefined, madres: soSitioDasMadres ? "1" : undefined, ...extra };
     for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== "") p.set(k, String(v));
     const qs = p.toString();
     return qs ? `/painel/cadastros?${qs}` : "/painel/cadastros";
   }
 
-  const temFiltro = Boolean(busca) || filtrandoInscricao;
+  const temFiltro = Boolean(busca) || filtrandoInscricao || soNisPendente || soSitioDasMadres;
 
   return (
     <div className="flex flex-col gap-6">
@@ -181,10 +211,30 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
         />
         <Seletor nome="status" rotulo="Status" valor={status} opcoes={ROTULO_STATUS_INSCRICAO} />
         <Seletor nome="turno" rotulo="Turno" valor={turno} opcoes={ROTULO_TURNO} />
-        <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 lg:col-span-5">
           <button type="submit" className="botao-primario">
             Filtrar
           </button>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              name="nis"
+              value="pendente"
+              defaultChecked={soNisPendente}
+              className="size-5 accent-marca-600"
+            />
+            Só com NIS pendente
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              name="madres"
+              value="1"
+              defaultChecked={soSitioDasMadres}
+              className="size-5 accent-marca-600"
+            />
+            Sítio das Madres
+          </label>
           {temFiltro && (
             <Link href="/painel/cadastros" className="text-sm text-marca-700 underline">
               Limpar filtros
@@ -228,6 +278,12 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                             Criança de {p.responsavel.nomeSocial ?? p.responsavel.nomeCompleto}
                           </span>
                         )}
+                        {!p.anonimizadaEm && (!p.nis || p.criancas.length > 0) && (
+                          <span className="mt-1 block w-fit rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                            NIS pendente
+                          </span>
+                        )}
+                        {ehSitioDasMadres(p.responsavel ?? p) && <SeloSitioDasMadres className="mt-1 block" />}
                         {semImagem && (
                           <span className="mt-1 block w-fit rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                             Sem autorização de imagem

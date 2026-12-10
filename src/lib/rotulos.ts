@@ -159,7 +159,6 @@ export const DOCUMENTOS: Record<string, string> = {
 // ---------------------------------------------------------------------
 
 export const ROTULO_STATUS_INSCRICAO: Record<StatusInscricao, string> = {
-  PRE_INSCRITA: "Pré-inscrita",
   ATIVA: "Ativa",
   LISTA_ESPERA: "Lista de espera",
   DESLIGADA: "Desligada",
