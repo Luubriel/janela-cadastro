@@ -133,3 +133,9 @@ Formato simples: **contexto**, **decisão**, **consequências**.
   - **Contato**: e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745, com links `mailto:` e `tel:`, além do atendimento presencial.
   - Política na versão `2026-12-v4` (03/12/2026). Os termos do cadastro não mudaram (`VERSAO_TERMOS` continua `2026-12-v1`).
 - **Consequências**: os titulares sabem a quem pedir e por quanto tempo os dados ficam. Ainda não há limpeza automática depois dos 10 anos nem prazo para as triagens que não viraram cadastro (pendências em [seguranca-e-lgpd.md](seguranca-e-lgpd.md)). A revisão jurídica continua pendente.
+
+## 17. Inscrição em um passo (#53)
+
+- **Contexto**: na reunião de 08/12/2026 a ONG pediu para tirar o passo de aprovar a inscrição, em todos os programas.
+- **Decisão**: **Inscrever** cria a inscrição ativa (no SCFV, com o turno no mesmo passo) ou, marcando a opção, direto na lista de espera. O status **Pré-inscrita** deixou de existir, inclusive no enum do banco. O alerta de duplicidade passou para a hora de inscrever. Substitui o que as decisões anteriores dizem sobre turno e aviso "na aprovação".
+- **Consequências**: menos cliques; as pré-inscrições antigas viraram ativas, e as do SCFV ficaram sem turno até a equipe escolher (o painel avisa).

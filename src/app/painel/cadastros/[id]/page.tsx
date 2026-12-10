@@ -6,7 +6,7 @@ import { hojeISO, nisPendentes } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
-import { buscarPossiveisDuplicados, cpfFoiEmConflito } from "@/lib/duplicidade";
+import { buscarPossiveisDuplicados, cpfFoiEmConflito, type PossivelDuplicado } from "@/lib/duplicidade";
 import { isoDeDataUtc } from "@/lib/faixa-etaria";
 import { formatarData, formatarDataHora, formatarDataUtc, idadeDe } from "@/lib/formatar";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +41,6 @@ import { ehDecolagem } from "@/lib/programas";
 import { listarProgramas } from "@/lib/programas-servidor";
 import {
   ativarInscricao,
-  colocarEmListaEspera,
   criarInscricao,
   desligarInscricao,
   concederDadosSensiveis,
@@ -149,11 +148,15 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
     : [];
   if (observacoes.length > 0) await registrarAberturaDeObservacoes(usuario.id, pessoa.id);
 
-  // Alerta de possível duplicidade (mesmo nome + nascimento) enquanto houver inscrição a aprovar.
-  const aguardandoAprovacao = pessoa.inscricoes.some((i) => i.status === "PRE_INSCRITA");
-  const [duplicados, cpfConflito] = aguardandoAprovacao
-    ? await Promise.all([buscarPossiveisDuplicados(pessoa.id), cpfFoiEmConflito(pessoa.id)])
-    : [[], false];
+  // Alerta de possível duplicidade (mesmo nome + nascimento) na hora de inscrever (#53): aparece junto do
+  // formulário de inscrição, o da própria pessoa e o de cada criança em "Inscrever no SCFV".
+  const [duplicados, cpfConflito] = await Promise.all([
+    buscarPossiveisDuplicados(pessoa.id),
+    cpfFoiEmConflito(pessoa.id),
+  ]);
+  const duplicadosDasCriancas = new Map(
+    await Promise.all(pessoa.criancas.map(async (c) => [c.id, await buscarPossiveisDuplicados(c.id)] as const)),
+  );
 
   // Programas ativos, para "Inscrever em outro programa ou ano".
   const programasAtivos = await listarProgramas({ somenteAtivos: true });
@@ -252,28 +255,6 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             <AvisoNisPendente faltam={semNis} />
           </div>
         )}
-        {duplicados.length > 0 && (
-          <div role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <p className="font-semibold">Possível cadastro duplicado</p>
-            <p>Já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar:</p>
-            <ul className="mt-1 list-disc pl-5">
-              {duplicados.map((d) => (
-                <li key={d.id}>
-                  <Link href={`/painel/cadastros/${d.id}`} className="underline">
-                    {d.nomeCompleto}
-                  </Link>{" "}
-                  (cadastrada em {formatarData(d.criadoEm)})
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {cpfConflito && (
-          <p role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            O CPF informado no link já pertence a outro cadastro e não foi gravado nesta ficha. Confira se é a mesma
-            pessoa antes de aprovar.
-          </p>
-        )}
         {editado && (
           <p role="status" className="mt-3 rounded-md bg-sucesso-50 px-3 py-2 text-sm text-sucesso-800">
             Ficha atualizada.
@@ -300,14 +281,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 </div>
                 {i.aprovadoEm && (
                   <p className="text-sm text-gray-600">
-                    Aprovada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
+                    Ativada por {i.aprovadoPor?.nome ?? "—"} em {formatarDataHora(i.aprovadoEm)}
                   </p>
                 )}
                 {!i.programa.ativo && (
                   <p className="text-sm text-gray-600">O programa {i.programa.nome} está desativado.</p>
                 )}
 
-                {/* SCFV: faixa etária é só aviso; a equipe decide se aprova (ver `programa-scfv.ts`). */}
+                {/* SCFV: faixa etária é só aviso; a equipe decide se ativa (ver `programa-scfv.ts`). */}
                 {scfv && i.status !== "ATIVA" && foraDaFaixaScfv(isoDeDataUtc(pessoa.dataNascimento)) && (
                   <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {mensagemForaDaFaixaScfv(idadeDe(pessoa.dataNascimento))} É só um aviso: confira se a data de
@@ -316,26 +297,31 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 )}
 
                 {i.status !== "ATIVA" && (
-                  <div className="flex flex-col gap-2">
-                    <FormAtivar
-                      key={i.status}
-                      inscricaoId={i.id}
-                      turno={scfv}
-                      reativar={i.status === "DESLIGADA"}
-                      acao={ativarInscricao}
-                      dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
-                      turnoSugerido={pessoa.turnoDesejado}
-                      rotulo={i.status === "DESLIGADA" ? "Reativar" : i.status === "LISTA_ESPERA" ? "Ativar" : "Aprovar"}
-                    />
-                    {(i.status === "PRE_INSCRITA") && (
-                      <FormAcao acao={colocarEmListaEspera} rotulo="Colocar em lista de espera">
-                        <input type="hidden" name="inscricaoId" value={i.id} />
-                      </FormAcao>
-                    )}
-                  </div>
+                  <FormAtivar
+                    key={i.status}
+                    inscricaoId={i.id}
+                    turno={scfv}
+                    reativar={i.status === "DESLIGADA"}
+                    acao={ativarInscricao}
+                    dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+                    turnoSugerido={pessoa.turnoDesejado}
+                    rotulo={i.status === "DESLIGADA" ? "Reativar" : "Ativar"}
+                  />
+                )}
+                {i.status === "ATIVA" && scfv && !i.turno && (
+                  <p role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Esta inscrição está ativa, mas sem turno. Escolha o turno.
+                  </p>
                 )}
                 {i.status === "ATIVA" && scfv && (
-                  <FormTrocarTurno inscricaoId={i.id} turnoAtual={i.turno} acao={trocarTurno} />
+                  <FormTrocarTurno
+                    key={i.turno ?? "sem-turno"}
+                    inscricaoId={i.id}
+                    turnoAtual={i.turno}
+                    acao={trocarTurno}
+                    dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+                    turnoSugerido={pessoa.turnoDesejado}
+                  />
                 )}
                 {i.status !== "DESLIGADA" && (
                   <FormAcao
@@ -378,11 +364,19 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </ul>
         <div className="mt-2 border-t border-gray-100 pt-3">
           <h3 className="mb-2 text-sm font-semibold">Inscrever em outro programa ou ano</h3>
+          {!anonimizada && <AvisosAntesDeInscrever duplicados={duplicados} cpfConflito={cpfConflito} />}
           <FormNovaInscricao
             pessoaId={pessoa.id}
             anos={[anoAtual, anoAtual + 1]}
             programas={programasAtivos}
             acao={criarInscricao}
+            dicaTurno={dicaTurnoPorPeriodoEscolar(pessoa.periodoEscolar)}
+            turnoSugerido={pessoa.turnoDesejado}
+            avisoScfv={
+              ehCrianca && foraDaFaixaScfv(isoDeDataUtc(pessoa.dataNascimento))
+                ? `${mensagemForaDaFaixaScfv(idadeDe(pessoa.dataNascimento))} É só um aviso: confira a data de nascimento.`
+                : null
+            }
           />
         </div>
       </Secao>
@@ -442,17 +436,27 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                           Editar ficha.
                         </p>
                       ) : (
-                        <FormInscreverScfv
-                          criancaId={c.id}
-                          programaId={scfvAtivo.id}
-                          anos={[anoAtual, anoAtual + 1]}
-                          acao={criarInscricao}
-                        />
+                        <>
+                          <AvisosAntesDeInscrever duplicados={duplicadosDasCriancas.get(c.id) ?? []} />
+                          <FormInscreverScfv
+                            criancaId={c.id}
+                            programaId={scfvAtivo.id}
+                            anos={[anoAtual, anoAtual + 1]}
+                            acao={criarInscricao}
+                            dicaTurno={dicaTurnoPorPeriodoEscolar(c.periodoEscolar)}
+                            turnoSugerido={c.turnoDesejado}
+                          />
+                        </>
                       )
                     )}
-                    {!c.anonimizadaEm && c.inscricoes.some((i) => i.status !== "ATIVA" && i.status !== "DESLIGADA") && (
+                    {!c.anonimizadaEm && c.inscricoes.some((i) => i.status === "LISTA_ESPERA") && (
                       <Link href={`/painel/cadastros/${c.id}`} className="w-fit text-sm text-marca-700 underline">
-                        Aprovar e escolher o turno na ficha da criança
+                        Ativar na ficha da criança
+                      </Link>
+                    )}
+                    {!c.anonimizadaEm && c.inscricoes.some((i) => usaTurno(i.programa) && i.status === "ATIVA" && !i.turno) && (
+                      <Link href={`/painel/cadastros/${c.id}`} className="w-fit text-sm text-marca-700 underline">
+                        Escolher o turno na ficha da criança
                       </Link>
                     )}
                   </li>
@@ -782,7 +786,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
 /**
  * Registra VER_OBSERVACOES uma vez por abertura da ficha. A página também é renderizada de novo depois de
- * cada ação (aprovar, revogar etc.), então a mesma pessoa/ficha só gera novo registro após 10 minutos.
+ * cada ação (inscrever, revogar etc.), então a mesma pessoa/ficha só gera novo registro após 10 minutos.
  */
 async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: string) {
   const recente = await prisma.logAuditoria.findFirst({
@@ -796,6 +800,42 @@ async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: strin
     select: { id: true },
   });
   if (!recente) await registrarLog(usuarioId, "VER_OBSERVACOES", "Pessoa", pessoaId);
+}
+
+/** Só informa, nunca bloqueia: o que conferir antes de inscrever. */
+function AvisosAntesDeInscrever({
+  duplicados,
+  cpfConflito = false,
+}: {
+  duplicados: PossivelDuplicado[];
+  cpfConflito?: boolean;
+}) {
+  return (
+    <>
+      {duplicados.length > 0 && (
+        <div role="alert" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-semibold">Possível cadastro duplicado</p>
+          <p>Já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de inscrever:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {duplicados.map((d) => (
+              <li key={d.id}>
+                <Link href={`/painel/cadastros/${d.id}`} className="underline">
+                  {d.nomeCompleto}
+                </Link>{" "}
+                (cadastrada em {formatarData(d.criadoEm)})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {cpfConflito && (
+        <p role="alert" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          O CPF informado no link já pertence a outro cadastro e não foi gravado nesta ficha. Confira se é a mesma
+          pessoa antes de inscrever.
+        </p>
+      )}
+    </>
+  );
 }
 
 /** `editar`: link para a edição da ficha direto na etapa correspondente. */

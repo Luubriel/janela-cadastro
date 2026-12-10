@@ -2,7 +2,7 @@
 
 Este guia explica, passo a passo, como usar o sistema de cadastro da Janela para o Futuro. Não é preciso saber de computação. Use o celular ou o computador.
 
-> Os prints ficam na pasta `docs/imagens/` e mostram a interface atual com **dados fictícios** (todos os nomes terminam em "Exemplo"). A lista dos arquivos está no fim deste guia.
+> Os prints ficam na pasta `docs/imagens/` e mostram a interface atual com **dados fictícios** (todos os nomes terminam em "Exemplo"). A lista dos arquivos está no fim deste guia. Alguns são anteriores à inscrição em um passo e ainda mostram "Pré-inscrita" ou "Aprovar": vale o texto do guia.
 
 ## O caminho de uma família, em resumo
 
@@ -14,7 +14,7 @@ Todo cadastro passa pela **triagem**.
    - **Enviar link da ficha**: a pessoa recebe um link pelo WhatsApp e preenche a ficha no celular;
    - **Preencher cadastro agora**: você faz a ficha junto com a pessoa (atendimento presencial ou por telefone).
 4. A ficha é do(a) **responsável** (um adulto). As crianças entram na **composição familiar**; cada criança marcada como participante ganha um cadastro próprio, ligado ao responsável.
-5. A equipe **inscreve** nos programas (no SCFV, cada criança), **aprova** a inscrição e, no SCFV, escolhe o **turno**.
+5. A equipe **inscreve** nos programas (no SCFV, cada criança, já escolhendo o **turno**). A inscrição fica **ativa** na hora, ou vai direto para a **lista de espera**.
 
 Cada triagem gera **um** cadastro. Quando ele fica pronto, a fila mostra **Cadastro concluído** com o link para a ficha.
 
@@ -129,27 +129,28 @@ A **ficha do responsável** traz, de cima para baixo: os botões **Imprimir fich
 
 Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha** ou, para ir direto ao ponto, no link **Editar** de cada seção (por exemplo, **Editar composição familiar**, para marcar uma criança que ficou de fora do SCFV). Na edição não é preciso passar pelas 6 etapas: toque no número da etapa para navegar e clique em **Salvar alterações** em qualquer uma delas. O sistema confere a ficha inteira ao salvar e, se faltar algo em outra etapa, leva você até lá. Os termos não são perguntados de novo. Os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão **Editar na ficha do responsável** leva para lá). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
 
-## 5. Inscrever, aprovar e escolher o turno
+## 5. Inscrever e escolher o turno
+
+Inscrever é um passo só: a inscrição já fica **Ativa**. Não há uma aprovação separada nem limite de vagas.
 
 **Inscrever:**
 
-- **SCFV**: quem se inscreve é a **criança**. Na ficha do responsável, em **Crianças participantes**, escolha o ano e clique em **Inscrever no SCFV** ao lado de cada criança. A criança fica **Pré-inscrita**, com o link "Aprovar e escolher o turno na ficha da criança". Se faltar algum dado da criança (escola, série, turnos ou motivo da procura; o NIS não impede a inscrição), o botão não aparece e a ficha diz o que falta; se a família não tiver criança participante, o sistema explica como marcar uma (Editar ficha, etapa Família).
-- **Outros programas** (Decolagem, Famílias, Programa do Leite...): na ficha de quem vai participar (normalmente o responsável), em **Inscrever em outro programa ou ano**, escolha o programa e o ano e clique em **Criar inscrição**.
+- **SCFV**: quem se inscreve é a **criança**. Na ficha do responsável, em **Crianças participantes**, escolha o ano e o **turno** (manhã ou tarde) e clique em **Inscrever no SCFV** ao lado de cada criança. O turno desejado pela família já vem selecionado, e a tela mostra uma **dica** a partir do turno da escola (por exemplo, "A criança estuda de manhã: sugerir o turno da tarde"); quem decide é a equipe. Se faltar algum dado da criança (escola, série, turnos ou motivo da procura; o NIS não impede a inscrição), o botão não aparece e a ficha diz o que falta; se a família não tiver criança participante, o sistema explica como marcar uma (Editar ficha, etapa Família).
+- **Outros programas** (Decolagem, Famílias, Programa do Leite...): na ficha de quem vai participar (normalmente o responsável), em **Inscrever em outro programa ou ano**, escolha o programa e o ano e clique em **Inscrever**. Eles não têm turno. A mesma pessoa pode estar em mais de um programa; só não pode repetir o mesmo programa no mesmo ano.
+- **Lista de espera**: se a equipe preferir esperar, marque **Colocar em lista de espera** antes de inscrever. A inscrição entra direto na lista, sem turno.
 
 ![Crianças participantes com o botão Inscrever no SCFV](imagens/14-inscrever-scfv.jpg)
 
-**Aprovar** (na seção **Inscrições** da ficha de quem foi inscrito; no SCFV, a ficha da criança):
+**Depois de inscrever** (na seção **Inscrições** da ficha de quem foi inscrito; no SCFV, a ficha da criança):
 
-1. No **SCFV**, escolha o **turno** (manhã ou tarde). O turno desejado pela família já vem selecionado, e a tela mostra uma **dica** a partir do turno da escola (por exemplo, "A criança estuda de manhã: sugerir o turno da tarde"); quem decide é a equipe. Os outros programas não têm turno.
-2. Clique em **Aprovar** para ativar a inscrição. Não há limite de vagas: se a equipe preferir esperar, use **Colocar em lista de espera**.
-3. Para mudar o turno depois, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**.
+1. Para tirar da lista de espera, clique em **Ativar** (no SCFV, escolhendo o turno).
+2. Para mudar o turno, use **Trocar turno**. Para encerrar a participação, use **Desligar inscrição**; **Reativar** devolve.
+3. Se a ficha disser que a inscrição está **ativa, mas sem turno**, escolha o turno e clique em **Definir turno**. Isso só acontece com crianças que estavam "pré-inscritas" antes desta mudança; o início do painel mostra quantas faltam.
 
-![Inscrição pré-inscrita no SCFV com turno e dica](imagens/15-aprovar-turno.jpg)
+Avisos que a ficha pode mostrar na hora de inscrever (o sistema só avisa, não impede):
 
-Avisos que a ficha pode mostrar antes de aprovar:
-
-- **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de aprovar; o sistema só avisa.
-- **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. Se a data de nascimento da criança estiver fora disso, a ficha mostra um **aviso** (também no formulário); a aprovação não é bloqueada (a ONG pode aceitar exceções). Confira se a data está certa e corrija na ficha do responsável, se for o caso.
+- **Possível cadastro duplicado**: já existe outra pessoa com o mesmo nome e a mesma data de nascimento. Confira antes de inscrever.
+- **Fora da faixa etária** (SCFV): o programa atende crianças de 6 anos a 11 anos e 11 meses. A ONG pode aceitar exceções. Confira se a data de nascimento está certa e corrija na ficha do responsável, se for o caso.
 
 ### Consentimentos
 
@@ -275,7 +276,7 @@ Todos os prints estão na pasta `docs/imagens/`, com dados fictícios. Desktop e
 | `12-lista-cadastros.jpg` | Lista de cadastros com busca, filtros e crianças ligadas ao responsável |
 | `13-ficha-responsavel.jpg` | Ficha do responsável com as crianças participantes |
 | `14-inscrever-scfv.jpg` | Crianças participantes com o botão "Inscrever no SCFV" |
-| `15-aprovar-turno.jpg` | Inscrição pré-inscrita no SCFV, com turno, dica e "Aprovar" |
+| `15-aprovar-turno.jpg` | Print antigo (aprovação separada), fora do texto até ser refeito |
 | `16-consentimentos.jpg` | Seção Consentimentos da ficha, com os botões de revogar |
 | `17-observacoes-tecnicas.jpg` | Observações técnicas, com uma observação registrada |
 | `18-imprimir-ficha.jpg` | Tela de impressão da ficha, com a opção de informações sigilosas |

@@ -43,7 +43,7 @@ flowchart TD
     G1 --> K["Cadastro criado (um por triagem),<br/>com os termos aceitos"]
     I --> K
     K --> L["Equipe inscreve a família nos programas<br/>(SCFV: cada criança)"]
-    L --> M["Aprova a inscrição<br/>(SCFV: escolhe o turno)"]
+    L --> M["Inscreve no programa<br/>(SCFV: escolhe o turno)"]
     M --> N["Decolagem: resumo para lançar<br/>no sistema da Gerando Falcões"]
     M --> O["Exportação CSV (administrador)"]
 ```

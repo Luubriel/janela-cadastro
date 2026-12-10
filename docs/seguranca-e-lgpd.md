@@ -80,7 +80,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `GERAR_CONVITE` | novo link de convite |
 | `CADASTRO_VIA_CONVITE` | ficha enviada pelo link (sem usuário) |
 | `CRIAR_PESSOA`, `EDITAR_PESSOA` | cadastro ("Preencher cadastro agora", a partir da triagem) e edição pela equipe |
-| `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | aprovar, lista de espera, trocar turno, desligar, reativar, nova inscrição, marcar Gerando Falcões |
+| `APROVAR_INSCRICAO`, `ALTERAR_INSCRICAO` | `APROVAR_INSCRICAO`: inscrição que nasce ativa ou sai da lista de espera. `ALTERAR_INSCRICAO`: inscrição direto na lista de espera, trocar turno, desligar, reativar, marcar Gerando Falcões |
 | `REVOGAR_CONSENTIMENTO` | revogação do uso de imagem ou de dados sensíveis |
 | `CONCEDER_CONSENTIMENTO` | novo consentimento de dados sensíveis registrado na ficha |
 | `CPF_EM_CONFLITO` | ficha enviada pelo convite com CPF que já era de outro cadastro (o CPF é descartado da ficha) |
@@ -133,8 +133,8 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 ## Regras de negócio que protegem os dados
 
-- **Faixa etária do SCFV**: crianças de 6 anos a 11 anos e 11 meses. O formulário e a ficha só **avisam**; a aprovação não é bloqueada, porque a ONG aceita exceções (resposta de 27/11/2026, #45).
-- **Duplicidade**: enquanto houver inscrição a aprovar, a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
+- **Faixa etária do SCFV**: crianças de 6 anos a 11 anos e 11 meses. O formulário e a ficha só **avisam**; a inscrição não é bloqueada, porque a ONG aceita exceções (resposta de 27/11/2026, #45).
+- **Duplicidade**: na hora de inscrever (junto do formulário de inscrição), a ficha mostra o alerta "Possível cadastro duplicado" (mesmo nome, sem acentos e maiúsculas, e mesma data de nascimento). Só informa, não bloqueia. O CPF é único no banco.
 - **CPF no convite**: a rota pública nunca confirma que um CPF já existe (S-10); o CPF em conflito é descartado da ficha, o fato vai ao log e a ficha avisa a equipe.
 - **Busca sem CPF na URL**: o termo da busca por nome ou CPF vai por Server Action e fica num cookie `httpOnly` de 10 minutos, não na URL, no histórico do navegador nem nos logs de acesso (S-13).
 - **Geração de convite**: transação com trava por triagem, então nunca sobram dois links válidos.
@@ -145,7 +145,7 @@ Planilhas interpretam textos que começam com `=`, `+`, `-` ou `@` como **fórmu
 
 - **noindex**: o layout raiz define `robots: { index: false, follow: false }`, então as páginas não aparecem em buscadores.
 - **Validação no servidor** com Zod nas ações de dados (alguns ids simples ainda são lidos sem Zod, mas sempre vão parametrizados ao Prisma); consultas ao banco parametrizadas (inclusive a busca com `unaccent`).
-- **Concorrência**: aprovação com a condição de status no próprio `UPDATE` (dois cliques não aprovam duas vezes); convite e cadastro a partir da triagem com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
+- **Concorrência**: ativação com a condição de status no próprio `UPDATE` (dois cliques não ativam duas vezes); convite e cadastro a partir da triagem com trava de transação; CPF duplicado e inscrição repetida (pessoa, programa e ano) tratados também por índice único.
 - **Política de privacidade** pública em `/privacidade` (versão `2026-12-v2`, de 03/12/2026, que inclui a triagem pelo formulário público), em linguagem simples, com os operadores (Vercel, Neon, ViaCEP), onde os dados ficam e os direitos do titular.
 
 ## Operadores e onde os dados ficam

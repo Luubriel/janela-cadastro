@@ -6,7 +6,7 @@
 //   * quem se inscreve no SCFV é uma CRIANÇA participante (Pessoa com `responsavelId`, criada a partir da
 //     composição familiar do responsável) com os dados completos; sem isso a inscrição é bloqueada (#44).
 //     O NIS não entra na regra: é semi-obrigatório e fica como pendência (#48);
-//   * turno na ONG (manhã ou tarde), escolhido na aprovação (a família informa o turno desejado);
+//   * turno na ONG (manhã ou tarde), escolhido ao inscrever (a família informa o turno desejado);
 //   * aviso (só aviso, não bloqueia) se a idade da criança estiver fora de 6 anos a 11 anos e 11 meses;
 //   * motivo da procura: situações prioritárias do SCFV (lista PROVISÓRIA, abaixo).
 //

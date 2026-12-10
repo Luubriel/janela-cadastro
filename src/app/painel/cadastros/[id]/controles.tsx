@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CampoData } from "@/components/campo-data";
 import type { Turno } from "@/generated/prisma/enums";
+import { ehScfv } from "@/lib/programa-scfv";
 import type { ProgramaOpcao } from "@/lib/programas";
 import { ROTULO_TURNO } from "@/lib/rotulos";
 import { DADOS_SENSIVEIS } from "@/lib/termos";
@@ -20,6 +21,7 @@ export function FormAcao({
   tipo = "secundario",
   confirmar,
   className = "",
+  onReset,
   children,
 }: {
   acao: Acao;
@@ -28,6 +30,8 @@ export function FormAcao({
   /** Pergunta de confirmação antes de enviar (ações difíceis de desfazer). */
   confirmar?: string;
   className?: string;
+  /** O React limpa o formulário depois da ação: quem guarda estado dos campos limpa junto. */
+  onReset?: () => void;
   children?: React.ReactNode;
 }) {
   const [estado, enviar, pendente] = useActionState(acao, undefined);
@@ -35,6 +39,7 @@ export function FormAcao({
   return (
     <form
       action={enviar}
+      onReset={onReset}
       onSubmit={(e) => {
         if (confirmar && !window.confirm(confirmar)) e.preventDefault();
       }}
@@ -87,7 +92,7 @@ export function FormAtivar({
   turnoSugerido,
 }: {
   inscricaoId: string;
-  /** SCFV: a aprovação pede o turno (ver `programa-scfv.ts`). */
+  /** SCFV: ativar pede o turno (ver `programa-scfv.ts`). */
   turno: boolean;
   reativar: boolean;
   acao: Acao;
@@ -113,15 +118,21 @@ export function FormTrocarTurno({
   inscricaoId,
   turnoAtual,
   acao,
+  dicaTurno,
+  turnoSugerido,
 }: {
   inscricaoId: string;
+  /** null: inscrição ativa ainda sem turno (as que eram pré-inscritas antes da #53). */
   turnoAtual: Turno | null;
   acao: Acao;
+  dicaTurno?: string | null;
+  turnoSugerido?: Turno | null;
 }) {
   return (
-    <FormAcao acao={acao} rotulo="Trocar turno">
+    <FormAcao acao={acao} rotulo={turnoAtual ? "Trocar turno" : "Definir turno"} tipo={turnoAtual ? "secundario" : "primario"}>
       <input type="hidden" name="inscricaoId" value={inscricaoId} />
-      <SeletorTurno excluir={turnoAtual} />
+      <SeletorTurno excluir={turnoAtual} valor={turnoAtual ? undefined : (turnoSugerido ?? undefined)} />
+      {!turnoAtual && dicaTurno && <p className="basis-full text-sm text-marca-800">Dica: {dicaTurno}</p>}
     </FormAcao>
   );
 }
@@ -157,24 +168,74 @@ export function FormGerandoFalcoes({
   );
 }
 
+/** Turno (SCFV) e a opção de lista de espera, no mesmo passo da inscrição (#53). */
+function CamposInscricao({
+  scfv,
+  espera,
+  aoMudarEspera,
+  dicaTurno,
+  turnoSugerido,
+}: {
+  scfv: boolean;
+  espera: boolean;
+  aoMudarEspera: (v: boolean) => void;
+  dicaTurno?: string | null;
+  turnoSugerido?: Turno | null;
+}) {
+  const pedeTurno = scfv && !espera;
+  return (
+    <>
+      {pedeTurno && <SeletorTurno valor={turnoSugerido ?? undefined} />}
+      <label className="flex min-h-10 items-center gap-2 text-sm">
+        <input type="checkbox" name="espera" value="1" checked={espera} onChange={(e) => aoMudarEspera(e.target.checked)} />
+        Colocar em lista de espera
+      </label>
+      {pedeTurno && dicaTurno && <p className="basis-full text-sm text-marca-800">Dica: {dicaTurno}</p>}
+    </>
+  );
+}
+
 export function FormNovaInscricao({
   pessoaId,
   anos,
   programas,
   acao,
+  dicaTurno,
+  turnoSugerido,
+  avisoScfv,
 }: {
   pessoaId: string;
   anos: number[];
   /** Só programas ativos. */
   programas: ProgramaOpcao[];
   acao: Acao;
+  dicaTurno?: string | null;
+  turnoSugerido?: Turno | null;
+  /** Aviso (não bloqueia) mostrado ao escolher o SCFV, ex.: idade fora da faixa. */
+  avisoScfv?: string | null;
 }) {
+  const [programa, setPrograma] = useState("");
+  const [espera, setEspera] = useState(false);
+  const scfv = ehScfv(programas.find((p) => p.id === programa));
   return (
-    <FormAcao acao={acao} rotulo="Criar inscrição" tipo="primario">
+    <FormAcao
+      acao={acao}
+      rotulo="Inscrever"
+      tipo="primario"
+      onReset={() => {
+        setPrograma("");
+        setEspera(false);
+      }}
+    >
       <input type="hidden" name="pessoaId" value={pessoaId} />
+      {scfv && avisoScfv && (
+        <p role="alert" className="basis-full rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {avisoScfv}
+        </p>
+      )}
       <label className="flex flex-col gap-1 text-sm font-medium">
         Programa
-        <select name="programa" defaultValue="" required className="campo font-normal">
+        <select name="programa" value={programa} onChange={(e) => setPrograma(e.target.value)} required className="campo font-normal">
           <option value="" disabled>
             Escolha...
           </option>
@@ -195,6 +256,13 @@ export function FormNovaInscricao({
           ))}
         </select>
       </label>
+      <CamposInscricao
+        scfv={scfv}
+        espera={espera}
+        aoMudarEspera={setEspera}
+        dicaTurno={dicaTurno}
+        turnoSugerido={turnoSugerido}
+      />
     </FormAcao>
   );
 }
@@ -205,14 +273,19 @@ export function FormInscreverScfv({
   programaId,
   anos,
   acao,
+  dicaTurno,
+  turnoSugerido,
 }: {
   criancaId: string;
   programaId: string;
   anos: number[];
   acao: Acao;
+  dicaTurno?: string | null;
+  turnoSugerido?: Turno | null;
 }) {
+  const [espera, setEspera] = useState(false);
   return (
-    <FormAcao acao={acao} rotulo="Inscrever no SCFV" tipo="primario">
+    <FormAcao acao={acao} rotulo="Inscrever no SCFV" tipo="primario" onReset={() => setEspera(false)}>
       <input type="hidden" name="pessoaId" value={criancaId} />
       <input type="hidden" name="programa" value={programaId} />
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -225,6 +298,7 @@ export function FormInscreverScfv({
           ))}
         </select>
       </label>
+      <CamposInscricao scfv espera={espera} aoMudarEspera={setEspera} dicaTurno={dicaTurno} turnoSugerido={turnoSugerido} />
     </FormAcao>
   );
 }

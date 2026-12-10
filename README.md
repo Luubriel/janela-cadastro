@@ -14,7 +14,7 @@ Um cadastro único, que é a fonte oficial dos dados da ONG:
 1. **Interesse e triagem:** a pessoa preenche sozinha o formulário curto de triagem (`/triagem`, link do site e do WhatsApp) ou a equipe registra os dados dela. Todo cadastro passa pela triagem.
 2. **Resultado:** na fila, por ordem de chegada, a equipe aprova, coloca na lista de espera, marca fora da área ou recusa.
 3. **Cadastro:** com a triagem aprovada, a equipe preenche a ficha com a pessoa (modo entrevista) ou envia um link único e com validade pelo WhatsApp. Cada triagem gera um cadastro.
-5. **Painel:** a equipe revisa, aprova as inscrições nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
+5. **Painel:** a equipe revisa, inscreve nos programas (criados pelo administrador), registra observações técnicas e exporta os dados.
 
 ## Tecnologias
 

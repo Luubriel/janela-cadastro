@@ -177,7 +177,7 @@ async function csvInscricoes() {
     },
   });
   return montarCsv(
-    ["ID da pessoa", "Pessoa", "Nome social", "CPF", "ID do responsável", "Responsável", "Programa", "Ano", "Turno", "Status", "Aprovado por", "Aprovado em", "Lançada na Gerando Falcões em"],
+    ["ID da pessoa", "Pessoa", "Nome social", "CPF", "ID do responsável", "Responsável", "Programa", "Ano", "Turno", "Status", "Ativada por", "Ativada em", "Lançada na Gerando Falcões em"],
     inscricoes.map((i) => [
       i.pessoaId, i.pessoa.nomeCompleto, i.pessoa.nomeSocial, i.pessoa.cpf, i.pessoa.responsavelId, i.pessoa.responsavel?.nomeCompleto,
       i.programa.nome, i.ano, i.turno ? ROTULO_TURNO[i.turno] : "", ROTULO_STATUS_INSCRICAO[i.status],

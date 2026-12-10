@@ -74,7 +74,7 @@ flowchart LR
     VIACEP["ViaCEP<br/>(serviço público de CEP)"]
     subgraph NEXT["Next.js (servidor)"]
         SC["Server Components<br/>(páginas do painel)"]
-        SA["Server Actions<br/>(gravar, aprovar, login...)"]
+        SA["Server Actions<br/>(gravar, inscrever, login...)"]
         RH["Route Handler<br/>(exportar CSV/ZIP, POST)"]
         DAL["dal.ts<br/>(login e papéis)"]
     end
@@ -124,9 +124,9 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 
 ## Programas e a exceção do SCFV
 
-Os programas ficam na tabela `programa`, mantida pelo Administrador em **Configurações** (`/painel/configuracoes/programas`, com logs `CRIAR_PROGRAMA` e `ALTERAR_PROGRAMA`). Cada programa tem só nome e situação (ativo ou desativado); nada é apagado, para manter o histórico, e as listas de escolha (triagem, cadastro e nova inscrição) mostram só os ativos. Não há limite de vagas: a aprovação ativa a inscrição direto, e a lista de espera é um status que a equipe usa quando quiser.
+Os programas ficam na tabela `programa`, mantida pelo Administrador em **Configurações** (`/painel/configuracoes/programas`, com logs `CRIAR_PROGRAMA` e `ALTERAR_PROGRAMA`). Cada programa tem só nome e situação (ativo ou desativado); nada é apagado, para manter o histórico, e as listas de escolha (triagem, cadastro e nova inscrição) mostram só os ativos. Não há limite de vagas: inscrever já cria a inscrição ativa, em um passo (#53), ou direto na lista de espera, se a equipe marcar.
 
-O campo `codigo` (não editável na tela) marca os dois comportamentos internos: `SCFV`, a única regra fixa por programa (turno na aprovação e aviso, sem bloqueio, se a idade estiver fora de 6 a 11 anos e 11 meses), centralizada em `src/lib/programa-scfv.ts`; e `DECOLAGEM`, que mostra o resumo e a marcação da Gerando Falcões (parceria das mulheres desse programa; não é validação). Como o nome pode mudar, o código nunca depende dele.
+O campo `codigo` (não editável na tela) marca os dois comportamentos internos: `SCFV`, a única regra fixa por programa (turno na inscrição e aviso, sem bloqueio, se a idade estiver fora de 6 a 11 anos e 11 meses), centralizada em `src/lib/programa-scfv.ts`; e `DECOLAGEM`, que mostra o resumo e a marcação da Gerando Falcões (parceria das mulheres desse programa; não é validação). Como o nome pode mudar, o código nunca depende dele.
 
 ## Hospedagem
 

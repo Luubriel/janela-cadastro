@@ -11,7 +11,7 @@ erDiagram
     USUARIO ||--o{ SESSAO : "tem"
     USUARIO ||--o{ TRIAGEM : "avalia"
     USUARIO ||--o{ CONVITE : "cria"
-    USUARIO ||--o{ INSCRICAO : "aprova"
+    USUARIO ||--o{ INSCRICAO : "ativa"
     USUARIO ||--o{ OBSERVACAO_TECNICA : "escreve"
     USUARIO ||--o{ LOG_AUDITORIA : "gera"
     PROGRAMA ||--o{ INSCRICAO : "tem"
@@ -103,7 +103,7 @@ erDiagram
         string programaId FK
         int ano
         enum turno "só SCFV: MANHA, TARDE"
-        enum status "PRE_INSCRITA, ATIVA, LISTA_ESPERA, DESLIGADA"
+        enum status "ATIVA, LISTA_ESPERA, DESLIGADA"
         datetime cadastradaGerandoFalcoesEm
         string aprovadoPorId FK
     }
@@ -153,7 +153,7 @@ erDiagram
 | `pessoa` | Duas formas (#44). **Responsável** (`responsavelId` vazio): a **ficha de cadastro** completa de um adulto, com identificação (CPF obrigatório, NIS da família), endereço, escolaridade, renda familiar, moradia, benefícios, documentos, saúde, CRAS e UBS (obrigatórios), termos e origem do cadastro (convite ou painel). **Criança participante** (`responsavelId` = o responsável): cadastro simples com nome, nascimento, escola, série, turno/horário da escola (`periodoEscolar`), turno desejado na ONG, NIS da criança, condição de saúde ou alergia (`condicaoSaude`, `condicaoSaudeQual`) e motivo da procura; endereço, contato, renda e termos são os do responsável. Assim inscrição, turno e aviso de faixa etária continuam por pessoa. |
 | `membro_familiar` | Composição familiar do responsável: nome, parentesco, nascimento e se trabalha (até 15 por ficha). Sem renda por membro: vale só a renda familiar total. Quando é uma criança que vai participar das atividades, `criancaId` aponta para a `pessoa` dela. |
 | `programa` | Programas da ONG, mantidos pelo Administrador: nome, ativo e ordem de exibição. Desativados, não apagados. O `codigo` (não editável) marca os comportamentos internos: `SCFV` (turno e aviso de faixa etária) e `DECOLAGEM` (Gerando Falcões). |
-| `inscricao` | Participação da pessoa em um programa em um ano: status, turno (só SCFV), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
+| `inscricao` | Participação da pessoa em um programa em um ano: status (ativa, lista de espera ou desligada; nasce ativa), turno (só SCFV), quem ativou e quando (`aprovadoPorId` e `aprovadoEm`), e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
 | `consentimento` | Registro de cada aceite dos termos: tipo, **versão do termo**, aceite ou recusa, nome de quem aceitou e data. Revogar grava `revogadoEm` e mantém o histórico. |
 | `observacao_tecnica` | Texto livre da equipe técnica sobre vulnerabilidades sociofamiliares, com autor e data. Visível para todos os usuários logados (#40). |
 | `opcao_lista` | Listas mantidas pela ONG: CRAS e UBS. Opções são desativadas, não apagadas. A lista de bairros atendidos (`BAIRRO_ATENDIDO`) saiu das telas na #46, mas os dados continuam no banco. |
@@ -205,3 +205,9 @@ Até dezembro de 2026, o programa era um enum (`MULHERES`, `FAMILIAS`, `MAIS_50`
 
 1. `20261203140000_triagem_a_distancia` (aditiva, antes do deploy): acrescenta `REDE_SOCIAL` e `PLACA` ao enum `OrigemInteresse` (`ALTER TYPE ... ADD VALUE`, que roda em transação no PostgreSQL 12+ desde que o valor novo não seja usado na mesma transação); cria em `triagem` as colunas `cidade`, `motivo`, `enviadaPeloSite` e `pessoaId` (única, com chave `ON DELETE SET NULL`), preenchendo `pessoaId` a partir dos convites já usados; torna `programaId` opcional em `triagem` e `convite`; cria a tabela `envio_triagem_publica`. O código antigo continua funcionando sobre esse banco.
 2. `20261203150000_remove_programa_triagem_convite` (destrutiva, depois do deploy do código novo, que não lê essas colunas): apaga `programaId` de `triagem` e `convite`.
+
+## Inscrição em um passo (#53)
+
+A migração `20261210130000_inscricao_sem_pre_inscrita` tira o status `PRE_INSCRITA`. Numa transação só, ela passa as pré-inscrições existentes para `ATIVA` e recria o enum `StatusInscricao` sem o valor (o Postgres não remove um valor de enum), com `ATIVA` como padrão. Nenhuma inscrição é apagada. As convertidas ficam sem `aprovadoPorId`/`aprovadoEm`, porque ninguém as aprovou, e, no SCFV, sem turno: o sistema nunca escolhe o turno sozinho, então a ficha e o início do painel avisam para a equipe definir.
+
+Na publicação, aplique a migração e publique o código em seguida: entre uma coisa e outra, a versão antiga não consegue criar inscrições (mostra o erro genérico), e voltar para ela depois exigiria devolver o valor ao enum.
