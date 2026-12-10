@@ -76,13 +76,14 @@ export default async function PaginaTriagem({ searchParams }: PageProps<"/painel
         <FormularioTriagem />
       </section>
 
-      <section className="flex flex-col gap-3">
+      {/* As pílulas apontam para #fila: sem a âncora, o Link volta ao topo e a fila some de vista (#56). scroll-mt-10 passa da faixa fixa da demonstração. */}
+      <section id="fila" className="flex scroll-mt-10 flex-col gap-3">
         <h2 className="text-lg font-semibold">Fila de triagens</h2>
         <nav aria-label="Filtrar por status" className="flex flex-wrap gap-2 text-sm">
           {abas.map((a) => (
             <Link
               key={a.valor}
-              href={a.valor === "PENDENTE" ? "/painel/triagem" : `/painel/triagem?status=${a.valor}`}
+              href={a.valor === "PENDENTE" ? "/painel/triagem#fila" : `/painel/triagem?status=${a.valor}#fila`}
               aria-current={a.valor === filtro ? "page" : undefined}
               className={
                 a.valor === filtro

@@ -249,7 +249,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <div id="resultados" className="scroll-mt-10 overflow-x-auto rounded-xl border border-gray-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-gray-600">
                 <tr>
@@ -306,7 +306,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           {paginas > 1 && (
             <nav aria-label="Paginação" className="flex items-center justify-between text-sm">
               {pagina > 1 ? (
-                <Link href={href({ pagina: pagina - 1 })} className="rounded-md border border-gray-300 bg-white px-3 py-2">
+                <Link href={`${href({ pagina: pagina - 1 })}#resultados`} className="rounded-md border border-gray-300 bg-white px-3 py-2">
                   ← Anterior
                 </Link>
               ) : (
@@ -316,7 +316,7 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                 Página {pagina} de {paginas}
               </span>
               {pagina < paginas ? (
-                <Link href={href({ pagina: pagina + 1 })} className="rounded-md border border-gray-300 bg-white px-3 py-2">
+                <Link href={`${href({ pagina: pagina + 1 })}#resultados`} className="rounded-md border border-gray-300 bg-white px-3 py-2">
                   Próxima →
                 </Link>
               ) : (

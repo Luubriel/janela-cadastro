@@ -47,7 +47,7 @@ export default async function PaginaCadastroDaTriagem({ params }: PageProps<"/pa
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <Link href="/painel/triagem?status=APROVADA" className="text-sm text-marca-700 underline">
+        <Link href="/painel/triagem?status=APROVADA#fila" className="text-sm text-marca-700 underline">
           ← Triagem
         </Link>
         <h1 className="mt-1 text-2xl font-semibold">Cadastro de {triagem.nome}</h1>
