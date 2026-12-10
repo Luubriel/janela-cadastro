@@ -114,6 +114,8 @@ const MembroSchema = z
     periodoEscolar: opcional(PeriodoEscolar).prefault(""),
     turnoDesejado: opcional(Turno).prefault(""),
     nis: nisOpcional.prefault(""),
+    condicaoSaude: triestado.prefault(""),
+    condicaoSaudeQual: texto(300).prefault(""),
     motivoProcura: lista(MOTIVOS_PROCURA_SCFV).optional().default([]),
     motivoProcuraOutro: texto(200).prefault(""),
   })
@@ -124,6 +126,9 @@ const MembroSchema = z
     if (!m.serie) falta("serie", "informe a série/ano.");
     if (!m.periodoEscolar) falta("periodoEscolar", "informe o turno/horário da escola.");
     if (!m.turnoDesejado) falta("turnoDesejado", "escolha o turno desejado na ONG (manhã ou tarde).");
+    if (m.condicaoSaude === true && !m.condicaoSaudeQual) {
+      falta("condicaoSaudeQual", "diga qual é a condição de saúde ou alergia.");
+    }
     if (m.motivoProcura.length === 0) falta("motivoProcura", "marque o motivo da procura.");
     else if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro) {
       falta("motivoProcuraOutro", "descreva o outro motivo da procura.");
@@ -142,6 +147,8 @@ const MembroSchema = z
         periodoEscolar: resto.periodoEscolar,
         turnoDesejado: resto.turnoDesejado,
         nis: resto.nis,
+        condicaoSaude: resto.condicaoSaude,
+        condicaoSaudeQual: resto.condicaoSaude === true ? resto.condicaoSaudeQual : null,
         motivoProcura: resto.motivoProcura,
         motivoProcuraOutro: resto.motivoProcura.includes("OUTROS") ? resto.motivoProcuraOutro : null,
       },
@@ -273,15 +280,23 @@ function limparDependentes(d: CadastroValidado): CadastroValidado {
   if (out.problemaSaude !== true) out.problemaSaudeQual = null;
   if (out.deficiencia !== true) out.deficienciaQual = null;
   // Sem consentimento (LGPD art. 11), os dados sensíveis não são guardados.
-  if (out.consentimentoDadosSensiveis !== "SIM") {
-    out.etnia = null;
-    out.identidadeGenero = null;
-    out.problemaSaude = null;
-    out.problemaSaudeQual = null;
-    out.deficiencia = null;
-    out.deficienciaQual = null;
-  }
-  return out;
+  return out.consentimentoDadosSensiveis === "SIM" ? out : semDadosSensiveis(out);
+}
+
+/** A ficha sem os dados sensíveis do responsável e sem a condição de saúde das crianças. */
+export function semDadosSensiveis(d: CadastroValidado): CadastroValidado {
+  return {
+    ...d,
+    etnia: null,
+    identidadeGenero: null,
+    problemaSaude: null,
+    problemaSaudeQual: null,
+    deficiencia: null,
+    deficienciaQual: null,
+    membros: d.membros.map((m) =>
+      m.crianca ? { ...m, crianca: { ...m.crianca, condicaoSaude: null, condicaoSaudeQual: null } } : m,
+    ),
+  };
 }
 
 export type ResultadoValidacao =
@@ -361,6 +376,8 @@ function dadosCrianca(m: MembroValidado, origem: "CONVITE" | "PAINEL") {
     periodoEscolar: c.periodoEscolar,
     turnoDesejado: c.turnoDesejado,
     nis: c.nis,
+    condicaoSaude: c.condicaoSaude,
+    condicaoSaudeQual: c.condicaoSaudeQual,
     motivoProcura: c.motivoProcura,
     motivoProcuraOutro: c.motivoProcuraOutro,
     origemCadastro: origem,

@@ -111,11 +111,17 @@ export function FichaImpressa({
 
         <p className="mb-1 mt-3 break-after-avoid font-semibold">Crianças que vão participar das atividades da ONG</p>
         {emBranco ? (
-          Array.from({ length: CRIANCAS_EM_BRANCO }, (_, i) => <BlocoCrianca key={i} numero={i + 1} membro={null} incluirSigilosos />)
+          Array.from({ length: CRIANCAS_EM_BRANCO }, (_, i) => <BlocoCrianca key={i} numero={i + 1} membro={null} sensiveisAceito incluirSigilosos />)
         ) : criancas.length === 0 ? (
           <p className="text-gray-700">Nenhuma criança marcada para participar.</p>
         ) : (
-          criancas.map((m, i) => <BlocoCrianca key={i} numero={i + 1} membro={m} incluirSigilosos={incluirSigilosos} />)
+          criancas.map((m, i) => <BlocoCrianca
+              key={i}
+              numero={i + 1}
+              membro={m}
+              sensiveisAceito={sensiveisAceito}
+              incluirSigilosos={incluirSigilosos}
+            />)
         )}
 
         <Itens itens={SECAO_CONVIVENCIA.itens} dados={dados} sensiveisAceito={sensiveisAceito} />
@@ -342,8 +348,18 @@ function TabelaMembros({ membros }: { membros: MembroForm[] | null }) {
   );
 }
 
-function BlocoCrianca({ numero, membro, incluirSigilosos }: { numero: number; membro: MembroForm | null; incluirSigilosos: boolean }) {
-  const itens = CAMPOS_CRIANCA.filter((c) => incluirSigilosos || !c.sigiloso);
+function BlocoCrianca({
+  numero,
+  membro,
+  sensiveisAceito,
+  incluirSigilosos,
+}: {
+  numero: number;
+  membro: MembroForm | null;
+  sensiveisAceito: boolean;
+  incluirSigilosos: boolean;
+}) {
+  const itens = CAMPOS_CRIANCA.filter((c) => (incluirSigilosos || !c.sigiloso) && (sensiveisAceito || !c.sensivel));
   const sigilosoOmitido = !incluirSigilosos && CAMPOS_CRIANCA.some((c) => c.sigiloso);
   return (
     <div className="mb-2 break-inside-avoid rounded border border-gray-500 p-2">
@@ -361,6 +377,11 @@ function BlocoCrianca({ numero, membro, incluirSigilosos }: { numero: number; me
                 {textoDoValor(c, membro[c.campo])}
               </Valor>
             ))}
+          {!sensiveisAceito && (
+            <Valor rotulo="Condição de saúde ou alergia" span={3}>
+              Não registrada (sem consentimento para dados sensíveis).
+            </Valor>
+          )}
           {sigilosoOmitido && (
             <Valor rotulo={CAMPO.motivoProcura} span={3}>
               Não impresso (informação sigilosa).

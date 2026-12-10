@@ -8,6 +8,7 @@ import {
   ErroComposicao,
   erroDeCpfDuplicado,
   MENSAGEM_CPF_DUPLICADO,
+  semDadosSensiveis,
   validarCadastro,
   type EstadoCadastro,
 } from "@/lib/cadastro-servidor";
@@ -68,13 +69,7 @@ export async function editarCadastro(_estado: EstadoCadastro, formData: FormData
         select: { aceito: true, revogadoEm: true },
       });
       const semSensiveis = !(vigente?.aceito && !vigente.revogadoEm);
-      await atualizarPessoa(
-        tx,
-        pessoa.id,
-        semSensiveis
-          ? { ...dados, etnia: null, identidadeGenero: null, problemaSaude: null, problemaSaudeQual: null, deficiencia: null, deficienciaQual: null }
-          : dados,
-      );
+      await atualizarPessoa(tx, pessoa.id, semSensiveis ? semDadosSensiveis(dados) : dados);
     });
     await registrarLog(usuario.id, "EDITAR_PESSOA", "Pessoa", pessoa.id);
   } catch (e) {

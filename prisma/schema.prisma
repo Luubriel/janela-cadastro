@@ -288,6 +288,10 @@ model Pessoa {
   // Dado MUITO sensível de criança: só aparece na ficha (equipe logada, acesso no log) e não vai no CSV geral.
   motivoProcura      String[]
   motivoProcuraOutro String?
+  // Condição de saúde ou alergia da criança (#49). Dado sensível: só é gravado com o consentimento de
+  // dados sensíveis do responsável; sai sempre na impressão e fica fora do CSV geral.
+  condicaoSaude      Boolean?
+  condicaoSaudeQual  String?
 
   origemCadastro OrigemCadastro @default(PAINEL)
   criadoEm       DateTime       @default(now())

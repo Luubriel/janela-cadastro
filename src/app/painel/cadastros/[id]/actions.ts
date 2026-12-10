@@ -259,6 +259,11 @@ export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData):
           deficienciaQual: null,
         },
       });
+      // A condição de saúde das crianças (#49) depende do mesmo consentimento.
+      await tx.pessoa.updateMany({
+        where: { responsavelId: id.data },
+        data: { condicaoSaude: null, condicaoSaudeQual: null },
+      });
       return { consentimentoId: atual.id };
     });
     if ("erro" in r) return { erro: r.erro };

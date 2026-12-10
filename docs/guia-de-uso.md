@@ -104,7 +104,7 @@ Clique em **Preencher cadastro agora**. A ficha abre no **modo entrevista**, já
 Pelo link ou no modo entrevista, o formulário é o mesmo, em 6 etapas: **Você** (identificação), **Família** (composição familiar), **Casa e renda**, **Documentos**, **Saúde** e **Revisão** (com os termos). Os botões **Voltar** e **Próximo** ficam fixos no rodapé do celular, e o sistema só deixa avançar quando os campos obrigatórios da etapa estão certos.
 
 - **Você**: dados do(a) **responsável**: CPF obrigatório, NIS da família (pode ficar pendente), telefone, CEP obrigatório (o endereço vem sozinho).
-- **Família**: todas as pessoas da casa, com nome, parentesco e data de nascimento. Para cada criança que vai participar das atividades, marque **"Criança que vai participar das atividades da ONG"** e preencha os **dados da criança** (obrigatórios, menos o NIS, que pode ser trazido depois): escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). O motivo da procura é sigiloso: só a equipe vê, e só na ficha.
+- **Família**: todas as pessoas da casa, com nome, parentesco e data de nascimento. Para cada criança que vai participar das atividades, marque **"Criança que vai participar das atividades da ONG"** e preencha os **dados da criança** (obrigatórios, menos o NIS, que pode ser trazido depois): escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança, **condição de saúde ou alergia** (Sim ou Não e, se sim, qual; é dado de saúde, só guardado com o consentimento de dados sensíveis) e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). O motivo da procura é sigiloso: só a equipe vê, e só na ficha.
 - **Casa e renda**: CRAS de referência (escolha da lista ou digite o nome), benefícios, renda e despesas (em reais, como em app de banco: os números entram pelos centavos, então digite `250000` para R$ 2.500,00), moradia e transporte.
 - **Saúde**: UBS de referência (obrigatória), lazer, saúde e deficiência.
 - **Revisão**: confira tudo (cada bloco tem **Editar**) e responda os termos: condicionalidades (obrigatório), dados sensíveis (aceito ou não aceito) e uso de imagem (sim ou não; vale para o responsável e para as crianças). Clique em **Enviar cadastro**.
@@ -156,7 +156,7 @@ Avisos que a ficha pode mostrar antes de aprovar:
 Os termos ficam na ficha do **responsável** (a ficha da criança mostra só se há autorização de imagem). Na seção **Consentimentos** fica o histórico: tipo, versão do termo, data, quem aceitou e, se for o caso, quando foi revogado.
 
 - **Revogar autorização de uso de imagem**: vale também para as crianças.
-- **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência são apagadas da ficha (o aceite antigo continua no histórico).
+- **Revogar consentimento de dados sensíveis**: etnia, identidade de gênero, saúde e deficiência (e a condição de saúde ou alergia das crianças) são apagadas da ficha (o aceite antigo continua no histórico).
 - Se a pessoa quiser voltar a informar os dados sensíveis, use **Registrar novo consentimento de dados sensíveis** (leia o texto para a pessoa e informe o nome de quem aceitou); depois, preencha os campos em **Editar ficha**.
 
 ![Seção Consentimentos da ficha](imagens/16-consentimentos.jpg)
@@ -174,7 +174,7 @@ Observações **não podem ser editadas** depois de salvas. Cada vez que alguém
 
 ## 7. Imprimir a ficha ou usar a ficha em branco
 
-- **Ficha preenchida**: na ficha do responsável, clique em **Imprimir ficha** e depois em **Imprimir** (escolha papel A4, ou "Salvar como PDF"). A folha traz os dados da família, as crianças, os termos aceitos e as linhas de assinatura. As observações técnicas e o motivo da procura **não** saem no papel, a não ser que você marque **Incluir informações sigilosas** e clique em **Atualizar a folha**; nesse caso, não deixe a folha na impressora, guarde-a trancada e destrua (picote) quando não precisar mais. Cada impressão fica registrada.
+- **Ficha preenchida**: na ficha do responsável, clique em **Imprimir ficha** e depois em **Imprimir** (escolha papel A4, ou "Salvar como PDF"). A folha traz os dados da família, as crianças, os termos aceitos e as linhas de assinatura. A **condição de saúde ou alergia** de cada criança sai **sempre**, porque é informação de segurança nas atividades. As observações técnicas e o motivo da procura **não** saem no papel, a não ser que você marque **Incluir informações sigilosas** e clique em **Atualizar a folha**; nesse caso, não deixe a folha na impressora, guarde-a trancada e destrua (picote) quando não precisar mais. Cada impressão fica registrada.
 
 ![Tela de impressão da ficha](imagens/18-imprimir-ficha.jpg)
 
@@ -195,8 +195,8 @@ Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcõe
 ## 9. Exportar os dados e fazer backup (administrador)
 
 1. Em **Cadastros**, clique em **Exportar dados** e escolha o arquivo: **Cadastros**, **Inscrições**, **Triagens**, **Consentimentos**, **Membros da família**, **Observações técnicas** ou **Programas**. Cada opção baixa um CSV.
-2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV e mais o `motivos-procura.csv`.
-   - O **Cadastros** traz responsáveis e crianças participantes (coluna "Tipo", com o responsável de cada criança). O **motivo da procura** das crianças **não** entra nele nem em nenhum outro CSV avulso: só no backup (ZIP), em arquivo próprio.
+2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV e mais o `motivos-procura.csv` e o `saude-criancas.csv`.
+   - O **Cadastros** traz responsáveis e crianças participantes (coluna "Tipo", com o responsável de cada criança). O **motivo da procura** e a **condição de saúde ou alergia** das crianças **não** entram nele nem em nenhum outro CSV avulso: só no backup (ZIP), cada um em arquivo próprio.
 3. Os arquivos abrem no Excel (nos ZIP, extraia antes).
 
 ![Menu Exportar dados aberto](imagens/21-exportar-dados.jpg)
@@ -249,7 +249,7 @@ Há só dois papéis:
 
 ### Política de privacidade
 
-A política de privacidade (versão 2026-12-v4) é pública e fica no endereço `/privacidade`, com link no formulário "Quero participar" e na revisão do cadastro. Ela explica, em linguagem simples, quais dados a ONG guarda e para quê, os cuidados com dados sensíveis e de crianças, quem tem acesso, os serviços usados (Vercel, Neon e ViaCEP), o prazo de guarda (10 anos depois do desligamento) e como a família pede cópia, correção ou exclusão dos dados, com o e-mail e o telefone oficiais da ONG. Se alguém perguntar como os dados são cuidados, mostre esta página.
+A política de privacidade (versão 2026-12-v5) é pública e fica no endereço `/privacidade`, com link no formulário "Quero participar" e na revisão do cadastro. Ela explica, em linguagem simples, quais dados a ONG guarda e para quê, os cuidados com dados sensíveis e de crianças, quem tem acesso, os serviços usados (Vercel, Neon e ViaCEP), o prazo de guarda (10 anos depois do desligamento) e como a família pede cópia, correção ou exclusão dos dados, com o e-mail e o telefone oficiais da ONG. Se alguém perguntar como os dados são cuidados, mostre esta página.
 
 ![Política de privacidade](imagens/27-politica-privacidade.jpg)
 

@@ -55,6 +55,8 @@ export function pessoaParaDados(p: PessoaComMembros, dadosSensiveisAceito: boole
         periodoEscolar: c?.periodoEscolar ?? "",
         turnoDesejado: c?.turnoDesejado ?? "",
         nis: c?.nis ?? "",
+        condicaoSaude: tri(c?.condicaoSaude ?? null),
+        condicaoSaudeQual: c?.condicaoSaudeQual ?? "",
         motivoProcura: c?.motivoProcura ?? [],
         motivoProcuraOutro: c?.motivoProcuraOutro ?? "",
       };

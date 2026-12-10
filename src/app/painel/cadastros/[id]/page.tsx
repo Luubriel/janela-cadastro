@@ -188,6 +188,9 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
   const imagemVigente = imagemAutorizada(imagemAtual);
   const sensiveis = pessoa.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
   const mostraSensiveis = sensiveis?.aceito && !sensiveis.revogadoEm;
+  // Criança: o consentimento é o do responsável.
+  const sensiveisResponsavel = pessoa.responsavel?.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
+  const mostraSaudeCrianca = sensiveisResponsavel?.aceito && !sensiveisResponsavel.revogadoEm;
 
   const endereco = [
     [pessoa.logradouro, pessoa.numero].filter(Boolean).join(", "),
@@ -472,6 +475,11 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                 {pessoa.periodoEscolar && ROTULO_PERIODO_ESCOLAR[pessoa.periodoEscolar]}
               </Item>
               <Item rotulo="Turno desejado na ONG">{pessoa.turnoDesejado && ROTULO_TURNO[pessoa.turnoDesejado]}</Item>
+              <Item rotulo="Condição de saúde ou alergia" largo>
+                {mostraSaudeCrianca
+                  ? [simNao(pessoa.condicaoSaude), pessoa.condicaoSaudeQual].filter(Boolean).join(" · ")
+                  : "Não registrada (sem consentimento para dados sensíveis)."}
+              </Item>
               <Item rotulo="Motivo da procura (sigiloso)" largo>
                 {pessoa.motivoProcura.length > 0 && (
                   <ul className="list-disc pl-5">

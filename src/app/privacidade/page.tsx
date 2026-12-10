@@ -39,8 +39,8 @@ export default function PaginaPrivacidade() {
             (nome, data de nascimento, documentos como CPF e NIS, telefone, e-mail e endereço), composição da
             família, situação de moradia e renda, documentos que a pessoa possui, convivência e saúde. Também
             registramos dados das pessoas da família citadas na ficha (nome, parentesco, data de nascimento e se
-            trabalha) e, das crianças que vão participar das atividades, a escola, a série, os turnos, o NIS e o
-            motivo da procura. Antes do cadastro, guardamos os dados da triagem de quem demonstra interesse,
+            trabalha) e, das crianças que vão participar das atividades, a escola, a série, os turnos, o NIS,
+            a condição de saúde ou alergia e o motivo da procura. Antes do cadastro, guardamos os dados da triagem de quem demonstra interesse,
             preenchida pela própria pessoa no formulário &quot;Quero participar&quot; ou pela equipe: nome, telefone,
             CEP, cidade, bairro, como conheceu a ONG, o que procura (se a pessoa quiser contar) e a decisão da
             equipe. Para evitar envios em massa nesse formulário, guardamos por até 24 horas um código gerado a
@@ -52,7 +52,8 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="3. Dados sensíveis e dados de crianças">
           <p>
-            Saúde, deficiência, etnia e identidade de gênero são dados sensíveis (LGPD, art. 11). Só os
+            Saúde (inclusive a condição de saúde ou alergia das crianças), deficiência, etnia e identidade de gênero são
+            dados sensíveis (LGPD, art. 11). Só os
             guardamos se você der um consentimento específico no cadastro. Se não aceitar, esses campos não são
             salvos e o cadastro segue normalmente. Mesmo depois do cadastro, você pode retirar esse consentimento: os
             dados sensíveis são então apagados da ficha. Se quiser voltar a informá-los, um novo consentimento é

@@ -85,6 +85,7 @@ type Crianca = {
   motivo: string[]; // códigos de MOTIVOS_PROCURA_SCFV (lista provisória)
   motivoOutro?: string;
   semNis?: boolean; // NIS ainda não trazido (aparece "NIS pendente", #48)
+  condicao?: string; // condição de saúde ou alergia (#49)
   status?: StatusInscricao; // sem status: ainda não inscrita no SCFV
   turno?: Turno; // turno confirmado na aprovação
   aprovadaHa?: number;
@@ -114,7 +115,7 @@ const SCFV: Spec[] = [
     { nome: "Lucas Almeida Exemplo", nascimento: nasc(8, 3), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["ISOLAMENTO"], status: "ATIVA", turno: "MANHA", aprovadaHa: 35 },
   ] },
   { nome: "Juliana Costa Exemplo", nascimento: data("1990-07-02"), convite: true, criadaHa: 36, criancas: [
-    { nome: "Helena Costa Exemplo", nascimento: nasc(7, 1), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["VIOLENCIA_NEGLIGENCIA"], status: "ATIVA", turno: "MANHA", aprovadaHa: 33 },
+    { nome: "Helena Costa Exemplo", nascimento: nasc(7, 1), periodo: "TARDE", turnoDesejado: "MANHA", motivo: ["VIOLENCIA_NEGLIGENCIA"], status: "ATIVA", turno: "MANHA", aprovadaHa: 33, condicao: "Alergia a amendoim" },
     { nome: "Rafael Costa Exemplo", nascimento: nasc(10, 2), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["VIOLENCIA_NEGLIGENCIA", "FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 33 },
   ] },
   { nome: "Rosana Ferreira Exemplo", nascimento: data("1984-11-20"), criadaHa: 34, criancas: [
@@ -135,7 +136,7 @@ const SCFV: Spec[] = [
     { nome: "Sofia Gomes Exemplo", nascimento: nasc(7, 6), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["DEFICIENCIA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 20 },
   ] },
   { nome: "Viviane Nascimento Exemplo", nascimento: data("1982-04-25"), criadaHa: 21, criancas: [
-    { nome: "Arthur Nascimento Exemplo", nascimento: nasc(10, 1), periodo: "INTEGRAL", turnoDesejado: "TARDE", motivo: ["FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 18 },
+    { nome: "Arthur Nascimento Exemplo", nascimento: nasc(10, 1), periodo: "INTEGRAL", turnoDesejado: "TARDE", motivo: ["FORA_DA_ESCOLA"], status: "ATIVA", turno: "TARDE", aprovadaHa: 18, condicao: "Asma (usa bombinha)" },
   ] },
   // Pré-inscrita: aparece "Aprovar" com o turno desejado já sugerido.
   { nome: "Daniele Barros Exemplo", nascimento: data("1995-08-11"), sens: "nao", criadaHa: 4, criancas: [
@@ -395,6 +396,8 @@ async function main() {
           periodoEscolar: c.periodo,
           turnoDesejado: c.turnoDesejado,
           nis: c.semNis ? null : nis(100 + seqCrianca),
+          condicaoSaude: sensivel ? Boolean(c.condicao) : null,
+          condicaoSaudeQual: sensivel ? (c.condicao ?? null) : null,
           motivoProcura: c.motivo,
           motivoProcuraOutro: c.motivoOutro ?? null,
           origemCadastro: origem,

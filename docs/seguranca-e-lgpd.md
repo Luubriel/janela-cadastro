@@ -5,7 +5,7 @@
 | Tipo | Exemplos | Onde ficam |
 |---|---|---|
 | Dados pessoais | nome, nome social, CPF, NIS, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
-| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência | `pessoa` (só com consentimento) |
+| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência, condição de saúde ou alergia das crianças | `pessoa` (só com consentimento) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
 | Dados de crianças e adolescentes | nome, nascimento, escola, série, turno da escola, turno desejado na ONG, NIS, imagem | `pessoa` da criança participante (ligada ao responsável) e `membro_familiar` |
 | Motivo da procura (criança) | situações prioritárias do SCFV: violência, negligência, abuso ou exploração sexual, trabalho infantil, situação de rua, medida socioeducativa... | `pessoa.motivoProcura` da criança: **dado muito sensível** |
@@ -162,7 +162,7 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 
 - **Prazo de guarda**: **10 anos depois do desligamento**, conforme informado pela ONG (resposta da visita de 27/11/2026). Vale também para as fichas em papel. Durante esse prazo, um pedido de exclusão pode ser atendido por **anonimização** (a função que já existe no painel), porque a guarda é obrigatória; a política explica isso em linguagem simples. A limpeza automática depois do prazo ainda não existe: hoje o administrador anonimiza ou exclui pelo painel.
 - **Contato do controlador** para pedidos dos titulares, publicado na política (seção 8): e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745 (contato da instituição enviado em 03/12/2026).
-- Política na versão `2026-12-v4`, de 03/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
+- Política na versão `2026-12-v5`, de 10/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
 
 ## Pendências que dependem da ONG
 

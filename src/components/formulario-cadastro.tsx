@@ -500,7 +500,13 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                   {CAMPO.participa}
                 </label>
                 {m.participa && (
-                  <CamposCrianca membro={m} i={i} setMembro={setMembro} alternarMotivo={alternarMotivo} />
+                  <CamposCrianca
+                    membro={m}
+                    i={i}
+                    setMembro={setMembro}
+                    alternarMotivo={alternarMotivo}
+                    semConsentimento={edicao && dados.consentimentoDadosSensiveis === "NAO"}
+                  />
                 )}
                 <div className="flex items-end sm:col-span-2 sm:justify-end">
                   <button
@@ -777,8 +783,11 @@ function CamposCrianca({
   i,
   setMembro,
   alternarMotivo,
+  semConsentimento,
 }: {
   membro: MembroForm;
+  /** Edição de ficha sem consentimento de dados sensíveis: a saúde da criança não é salva. */
+  semConsentimento: boolean;
   i: number;
   setMembro: (i: number, parcial: Partial<MembroForm>) => void;
   alternarMotivo: (i: number, codigo: string) => void;
@@ -786,7 +795,7 @@ function CamposCrianca({
   return (
     <div className="grid grid-cols-1 gap-3 rounded-lg bg-marca-50 p-3 sm:col-span-2 sm:grid-cols-2">
       <p className="text-sm font-semibold text-marca-800 sm:col-span-2">
-        Dados da criança (obrigatórios; o NIS pode ser trazido depois)
+        Dados da criança (os com * são obrigatórios; o NIS pode ser trazido depois)
       </p>
       {foraDaFaixaScfv(m.dataNascimento) && (
         <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">
@@ -829,6 +838,29 @@ function CamposCrianca({
         />
         <Dica>Se não tiver agora, pode trazer depois.</Dica>
       </Campo>
+      <Grupo rotulo={CAMPO.condicaoSaude} className="sm:col-span-2">
+        <p className="text-sm text-gray-600">
+          {semConsentimento
+            ? "A família não aceitou o registro de dados sensíveis: esta resposta não será salva."
+            : "Dado de saúde: só é guardado com o consentimento de dados sensíveis (no fim da ficha)."}
+        </p>
+        <Opcoes
+          nome={`membro-condicao-${i}`}
+          valor={m.condicaoSaude}
+          opcoes={SIM_NAO}
+          onChange={(v) => setMembro(i, { condicaoSaude: v as TriEstado })}
+        />
+      </Grupo>
+      {m.condicaoSaude === "SIM" && (
+        <Campo rotulo={obrigatorio(CAMPO.condicaoSaudeQual)} className="sm:col-span-2">
+          <input
+            value={m.condicaoSaudeQual}
+            onChange={(e) => setMembro(i, { condicaoSaudeQual: e.target.value })}
+            placeholder="ex.: alergia a amendoim, asma"
+            className="campo"
+          />
+        </Campo>
+      )}
       <Grupo rotulo={`${CAMPO.motivoProcura} * (marque todos que se aplicam)`} className="sm:col-span-2">
         <p className="text-sm text-gray-600">Informação sigilosa: só a equipe da ONG vê, e só na ficha.</p>
         <Marcadores valores={m.motivoProcura} rotulos={MOTIVOS_PROCURA_SCFV} onToggle={(c) => alternarMotivo(i, c)} />
@@ -989,6 +1021,9 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
                 `escola: ${ROTULO_PERIODO_ESCOLAR[m.periodoEscolar as PeriodoEscolar] ?? "—"}`,
                 `ONG: ${ROTULO_TURNO[m.turnoDesejado as Turno] ?? "—"}`,
                 m.nis ? `NIS ${m.nis}` : "",
+                dados.consentimentoDadosSensiveis !== "NAO" && m.condicaoSaude
+                  ? `saúde/alergia: ${m.condicaoSaude === "SIM" ? m.condicaoSaudeQual : "Não"}`
+                  : "",
                 `motivo: ${rotulosMotivoProcura(m.motivoProcura, m.motivoProcuraOutro).join(", ") || "—"}`,
               ]
                 .filter(Boolean)

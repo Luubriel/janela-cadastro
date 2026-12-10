@@ -38,5 +38,5 @@ export const USO_IMAGEM = {
 export const ROTULO_NOME_ACEITE = "Nome do(a) responsável que está aceitando";
 
 // Política de privacidade (/privacidade). Ao mudar o texto da página, aumente a versão e a data.
-export const VERSAO_POLITICA = "2026-12-v4";
-export const DATA_POLITICA = "03/12/2026";
+export const VERSAO_POLITICA = "2026-12-v5";
+export const DATA_POLITICA = "10/12/2026";

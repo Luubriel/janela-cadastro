@@ -80,6 +80,8 @@ erDiagram
         string cep "obrigatório no cadastro"
         enum periodoEscolar "criança: MANHA, TARDE, INTEGRAL, NAO_ESTUDA"
         enum turnoDesejado "criança: MANHA, TARDE"
+        boolean condicaoSaude "criança: sensivel"
+        string condicaoSaudeQual "criança: sensivel"
         string_array motivoProcura "criança: muito sensível"
         enum etnia "sensivel"
         enum identidadeGenero "sensivel"
@@ -148,7 +150,7 @@ erDiagram
 | `triagem` | Interessado que ainda não é atendido (#46): nome, telefone, CEP, cidade e bairro (do ViaCEP, editáveis), como conheceu a ONG (`origem`), o que procura (`motivo`, texto curto opcional), se veio pelo formulário público (`enviadaPeloSite`) e o resultado da triagem (status, observação, quem avaliou e quando). **Sem programa**: a inscrição é feita depois, na ficha. `pessoaId` (único) é o cadastro gerado a partir dela, pelo modo entrevista ou pelo convite: no máximo um por triagem. |
 | `convite` | "Link da ficha" gerado para uma triagem aprovada e sem cadastro. Guarda o hash do token, a validade (7 dias), quando foi usado e a pessoa cadastrada por ele. Sem programa (#46). |
 | `envio_triagem_publica` | Envios do formulário público de triagem (hash do IP e data), para o limite de 5 por hora; registros com mais de 24 h são apagados. |
-| `pessoa` | Duas formas (#44). **Responsável** (`responsavelId` vazio): a **ficha de cadastro** completa de um adulto, com identificação (CPF obrigatório, NIS da família), endereço, escolaridade, renda familiar, moradia, benefícios, documentos, saúde, CRAS e UBS (obrigatórios), termos e origem do cadastro (convite ou painel). **Criança participante** (`responsavelId` = o responsável): cadastro simples com nome, nascimento, escola, série, turno/horário da escola (`periodoEscolar`), turno desejado na ONG, NIS da criança e motivo da procura; endereço, contato, renda e termos são os do responsável. Assim inscrição, turno e aviso de faixa etária continuam por pessoa. |
+| `pessoa` | Duas formas (#44). **Responsável** (`responsavelId` vazio): a **ficha de cadastro** completa de um adulto, com identificação (CPF obrigatório, NIS da família), endereço, escolaridade, renda familiar, moradia, benefícios, documentos, saúde, CRAS e UBS (obrigatórios), termos e origem do cadastro (convite ou painel). **Criança participante** (`responsavelId` = o responsável): cadastro simples com nome, nascimento, escola, série, turno/horário da escola (`periodoEscolar`), turno desejado na ONG, NIS da criança, condição de saúde ou alergia (`condicaoSaude`, `condicaoSaudeQual`) e motivo da procura; endereço, contato, renda e termos são os do responsável. Assim inscrição, turno e aviso de faixa etária continuam por pessoa. |
 | `membro_familiar` | Composição familiar do responsável: nome, parentesco, nascimento e se trabalha (até 15 por ficha). Sem renda por membro: vale só a renda familiar total. Quando é uma criança que vai participar das atividades, `criancaId` aponta para a `pessoa` dela. |
 | `programa` | Programas da ONG, mantidos pelo Administrador: nome, ativo e ordem de exibição. Desativados, não apagados. O `codigo` (não editável) marca os comportamentos internos: `SCFV` (turno e aviso de faixa etária) e `DECOLAGEM` (Gerando Falcões). |
 | `inscricao` | Participação da pessoa em um programa em um ano: status, turno (só SCFV), quem aprovou e quando, e a data do lançamento na Gerando Falcões (Decolagem). Há uma só por pessoa, programa e ano. |
@@ -172,6 +174,7 @@ erDiagram
 | Campo | Por quê | Proteção no sistema |
 |---|---|---|
 | `etnia`, `identidadeGenero`, `problemaSaude`, `problemaSaudeQual`, `deficiencia`, `deficienciaQual` | Dados pessoais **sensíveis** (LGPD, art. 5º, II e art. 11) | Só são gravados se o consentimento `DADOS_SENSIVEIS` **mais recente** estiver aceito e não revogado. Sem ele, os campos ficam vazios (`null`) no banco; ao revogar na ficha, são apagados. |
+| `condicaoSaude`, `condicaoSaudeQual` (criança) | Dado de saúde (**sensível**, LGPD art. 11) de criança (#49) | Só é gravado com o consentimento `DADOS_SENSIVEIS` do responsável vigente (revogar apaga). Aparece na ficha da criança e **sempre** na impressão (segurança nas atividades). Fora do `cadastros.csv` e de qualquer CSV avulso: só no backup (ZIP), em `saude-criancas.csv` |
 | `cpf`, `rg`, `nis` | Identificadores | CPF único; CPF repetido é recusado. NIS com dígito verificador conferido quando informado. O NIS é semi-obrigatório (#48): vazio não bloqueia, e a pendência é calculada na hora (não há coluna) |
 | `motivoProcura`, `motivoProcuraOutro` (criança) | Situações prioritárias do SCFV (violência, exploração sexual, trabalho infantil...): dado **muito sensível** de criança | Aparece só na ficha da criança (e na edição da ficha do responsável), para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log. Fora do `cadastros.csv` e de qualquer CSV avulso: só no backup (ZIP), em `motivos-procura.csv`, com log próprio |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |

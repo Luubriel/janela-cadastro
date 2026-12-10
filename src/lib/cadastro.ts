@@ -22,6 +22,8 @@ export type MembroForm = {
   periodoEscolar: string; // turno/horário da escola: "" ou um valor de PeriodoEscolar
   turnoDesejado: string; // turno na ONG: "" ou um valor de Turno
   nis: string;
+  condicaoSaude: TriEstado; // condição de saúde ou alergia (#49), dado sensível
+  condicaoSaudeQual: string;
   motivoProcura: string[]; // códigos de MOTIVOS_PROCURA_SCFV
   motivoProcuraOutro: string;
 };
@@ -104,6 +106,8 @@ export const MEMBRO_VAZIO: MembroForm = {
   periodoEscolar: "",
   turnoDesejado: "",
   nis: "",
+  condicaoSaude: "",
+  condicaoSaudeQual: "",
   motivoProcura: [],
   motivoProcuraOutro: "",
 };
@@ -336,6 +340,7 @@ export function problemaCrianca(m: MembroForm, i: number): string | null {
   if (!m.turnoDesejado) return `${n}: escolha o turno desejado na ONG (manhã ou tarde).`;
   // O NIS não bloqueia (#48); só precisa ser válido quando informado.
   if (m.nis && !nisValido(m.nis)) return `${n}: ${MENSAGEM_NIS_INVALIDO.charAt(0).toLowerCase()}${MENSAGEM_NIS_INVALIDO.slice(1)}`;
+  if (m.condicaoSaude === "SIM" && !m.condicaoSaudeQual.trim()) return `${n}: diga qual é a condição de saúde ou alergia.`;
   if (m.motivoProcura.length === 0) return `${n}: marque o motivo da procura.`;
   if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro.trim()) return `${n}: descreva o outro motivo da procura.`;
   return null;

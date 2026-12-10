@@ -34,6 +34,7 @@ import {
 // Crianças participantes (#44) aparecem em cadastros.csv como linhas próprias, com o responsável.
 // O motivo da procura das crianças (dado muito sensível) NÃO entra em nenhum CSV avulso: só no backup
 // (ZIP, para não perder dados), em arquivo próprio e com log próprio.
+// O mesmo vale para a condição de saúde ou alergia das crianças (#49).
 
 const simNao = (v: boolean | null) => (v === null ? "" : v ? "Sim" : "Não");
 const rot = (m: Record<string, string>, v: string | null) => (v ? (m[v] ?? v) : "");
@@ -55,7 +56,7 @@ const GERADORES = {
 type Arquivo = keyof typeof GERADORES;
 
 /** Arquivos que só existem dentro do backup (ZIP). */
-const SO_NO_BACKUP = { "motivos-procura": csvMotivosProcura } as const;
+const SO_NO_BACKUP = { "motivos-procura": csvMotivosProcura, "saude-criancas": csvSaudeCriancas } as const;
 
 export async function POST(request: Request) {
   const usuario = await exigirUsuario(["ADMIN"]);
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
     await registrarLog(usuario.id, "EXPORTAR", "backup");
     await registrarLog(usuario.id, "EXPORTAR", "observacoes");
     await registrarLog(usuario.id, "EXPORTAR", "motivos-procura");
+    await registrarLog(usuario.id, "EXPORTAR", "saude-criancas");
     const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
     return new Response(zip as BodyInit, {
       headers: {
@@ -101,8 +103,8 @@ async function csvCadastros() {
   const pessoas = await prisma.pessoa.findMany({
     where: { anonimizadaEm: null },
     orderBy: { criadoEm: "asc" },
-    // O motivo da procura nem é lido aqui (não entra no CSV geral).
-    omit: { motivoProcura: true, motivoProcuraOutro: true },
+    // O motivo da procura e a saúde das crianças nem são lidos aqui (não entram no CSV geral).
+    omit: { motivoProcura: true, motivoProcuraOutro: true, condicaoSaude: true, condicaoSaudeQual: true },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
       consentimentos: { orderBy: { aceitoEm: "desc" } },
@@ -243,6 +245,19 @@ async function csvMotivosProcura() {
   return montarCsv(
     ["ID da criança", "Criança", "Motivo da procura"],
     criancas.map((c) => [c.id, c.nomeCompleto, rotulosMotivoProcura(c.motivoProcura, c.motivoProcuraOutro).join("; ")]),
+  );
+}
+
+/** Só no backup (ZIP): condição de saúde ou alergia das crianças participantes, dado sensível. */
+async function csvSaudeCriancas() {
+  const criancas = await prisma.pessoa.findMany({
+    where: { anonimizadaEm: null, responsavelId: { not: null }, condicaoSaude: { not: null } },
+    orderBy: { criadoEm: "asc" },
+    select: { id: true, nomeCompleto: true, condicaoSaude: true, condicaoSaudeQual: true },
+  });
+  return montarCsv(
+    ["ID da criança", "Criança", "Tem condição de saúde ou alergia", "Qual"],
+    criancas.map((c) => [c.id, c.nomeCompleto, simNao(c.condicaoSaude), c.condicaoSaudeQual]),
   );
 }
 
