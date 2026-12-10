@@ -145,3 +145,9 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 - **Contexto**: na reunião de 08/12/2026 a ONG explicou que na Gerando Falcões o Decolagem é só para mulheres, mas na Janela para o Futuro homens também podem participar.
 - **Decisão**: a inscrição não olha gênero (como já era). O resumo e a marcação da Gerando Falcões aparecem só para identidade de gênero **mulher cis** ou **mulher trans**; nos demais casos, inclusive sem resposta, aparece um aviso. A política de privacidade ganhou nova versão (2026-12-v5). Substitui o "Decolagem (mulheres)" da decisão sobre os programas.
 - **Consequências**: como a identidade de gênero é dado sensível, uma mulher que não consentiu em guardá-lo também não tem o resumo enquanto o campo não for preenchido.
+
+## 19. Alergia da criança gravada sem consentimento (#49)
+
+- **Contexto**: a condição de saúde ou alergia dependia do consentimento de dados sensíveis. Se a família recusasse, a equipe ficava sem saber de uma alergia grave durante as atividades.
+- **Decisão** (dono do projeto, 10/12/2026): é gravada, mostrada e impressa mesmo sem o consentimento, e a revogação não a apaga (LGPD, art. 11, II, "e", e art. 14). Termo na versão `2026-12-v2` e política na `2026-12-v6`.
+- **Consequências**: continua fora do CSV geral, dentro do backup e apagada na anonimização. Fichas em que o campo já tinha sido descartado precisam ser preenchidas de novo em **Editar ficha**. A base legal ainda passa pela revisão jurídica.

@@ -215,9 +215,10 @@ export const CAMPOS_CRIANCA: ItemFicha<CampoMembro>[] = [
   { campo: "nis", rotulo: CAMPO.nisCrianca },
   { campo: "periodoEscolar", rotulo: CAMPO.periodoEscolar, opcoes: ROTULO_PERIODO_ESCOLAR, largo: true },
   { campo: "turnoDesejado", rotulo: CAMPO.turnoDesejado, opcoes: ROTULO_TURNO, largo: true },
-  // Saúde ou alergia: informação de segurança, impressa sempre (não é "sigiloso"); depende do consentimento.
-  { campo: "condicaoSaude", rotulo: CAMPO.condicaoSaude, opcoes: OPCOES_SIM_NAO, largo: true, sensivel: true },
-  { campo: "condicaoSaudeQual", rotulo: CAMPO.condicaoSaudeQual, condicional: true, largo: true, sensivel: true },
+  // Saúde ou alergia: informação de segurança, impressa sempre (não é "sigiloso") e mesmo sem o consentimento
+  // de dados sensíveis (por isso não é marcada como `sensivel`).
+  { campo: "condicaoSaude", rotulo: CAMPO.condicaoSaude, opcoes: OPCOES_SIM_NAO, largo: true },
+  { campo: "condicaoSaudeQual", rotulo: CAMPO.condicaoSaudeQual, condicional: true, largo: true },
   { campo: "motivoProcura", rotulo: CAMPO.motivoProcura, opcoes: MOTIVOS_PROCURA_SCFV, multipla: true, largo: true, sigiloso: true },
   { campo: "motivoProcuraOutro", rotulo: CAMPO.motivoProcuraOutro, condicional: true, largo: true, sigiloso: true },
 ];

@@ -283,7 +283,10 @@ function limparDependentes(d: CadastroValidado): CadastroValidado {
   return out.consentimentoDadosSensiveis === "SIM" ? out : semDadosSensiveis(out);
 }
 
-/** A ficha sem os dados sensíveis do responsável e sem a condição de saúde das crianças. */
+/**
+ * A ficha sem os dados sensíveis do responsável. A condição de saúde ou alergia das crianças (#49) fica: é
+ * guardada mesmo sem consentimento, para proteger a vida e a segurança delas (LGPD art. 11, II, "e", e art. 14).
+ */
 export function semDadosSensiveis(d: CadastroValidado): CadastroValidado {
   return {
     ...d,
@@ -293,9 +296,6 @@ export function semDadosSensiveis(d: CadastroValidado): CadastroValidado {
     problemaSaudeQual: null,
     deficiencia: null,
     deficienciaQual: null,
-    membros: d.membros.map((m) =>
-      m.crianca ? { ...m, crianca: { ...m.crianca, condicaoSaude: null, condicaoSaudeQual: null } } : m,
-    ),
   };
 }
 

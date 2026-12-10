@@ -505,7 +505,6 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
                     i={i}
                     setMembro={setMembro}
                     alternarMotivo={alternarMotivo}
-                    semConsentimento={edicao && dados.consentimentoDadosSensiveis === "NAO"}
                   />
                 )}
                 <div className="flex items-end sm:col-span-2 sm:justify-end">
@@ -783,11 +782,9 @@ function CamposCrianca({
   i,
   setMembro,
   alternarMotivo,
-  semConsentimento,
 }: {
   membro: MembroForm;
   /** Edição de ficha sem consentimento de dados sensíveis: a saúde da criança não é salva. */
-  semConsentimento: boolean;
   i: number;
   setMembro: (i: number, parcial: Partial<MembroForm>) => void;
   alternarMotivo: (i: number, codigo: string) => void;
@@ -840,9 +837,7 @@ function CamposCrianca({
       </Campo>
       <Grupo rotulo={CAMPO.condicaoSaude} className="sm:col-span-2">
         <p className="text-sm text-gray-600">
-          {semConsentimento
-            ? "A família não aceitou o registro de dados sensíveis: esta resposta não será salva."
-            : "Dado de saúde: só é guardado com o consentimento de dados sensíveis (no fim da ficha)."}
+          Informação de segurança da criança: é guardada mesmo sem o consentimento de dados sensíveis.
         </p>
         <Opcoes
           nome={`membro-condicao-${i}`}
@@ -1021,7 +1016,7 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
                 `escola: ${ROTULO_PERIODO_ESCOLAR[m.periodoEscolar as PeriodoEscolar] ?? "—"}`,
                 `ONG: ${ROTULO_TURNO[m.turnoDesejado as Turno] ?? "—"}`,
                 m.nis ? `NIS ${m.nis}` : "",
-                dados.consentimentoDadosSensiveis !== "NAO" && m.condicaoSaude
+                m.condicaoSaude
                   ? `saúde/alergia: ${m.condicaoSaude === "SIM" ? m.condicaoSaudeQual : "Não"}`
                   : "",
                 `motivo: ${rotulosMotivoProcura(m.motivoProcura, m.motivoProcuraOutro).join(", ") || "—"}`,
@@ -1058,7 +1053,7 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
           <Linha rotulo="Deficiência" valor={[sn(dados.deficiencia), dados.deficiencia === "SIM" ? dados.deficienciaQual : ""].filter(Boolean).join(": ")} />
         )}
         {!sensiveis && dados.consentimentoDadosSensiveis === "NAO" && (
-          <p className="text-gray-500">Dados sensíveis (saúde, deficiência, etnia, gênero): não serão salvos.</p>
+          <p className="text-gray-500">Dados sensíveis do responsável (saúde, deficiência, etnia, gênero): não serão salvos.</p>
         )}
         <Linha rotulo="UBS" valor={dados.ubsReferencia} />
         <Linha rotulo="Lazer" valor={dados.lazer} />

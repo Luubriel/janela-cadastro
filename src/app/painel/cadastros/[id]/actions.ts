@@ -233,6 +233,7 @@ const ConcederSchema = z.object({
 /**
  * Revoga o consentimento vigente de dados sensíveis. Na mesma transação apaga etnia, identidade de gênero,
  * saúde e deficiência (LGPD art. 8º, §5º). O registro do aceite anterior é mantido, com `revogadoEm`.
+ * A condição de saúde ou alergia das crianças (#49) não é apagada: não depende deste consentimento.
  */
 export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
   const usuario = await exigirUsuario();
@@ -259,11 +260,6 @@ export async function revogarDadosSensiveis(_e: EstadoAcao, formData: FormData):
           deficiencia: null,
           deficienciaQual: null,
         },
-      });
-      // A condição de saúde das crianças (#49) depende do mesmo consentimento.
-      await tx.pessoa.updateMany({
-        where: { responsavelId: id.data },
-        data: { condicaoSaude: null, condicaoSaudeQual: null },
       });
       return { consentimentoId: atual.id };
     });

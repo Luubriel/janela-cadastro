@@ -5,7 +5,7 @@
 | Tipo | Exemplos | Onde ficam |
 |---|---|---|
 | Dados pessoais | nome, nome social, CPF, NIS, RG, nascimento, telefone, e-mail, endereço, escolaridade, estado civil, ocupação | `pessoa` |
-| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência, condição de saúde ou alergia das crianças | `pessoa` (só com consentimento) |
+| Dados pessoais **sensíveis** (LGPD, art. 5º, II) | etnia, identidade de gênero, problema de saúde, deficiência, condição de saúde ou alergia das crianças | `pessoa` (só com consentimento, exceto a condição de saúde ou alergia das crianças) |
 | Dados socioeconômicos | renda, benefícios, moradia, despesas, composição familiar | `pessoa`, `membro_familiar` |
 | Dados de crianças e adolescentes | nome, nascimento, escola, série, turno da escola, turno desejado na ONG, NIS, imagem | `pessoa` da criança participante (ligada ao responsável) e `membro_familiar` |
 | Motivo da procura (criança) | situações prioritárias do SCFV: violência, negligência, abuso ou exploração sexual, trabalho infantil, situação de rua, medida socioeducativa... | `pessoa.motivoProcura` da criança: **dado muito sensível** |
@@ -18,6 +18,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Bases legais
 
 - **Dados sensíveis**: **consentimento específico** (LGPD, art. 11, I). Na etapa 6 da ficha a pessoa escolhe "Aceito" ou "Não aceito". Se não aceitar, o servidor **não grava** etnia, gênero, saúde e deficiência (`cadastro-servidor.ts`), e o cadastro segue normalmente.
+- **Condição de saúde ou alergia da criança** (#49, exceção decidida em 10/12/2026): é gravada, mostrada na ficha e impressa **mesmo sem** o consentimento de dados sensíveis do responsável, e a revogação **não** a apaga. Base legal: **proteção da vida e da segurança** da criança (LGPD, art. 11, II, "e") e melhor interesse (art. 14). O termo (`DADOS_SENSIVEIS`) e a política de privacidade explicam isso. Continua fora do CSV geral (só no backup, em `saude-criancas.csv`, com log próprio) e é apagada na anonimização.
 - **Crianças e adolescentes**: tratamento no melhor interesse da criança, com consentimento de **pai, mãe ou responsável legal** (LGPD, art. 14). A ficha é do responsável (#44): é ele quem informa os dados das crianças na composição familiar e aceita os termos.
 - **Motivo da procura** (criança participante): é o critério de prioridade do SCFV (Resolução CNAS nº 1/2013) e revela situações de violação de direitos, por isso é tratado como dado **muito sensível** de criança, no melhor interesse dela e só para a inclusão e o acompanhamento no serviço. Proteções: aparece **só** na ficha da criança e na edição da ficha do responsável, para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log; não entra em `cadastros.csv` nem em nenhum CSV avulso (só no backup ZIP, em `motivos-procura.csv`, com log próprio); some na anonimização. A base legal exata (consentimento do responsável, art. 14 §1º, ou proteção da criança) e a lista oficial de situações ficam **a confirmar com a ONG** e na revisão jurídica.
 - **Uso de imagem**: resposta **obrigatória** (Sim ou Não; autorizar é livre e não muda o atendimento) para fotos e vídeos (redes sociais, site, divulgação), com base no **ECA** e no art. 14 da LGPD. É dada **uma vez pelo responsável** e vale também para as crianças participantes da família (a lista mostra "Sem autorização de imagem" nas crianças conforme a do responsável). Pode ser **revogada** pela equipe na ficha do responsável (grava `revogadoEm`, sem apagar o histórico).
@@ -28,7 +29,7 @@ O campo **religião**, que existia na ficha em papel, não é coletado (veja [mo
 ## Minimização
 
 - Coleta só o que a ficha da ONG pede, **sem religião**.
-- Dados sensíveis só com consentimento; sem ele, ficam vazios.
+- Dados sensíveis só com consentimento; sem ele, ficam vazios (exceção: a condição de saúde ou alergia da criança, por segurança).
 - E-mail e vários campos são opcionais.
 - A exportação é só do ADMIN. As observações técnicas ficam em arquivo **separado** (`observacoes.csv`) com log próprio.
 - O resumo para a Gerando Falcões traz só os campos listados em `src/lib/gerando-falcoes.ts`.
@@ -162,7 +163,7 @@ Mesmo com a região em São Paulo, Vercel e Neon são empresas estrangeiras e po
 
 - **Prazo de guarda**: **10 anos depois do desligamento**, conforme informado pela ONG (resposta da visita de 27/11/2026). Vale também para as fichas em papel. Durante esse prazo, um pedido de exclusão pode ser atendido por **anonimização** (a função que já existe no painel), porque a guarda é obrigatória; a política explica isso em linguagem simples. A limpeza automática depois do prazo ainda não existe: hoje o administrador anonimiza ou exclui pelo painel.
 - **Contato do controlador** para pedidos dos titulares, publicado na política (seção 8): e-mail janelaparaofuturo@janelaparaofuturo.org.br e telefone/WhatsApp (11) 96760-0745 (contato da instituição enviado em 03/12/2026).
-- Política na versão `2026-12-v5`, de 10/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
+- Política na versão `2026-12-v6`, de 10/12/2026 (`VERSAO_POLITICA` e `DATA_POLITICA` em `src/lib/termos.ts`).
 
 ## Pendências que dependem da ONG
 
@@ -180,5 +181,5 @@ A ficha impressa (#21) é uma cópia fora do sistema: não tem senha nem registr
 
 - Por padrão ela **não** leva as observações técnicas nem o motivo da procura. Para incluí-los, a equipe marca "Incluir informações sigilosas" na tela de impressão, que mostra um aviso de cuidado com o papel; a folha sai com a faixa "Contém informações sigilosas".
 - Cada abertura da versão de impressão grava `IMPRIMIR_FICHA` ou, com os dados sigilosos, `IMPRIMIR_FICHA_SIGILOSOS` (a ação diferente é a indicação, porque o log não tem campo de detalhe).
-- Dados sensíveis (saúde, deficiência, gênero, etnia) só aparecem com o consentimento vigente, como na tela.
+- Dados sensíveis (saúde, deficiência, gênero, etnia) do responsável só aparecem com o consentimento vigente, como na tela. A condição de saúde ou alergia da criança sai sempre.
 - A ficha em branco não tem dados pessoais. Depois de digitada no sistema, a ficha em papel preenchida deve ser guardada em local trancado ou destruída, conforme o prazo de guarda.

@@ -400,8 +400,8 @@ async function main() {
           periodoEscolar: c.periodo,
           turnoDesejado: c.turnoDesejado,
           nis: c.semNis ? null : nis(100 + seqCrianca),
-          condicaoSaude: sensivel ? Boolean(c.condicao) : null,
-          condicaoSaudeQual: sensivel ? (c.condicao ?? null) : null,
+          condicaoSaude: Boolean(c.condicao), // guardada mesmo sem o consentimento (#49)
+          condicaoSaudeQual: c.condicao ?? null,
           motivoProcura: c.motivo,
           motivoProcuraOutro: c.motivoOutro ?? null,
           origemCadastro: origem,

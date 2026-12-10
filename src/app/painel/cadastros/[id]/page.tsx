@@ -191,9 +191,6 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
   const imagemVigente = imagemAutorizada(imagemAtual);
   const sensiveis = pessoa.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
   const mostraSensiveis = sensiveis?.aceito && !sensiveis.revogadoEm;
-  // Criança: o consentimento é o do responsável.
-  const sensiveisResponsavel = pessoa.responsavel?.consentimentos.find((c) => c.tipo === "DADOS_SENSIVEIS");
-  const mostraSaudeCrianca = sensiveisResponsavel?.aceito && !sensiveisResponsavel.revogadoEm;
 
   const endereco = [
     [pessoa.logradouro, pessoa.numero].filter(Boolean).join(", "),
@@ -490,9 +487,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
               </Item>
               <Item rotulo="Turno desejado na ONG">{pessoa.turnoDesejado && ROTULO_TURNO[pessoa.turnoDesejado]}</Item>
               <Item rotulo="Condição de saúde ou alergia" largo>
-                {mostraSaudeCrianca
-                  ? [simNao(pessoa.condicaoSaude), pessoa.condicaoSaudeQual].filter(Boolean).join(" · ")
-                  : "Não registrada (sem consentimento para dados sensíveis)."}
+                {[simNao(pessoa.condicaoSaude), pessoa.condicaoSaudeQual].filter(Boolean).join(" · ")}
               </Item>
               <Item rotulo="Motivo da procura (sigiloso)" largo>
                 {pessoa.motivoProcura.length > 0 && (
@@ -702,7 +697,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             acao={revogarDadosSensiveis}
             rotulo="Revogar consentimento de dados sensíveis"
             tipo="perigo"
-            confirmar="Revogar o consentimento e APAGAR etnia, identidade de gênero, saúde e deficiência desta ficha? Isso não pode ser desfeito; o aceite anterior fica no histórico."
+            confirmar="Revogar o consentimento e APAGAR etnia, identidade de gênero, saúde e deficiência desta ficha? A condição de saúde ou alergia das crianças é mantida, por segurança delas. Isso não pode ser desfeito; o aceite anterior fica no histórico."
           >
             <input type="hidden" name="pessoaId" value={pessoa.id} />
           </FormAcao>

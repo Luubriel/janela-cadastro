@@ -52,12 +52,17 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="3. Dados sensíveis e dados de crianças">
           <p>
-            Saúde (inclusive a condição de saúde ou alergia das crianças), deficiência, etnia e identidade de gênero são
-            dados sensíveis (LGPD, art. 11). Só os
-            guardamos se você der um consentimento específico no cadastro. Se não aceitar, esses campos não são
-            salvos e o cadastro segue normalmente. Mesmo depois do cadastro, você pode retirar esse consentimento: os
-            dados sensíveis são então apagados da ficha. Se quiser voltar a informá-los, um novo consentimento é
+            Saúde, deficiência, etnia e identidade de gênero são dados sensíveis (LGPD, art. 11). Só os guardamos
+            se você der um consentimento específico no cadastro. Se não aceitar, esses campos não são salvos e o
+            cadastro segue normalmente. Mesmo depois do cadastro, você pode retirar esse consentimento: os dados
+            sensíveis são então apagados da ficha. Se quiser voltar a informá-los, um novo consentimento é
             registrado.
+          </p>
+          <p>
+            Há uma exceção: a <strong>condição de saúde ou alergia das crianças</strong> que participam das
+            atividades, que também é um dado sensível, é guardada, vista pela equipe e impressa na ficha mesmo sem
+            esse consentimento, para proteger a vida e a segurança da criança (LGPD, art. 11, II, &quot;e&quot;, e
+            art. 14). Retirar o consentimento não apaga essa informação.
           </p>
           <p>
             Os dados de crianças e adolescentes são tratados no melhor interesse deles (LGPD, art. 14, e ECA).

@@ -22,7 +22,7 @@ export type MembroForm = {
   periodoEscolar: string; // turno/horário da escola: "" ou um valor de PeriodoEscolar
   turnoDesejado: string; // turno na ONG: "" ou um valor de Turno
   nis: string;
-  condicaoSaude: TriEstado; // condição de saúde ou alergia (#49), dado sensível
+  condicaoSaude: TriEstado; // condição de saúde ou alergia (#49): dado sensível, guardado mesmo sem consentimento
   condicaoSaudeQual: string;
   motivoProcura: string[]; // códigos de MOTIVOS_PROCURA_SCFV
   motivoProcuraOutro: string;
