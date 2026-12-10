@@ -10,7 +10,7 @@ import { erroParaLog } from "@/lib/erro-log";
 import { prisma } from "@/lib/prisma";
 import { programaAtivo } from "@/lib/programas-servidor";
 import { bloqueioInscricaoScfv, ehScfv, usaTurno } from "@/lib/programa-scfv";
-import { AVISO_SEM_GERANDO_FALCOES, ehDecolagem, lancaNaGerandoFalcoes } from "@/lib/programas";
+import { AVISO_SEM_GERANDO_FALCOES, ehDecolagem, podeLancarNaGerandoFalcoes } from "@/lib/programas";
 import { VERSAO_TERMOS } from "@/lib/termos";
 
 export type EstadoAcao = { erro?: string; sucesso?: string } | undefined;
@@ -114,8 +114,8 @@ export async function marcarGerandoFalcoes(_e: EstadoAcao, formData: FormData): 
 
   let data: Date | null = null;
   if (formData.get("desmarcar") !== "1") {
-    // Desmarcar continua possível para corrigir; marcar, só para mulheres (#54).
-    if (!lancaNaGerandoFalcoes(insc.pessoa.identidadeGenero)) return { erro: AVISO_SEM_GERANDO_FALCOES };
+    // Desmarcar continua possível para corrigir; marcar, não para quem tem outra identidade registrada (#54).
+    if (!podeLancarNaGerandoFalcoes(insc.pessoa.identidadeGenero)) return { erro: AVISO_SEM_GERANDO_FALCOES };
     const v = String(formData.get("data") ?? "");
     if (!dataValida(v)) return { erro: "Informe uma data válida (não pode ser futura)." };
     data = new Date(`${v}T12:00:00.000Z`); // meio-dia: o dia não muda ao exibir no fuso de São Paulo

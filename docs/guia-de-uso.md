@@ -193,7 +193,7 @@ Na ONG, o Decolagem é aberto a mulheres e homens. Na Gerando Falcões ele é s�
 
 ![Resumo para a Gerando Falcões](imagens/20-resumo-gerando-falcoes.jpg)
 
-Nos outros casos, no lugar do botão aparece "Não é lançado na Gerando Falcões: o Decolagem da GF é só para mulheres". Isso vale também quando a identidade de gênero não está na ficha (não respondida, ou sem o consentimento para dados sensíveis). Se for uma mulher, registre o consentimento (seção 5), preencha o campo em **Editar ficha** e o botão aparece.
+Se a identidade de gênero **não está na ficha** (não respondida, ou sem o consentimento para dados sensíveis), o botão do resumo aparece com o aviso "Identidade de gênero não informada: lance na Gerando Falcões só se a participante for mulher". Com outra identidade registrada, no lugar do botão aparece "Não é lançado na Gerando Falcões: o Decolagem da GF é só para mulheres".
 
 ## 9. Exportar os dados e fazer backup (administrador)
 
@@ -236,7 +236,7 @@ Há só dois papéis:
 1. No menu, clique em **Configurações**.
 2. Para criar um programa, digite o nome em **Novo programa** e clique em **Criar programa**. Para renomear, edite o nome e clique em **Salvar nome** (não pode haver dois programas com o mesmo nome).
 3. **Desativar** tira o programa das novas inscrições; as inscrições antigas continuam iguais. **Reativar** devolve. Nada é apagado. Cada programa mostra quantas inscrições tem no histórico.
-4. Só o **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; resumo e marcação para a Gerando Falcões no Decolagem, só para as participantes mulheres). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los. Os outros programas não têm regra específica.
+4. Só o **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; resumo e marcação para a Gerando Falcões no Decolagem, para as participantes mulheres ou sem identidade de gênero informada). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los. Os outros programas não têm regra específica.
 
 ![Programas em Configurações](imagens/25-programas.jpg)
 

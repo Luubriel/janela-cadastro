@@ -37,7 +37,12 @@ import {
   rotulosMotivoProcura,
   usaTurno,
 } from "@/lib/programa-scfv";
-import { AVISO_SEM_GERANDO_FALCOES, ehDecolagem, lancaNaGerandoFalcoes } from "@/lib/programas";
+import {
+  AVISO_GENERO_NAO_INFORMADO,
+  AVISO_SEM_GERANDO_FALCOES,
+  ehDecolagem,
+  podeLancarNaGerandoFalcoes,
+} from "@/lib/programas";
 import { listarProgramas } from "@/lib/programas-servidor";
 import {
   ativarInscricao,
@@ -333,11 +338,14 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
                 {ehDecolagem(i.programa) && (
                   <div className="flex flex-col gap-2 border-t border-gray-100 pt-3">
-                    {!lancaNaGerandoFalcoes(pessoa.identidadeGenero) && (
+                    {!podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) && (
                       <p className="text-sm text-gray-600">{AVISO_SEM_GERANDO_FALCOES}</p>
                     )}
+                    {pessoa.identidadeGenero === null && (
+                      <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{AVISO_GENERO_NAO_INFORMADO}</p>
+                    )}
                     {/* Uma marcação antiga continua visível (e pode ser desfeita) mesmo sem o resumo. */}
-                    {(lancaNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
+                    {(podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
                       <p className="text-sm">
                         Gerando Falcões:{" "}
                         {gf ? (
@@ -347,7 +355,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                         )}
                       </p>
                     )}
-                    {lancaNaGerandoFalcoes(pessoa.identidadeGenero) && (
+                    {podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) && (
                       <Link
                         href={`/painel/cadastros/${pessoa.id}/gerando-falcoes`}
                         className="w-fit text-sm text-marca-700 underline"
@@ -355,7 +363,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
                         Resumo para a Gerando Falcões
                       </Link>
                     )}
-                    {(lancaNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
+                    {(podeLancarNaGerandoFalcoes(pessoa.identidadeGenero) || gf) && (
                       <FormGerandoFalcoes
                         inscricaoId={i.id}
                         dataAtual={gf ? gf.toISOString().slice(0, 10) : null}

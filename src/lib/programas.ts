@@ -8,7 +8,7 @@ export type ProgramaOpcao = { id: string; nome: string; codigo: string | null; a
 /**
  * Decolagem: na ONG é aberto a mulheres e homens (#54), e a inscrição não olha gênero. Já na Gerando
  * Falcões o programa é só para mulheres: o resumo e a marcação "lançada na Gerando Falcões" existem só
- * no Decolagem e só para as participantes mulheres.
+ * no Decolagem, para as participantes mulheres ou sem identidade de gênero registrada (com aviso).
  */
 export const CODIGO_DECOLAGEM = "DECOLAGEM";
 
@@ -16,12 +16,17 @@ export function ehDecolagem(programa: { codigo: string | null } | null | undefin
   return programa?.codigo === CODIGO_DECOLAGEM;
 }
 
-/** Quem é lançada na GF: mulher cis ou trans. Sem resposta (ou sem consentimento do dado), não é. */
-export function lancaNaGerandoFalcoes(identidadeGenero: IdentidadeGenero | null): boolean {
-  return identidadeGenero === "MULHER_CIS" || identidadeGenero === "MULHER_TRANS";
+/**
+ * Quem pode ser lançada na GF: mulher cis ou trans. Sem o dado (não respondido ou sem consentimento) também
+ * pode, e a equipe confere pelo aviso; com outra identidade registrada, não.
+ */
+export function podeLancarNaGerandoFalcoes(identidadeGenero: IdentidadeGenero | null): boolean {
+  return identidadeGenero === null || identidadeGenero === "MULHER_CIS" || identidadeGenero === "MULHER_TRANS";
 }
 
 export const AVISO_SEM_GERANDO_FALCOES = "Não é lançado na Gerando Falcões: o Decolagem da GF é só para mulheres";
+export const AVISO_GENERO_NAO_INFORMADO =
+  "Identidade de gênero não informada: lance na Gerando Falcões só se a participante for mulher";
 
 /** Nome para listas e filtros: programas desativados aparecem marcados. */
 export function nomeComSituacao(p: { nome: string; ativo: boolean }) {

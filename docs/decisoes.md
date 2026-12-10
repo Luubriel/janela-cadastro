@@ -143,8 +143,8 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 ## 18. Decolagem aberto a homens (#54)
 
 - **Contexto**: na reunião de 08/12/2026 a ONG explicou que na Gerando Falcões o Decolagem é só para mulheres, mas na Janela para o Futuro homens também podem participar.
-- **Decisão**: a inscrição não olha gênero (como já era). O resumo e a marcação da Gerando Falcões aparecem só para identidade de gênero **mulher cis** ou **mulher trans**; nos demais casos, inclusive sem resposta, aparece um aviso. A política de privacidade ganhou nova versão (2026-12-v5). Substitui o "Decolagem (mulheres)" da decisão sobre os programas.
-- **Consequências**: como a identidade de gênero é dado sensível, uma mulher que não consentiu em guardá-lo também não tem o resumo enquanto o campo não for preenchido.
+- **Decisão**: a inscrição não olha gênero (como já era). O resumo e a marcação da Gerando Falcões aparecem para identidade de gênero **mulher cis** ou **mulher trans**. Sem identidade registrada, aparecem com o aviso "lance na Gerando Falcões só se a participante for mulher"; com outra identidade, só o aviso de que não é lançado (ajuste de 10/12/2026). A política de privacidade ganhou nova versão (2026-12-v5). Substitui o "Decolagem (mulheres)" da decisão sobre os programas.
+- **Consequências**: como a identidade de gênero é dado sensível, uma mulher que não consentiu em guardá-lo continua tendo o resumo; quem confere se é mulher, nesse caso, é a equipe.
 
 ## 19. Alergia da criança gravada sem consentimento (#49)
 

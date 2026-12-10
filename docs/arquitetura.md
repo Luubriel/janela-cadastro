@@ -126,7 +126,7 @@ Como layouts do Next.js não são reavaliados a cada navegação, **cada página
 
 Os programas ficam na tabela `programa`, mantida pelo Administrador em **Configurações** (`/painel/configuracoes/programas`, com logs `CRIAR_PROGRAMA` e `ALTERAR_PROGRAMA`). Cada programa tem só nome e situação (ativo ou desativado); nada é apagado, para manter o histórico, e as listas de escolha (triagem, cadastro e nova inscrição) mostram só os ativos. Não há limite de vagas: inscrever já cria a inscrição ativa, em um passo (#53), ou direto na lista de espera, se a equipe marcar.
 
-O campo `codigo` (não editável na tela) marca os dois comportamentos internos: `SCFV`, a única regra fixa por programa (turno na inscrição e aviso, sem bloqueio, se a idade estiver fora de 6 a 11 anos e 11 meses), centralizada em `src/lib/programa-scfv.ts`; e `DECOLAGEM`, que mostra o resumo e a marcação da Gerando Falcões, só para as participantes com identidade de gênero mulher cis ou trans (o Decolagem da ONG é aberto a homens, o da GF não; não é validação de inscrição). Como o nome pode mudar, o código nunca depende dele.
+O campo `codigo` (não editável na tela) marca os dois comportamentos internos: `SCFV`, a única regra fixa por programa (turno na inscrição e aviso, sem bloqueio, se a idade estiver fora de 6 a 11 anos e 11 meses), centralizada em `src/lib/programa-scfv.ts`; e `DECOLAGEM`, que mostra o resumo e a marcação da Gerando Falcões, para as participantes com identidade de gênero mulher cis ou trans e, com um aviso, para quem não tem identidade registrada (o Decolagem da ONG é aberto a homens, o da GF não; não é validação de inscrição). Como o nome pode mudar, o código nunca depende dele.
 
 ## Hospedagem
 
