@@ -784,7 +784,6 @@ function CamposCrianca({
   alternarMotivo,
 }: {
   membro: MembroForm;
-  /** Edição de ficha sem consentimento de dados sensíveis: a saúde da criança não é salva. */
   i: number;
   setMembro: (i: number, parcial: Partial<MembroForm>) => void;
   alternarMotivo: (i: number, codigo: string) => void;
