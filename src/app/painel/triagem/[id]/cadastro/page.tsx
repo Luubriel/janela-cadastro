@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormularioCadastro } from "@/components/formulario-cadastro";
-import { DADOS_INICIAIS } from "@/lib/cadastro";
+import { dadosDaTriagem } from "@/lib/cadastro";
 import { exigirUsuario } from "@/lib/dal";
 import { sugestoesDoFormulario } from "@/lib/listas";
 import { textoLocalizacao } from "@/lib/localizacao";
@@ -85,14 +85,7 @@ export default async function PaginaCadastroDaTriagem({ params }: PageProps<"/pa
             acao={criarCadastroDaTriagem}
             triagemId={triagem.id}
             sugestoes={sugestoes}
-            dadosIniciais={{
-              ...DADOS_INICIAIS,
-              nomeCompleto: triagem.nome,
-              telefonePrincipal: triagem.telefone,
-              cep: triagem.cep ?? "",
-              cidade: triagem.cidade ?? "",
-              bairro: triagem.bairro ?? "",
-            }}
+            dadosIniciais={dadosDaTriagem(triagem)}
           />
         </div>
       )}

@@ -86,7 +86,7 @@ Na aba **Aprovada**, cada triagem mostra "Próximo passo: o cadastro da família
 
 ### Caminho 1: enviar o link da ficha
 
-Clique em **Enviar link da ficha**. O sistema gera um **link único** para a pessoa preencher a ficha no celular, sem senha. O link aparece **uma única vez**: clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
+Clique em **Enviar link da ficha**. O sistema gera um **link único** para a pessoa preencher a ficha no celular, sem senha. A ficha já abre com o nome, o telefone, o CEP, a cidade e o bairro da triagem, e a pessoa pode corrigir tudo. O link aparece **uma única vez**: clique em **Abrir no WhatsApp** (a mensagem já vem pronta) ou em **Copiar link** e cole na conversa.
 
 ![Link da ficha gerado com os botões Copiar link e Abrir no WhatsApp](imagens/09-convite-gerado.jpg)
 

@@ -171,6 +171,27 @@ export const DADOS_INICIAIS: DadosCadastro = {
   nomeResponsavel: "",
 };
 
+/**
+ * Formulário já preenchido com o que a própria pessoa informou na triagem: modo entrevista (#46) e link da
+ * ficha (#51). "O que procura" e as observações da equipe ficam de fora.
+ */
+export function dadosDaTriagem(t: {
+  nome: string;
+  telefone: string;
+  cep: string | null;
+  cidade: string | null;
+  bairro: string | null;
+}): DadosCadastro {
+  return {
+    ...DADOS_INICIAIS,
+    nomeCompleto: t.nome,
+    telefonePrincipal: t.telefone,
+    cep: t.cep ?? "",
+    cidade: t.cidade ?? "",
+    bairro: t.bairro ?? "",
+  };
+}
+
 export const TOTAL_ETAPAS = 6;
 export const MAX_MEMBROS = 15;
 
