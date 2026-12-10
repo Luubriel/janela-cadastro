@@ -198,8 +198,8 @@ Se a identidade de gênero **não está na ficha** (não respondida, ou sem o co
 ## 9. Exportar os dados e fazer backup (administrador)
 
 1. Em **Cadastros**, clique em **Exportar dados** e escolha o arquivo: **Cadastros**, **Inscrições**, **Triagens**, **Consentimentos**, **Membros da família**, **Observações técnicas** ou **Programas**. Cada opção baixa um CSV.
-2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV e mais o `motivos-procura.csv` e o `saude-criancas.csv`.
-   - O **Cadastros** traz responsáveis e crianças participantes (coluna "Tipo", com o responsável de cada criança). O **motivo da procura** e a **condição de saúde ou alergia** das crianças **não** entram nele nem em nenhum outro CSV avulso: só no backup (ZIP), cada um em arquivo próprio.
+2. Para guardar uma cópia de tudo, use **Exportar tudo (backup, ZIP)**: baixa um ZIP com todos esses CSV e mais o `motivos-procura.csv`, o `saude-criancas.csv` e o `dados-sensiveis.csv`.
+   - O **Cadastros** traz responsáveis e crianças participantes (coluna "Tipo", com o responsável de cada criança). Os dados sensíveis **não** entram nele nem em nenhum outro CSV avulso: saúde, deficiência, etnia e identidade de gênero do responsável, **motivo da procura** e **condição de saúde ou alergia** das crianças só saem no backup (ZIP), em arquivos próprios.
 3. Os arquivos abrem no Excel (nos ZIP, extraia antes).
 
 ![Menu Exportar dados aberto](imagens/21-exportar-dados.jpg)

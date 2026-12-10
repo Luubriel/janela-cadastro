@@ -34,7 +34,8 @@ import {
 // Crianças participantes (#44) aparecem em cadastros.csv como linhas próprias, com o responsável.
 // O motivo da procura das crianças (dado muito sensível) NÃO entra em nenhum CSV avulso: só no backup
 // (ZIP, para não perder dados), em arquivo próprio e com log próprio.
-// O mesmo vale para a condição de saúde ou alergia das crianças (#49).
+// O mesmo vale para a condição de saúde ou alergia das crianças (#49) e para os dados sensíveis do responsável
+// (saúde, deficiência, etnia e identidade de gênero).
 
 const simNao = (v: boolean | null) => (v === null ? "" : v ? "Sim" : "Não");
 const rot = (m: Record<string, string>, v: string | null) => (v ? (m[v] ?? v) : "");
@@ -56,7 +57,11 @@ const GERADORES = {
 type Arquivo = keyof typeof GERADORES;
 
 /** Arquivos que só existem dentro do backup (ZIP). */
-const SO_NO_BACKUP = { "motivos-procura": csvMotivosProcura, "saude-criancas": csvSaudeCriancas } as const;
+const SO_NO_BACKUP = {
+  "motivos-procura": csvMotivosProcura,
+  "saude-criancas": csvSaudeCriancas,
+  "dados-sensiveis": csvDadosSensiveis,
+} as const;
 
 export async function POST(request: Request) {
   const usuario = await exigirUsuario(["ADMIN"]);
@@ -76,6 +81,7 @@ export async function POST(request: Request) {
     await registrarLog(usuario.id, "EXPORTAR", "observacoes");
     await registrarLog(usuario.id, "EXPORTAR", "motivos-procura");
     await registrarLog(usuario.id, "EXPORTAR", "saude-criancas");
+    await registrarLog(usuario.id, "EXPORTAR", "dados-sensiveis");
     const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
     return new Response(zip as BodyInit, {
       headers: {
@@ -103,8 +109,19 @@ async function csvCadastros() {
   const pessoas = await prisma.pessoa.findMany({
     where: { anonimizadaEm: null },
     orderBy: { criadoEm: "asc" },
-    // O motivo da procura e a saúde das crianças nem são lidos aqui (não entram no CSV geral).
-    omit: { motivoProcura: true, motivoProcuraOutro: true, condicaoSaude: true, condicaoSaudeQual: true },
+    // Motivo da procura e dados sensíveis (das crianças e do responsável) nem são lidos aqui (não entram no CSV geral).
+    omit: {
+      motivoProcura: true,
+      motivoProcuraOutro: true,
+      condicaoSaude: true,
+      condicaoSaudeQual: true,
+      identidadeGenero: true,
+      etnia: true,
+      problemaSaude: true,
+      problemaSaudeQual: true,
+      deficiencia: true,
+      deficienciaQual: true,
+    },
     include: {
       membrosFamilia: { orderBy: { nome: "asc" } },
       consentimentos: { orderBy: { aceitoEm: "desc" } },
@@ -123,14 +140,14 @@ async function csvCadastros() {
     "Nome completo", "Nome social", "CPF", "NIS", "RG", "Data de nascimento", "Cidade onde nasceu",
     "Telefone principal", "É WhatsApp", "Telefone secundário", "E-mail",
     "CEP", "Logradouro", "Número", "Complemento", "Bairro", "Cidade", "UF",
-    "Escolaridade", "Estado civil", "Identidade de gênero", "Etnia", "Trabalha", "Ocupação",
+    "Escolaridade", "Estado civil", "Trabalha", "Ocupação",
     "Escola", "Série", "Turno/horário da escola", "Turno desejado na ONG",
     "Composição familiar", "Rede de apoio", "Rede de apoio (outros)",
     "CRAS de referência", "Recebe benefício", "Benefícios", "Benefícios (outros)", "Renda familiar total (R$)",
     "Moradia", "Moradia (outro)", "A moradia tem", "Meio de transporte", "Despesas mensais (R$)",
     ...Object.values(DOCUMENTOS),
     "Lazer", "Grupos de que participa", "Grupos (outros)",
-    "Problema de saúde", "Qual problema de saúde", "Deficiência", "Qual deficiência", "UBS de referência",
+    "UBS de referência",
     "Termo de condicionalidades", "Dados sensíveis", "Uso de imagem",
     "Origem do cadastro", "Cadastrado em",
   ];
@@ -141,7 +158,6 @@ async function csvCadastros() {
     p.telefonePrincipal, simNao(p.principalWhatsapp), p.telefoneSecundario, p.email,
     p.cep, p.logradouro, p.numero, p.complemento, p.bairro, p.cidade, p.uf,
     rot(ROTULO_ESCOLARIDADE, p.escolaridade), rot(ROTULO_ESTADO_CIVIL, p.estadoCivil),
-    rot(ROTULO_IDENTIDADE_GENERO, p.identidadeGenero), rot(ROTULO_ETNIA, p.etnia),
     simNao(p.trabalha), p.ocupacao,
     p.escola, p.serie, rot(ROTULO_PERIODO_ESCOLAR, p.periodoEscolar), rot(ROTULO_TURNO, p.turnoDesejado),
     p.membrosFamilia
@@ -157,7 +173,7 @@ async function csvCadastros() {
     lista(p.meioTransporte, ROTULO_TRANSPORTE), dinheiro(p.despesasMensais),
     ...Object.keys(DOCUMENTOS).map((c) => rot(ROTULO_SIM_NAO, (p as unknown as Record<string, string | null>)[c])),
     p.lazer, lista(p.gruposParticipa, ROTULO_GRUPO), p.gruposOutros,
-    simNao(p.problemaSaude), p.problemaSaudeQual, simNao(p.deficiencia), p.deficienciaQual, p.ubsReferencia,
+    p.ubsReferencia,
     consent(p, "CONDICIONALIDADES"), consent(p, "DADOS_SENSIVEIS"), consent(p, "USO_IMAGEM"),
     p.origemCadastro === "CONVITE" ? "Link de convite" : "Equipe (painel)", data(p.criadoEm),
   ]);
@@ -258,6 +274,29 @@ async function csvSaudeCriancas() {
   return montarCsv(
     ["ID da criança", "Criança", "Tem condição de saúde ou alergia", "Qual"],
     criancas.map((c) => [c.id, c.nomeCompleto, simNao(c.condicaoSaude), c.condicaoSaudeQual]),
+  );
+}
+
+/** Só no backup (ZIP): saúde, deficiência, etnia e identidade de gênero do responsável (com consentimento). */
+async function csvDadosSensiveis() {
+  const pessoas = await prisma.pessoa.findMany({
+    where: { anonimizadaEm: null, responsavelId: null },
+    orderBy: { criadoEm: "asc" },
+    select: {
+      id: true, nomeCompleto: true, identidadeGenero: true, etnia: true,
+      problemaSaude: true, problemaSaudeQual: true, deficiencia: true, deficienciaQual: true,
+    },
+  });
+  // Quem não respondeu ou não consentiu não tem nada gravado: fica fora do arquivo.
+  const comDados = pessoas.filter(
+    (p) => p.identidadeGenero !== null || p.etnia !== null || p.problemaSaude !== null || p.deficiencia !== null,
+  );
+  return montarCsv(
+    ["ID", "Responsável", "Identidade de gênero", "Etnia", "Problema de saúde", "Qual problema de saúde", "Deficiência", "Qual deficiência"],
+    comDados.map((p) => [
+      p.id, p.nomeCompleto, rot(ROTULO_IDENTIDADE_GENERO, p.identidadeGenero), rot(ROTULO_ETNIA, p.etnia),
+      simNao(p.problemaSaude), p.problemaSaudeQual, simNao(p.deficiencia), p.deficienciaQual,
+    ]),
   );
 }
 

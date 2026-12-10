@@ -91,7 +91,7 @@ Tabela `log_auditoria` (usuário, ação, entidade, id, data). Ações registrad
 | `VER_RESUMO_GF` | abertura do resumo da Gerando Falcões |
 | `IMPRIMIR_FICHA`, `IMPRIMIR_FICHA_SIGILOSOS` | abertura da versão de impressão da ficha do responsável; a segunda quando a equipe marcou "Incluir informações sigilosas" (observações técnicas e motivo da procura) |
 | `VER_MOTIVO_PROCURA` | abertura do motivo da procura de uma criança (ficha da criança ou edição da ficha do responsável) |
-| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes` e `motivos-procura`, que ele contém) |
+| `EXPORTAR` | download de CSV; a `entidade` é o arquivo: `cadastros`, `inscricoes`, `triagens`, `consentimentos`, `familia`, `observacoes` ou `backup` (o backup registra também `observacoes`, `motivos-procura`, `saude-criancas` e `dados-sensiveis`, que ele contém) |
 | `CRIAR_OPCAO`, `ALTERAR_OPCAO` | listas de CRAS e UBS |
 
 Limites atuais: o log não guarda o conteúdo alterado nem o IP; e não há tela para consultar o log (ele é lido direto no banco). O resumo de erros do servidor (`erro-log.ts`) guarda só tipo, código e mensagem curta, para não levar dados pessoais ao log da Vercel.
@@ -113,13 +113,15 @@ Só o ADMIN exporta, em **Cadastros > Exportar dados**. A exportação é por **
 
 | Arquivo | Conteúdo |
 |---|---|
-| `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem o motivo da procura**) |
+| `cadastros.csv` | ficha completa de cada responsável e uma linha por criança participante, com o responsável (sem anonimizadas e **sem nenhum dado sensível**: nem saúde, deficiência, etnia ou identidade de gênero, nem a saúde ou o motivo da procura das crianças) |
 | `inscricoes.csv` | inscrições por programa e ano (inclui anonimizadas, para estatística) |
 | `triagens.csv` | interessados da triagem: CEP, cidade, bairro, como conheceu a ONG, se veio pelo site, o que procura, status, quem avaliou e o cadastro gerado (sem programa) |
 | `consentimentos.csv` | histórico completo: tipo, aceito, versão do termo, data, quem aceitou, revogado em |
 | `familia.csv` | uma linha por familiar (sem renda; indica a criança participante) |
 | `observacoes.csv` | observações técnicas, com autor e data |
 | `motivos-procura.csv` | **só dentro do backup**: motivo da procura de cada criança participante |
+| `saude-criancas.csv` | **só dentro do backup**: condição de saúde ou alergia de cada criança participante |
+| `dados-sensiveis.csv` | **só dentro do backup**: saúde, deficiência, etnia e identidade de gênero de cada responsável |
 | `backup-janela-AAAA-MM-DD.zip` | todos os arquivos acima em um ZIP só (sem compressão, gerado por `src/lib/zip.ts`, sem dependência externa) |
 
 Como o ZIP é montado na memória do servidor, ele serve ao tamanho de dados de uma ONG. Se o volume crescer muito, vale trocar por um backup do próprio Neon. O plano de continuidade (quem guarda os backups e as contas) é a issue #31.
