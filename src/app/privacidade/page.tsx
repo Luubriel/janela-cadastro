@@ -79,8 +79,8 @@ export default function PaginaPrivacidade() {
 
         <Secao titulo="5. Com quem compartilhamos e quem trata os dados por nós">
           <p>
-            Para participantes do programa Decolagem (mulheres), a ONG pode lançar os dados no sistema da parceira
-            Gerando Falcões. Não vendemos nem alugamos dados para ninguém.
+            Para participantes do Decolagem que também entram no programa da parceira Gerando Falcões, a ONG pode
+            lançar os dados no sistema dela. Não vendemos nem alugamos dados para ninguém.
           </p>
           <p>Para o sistema funcionar, usamos três serviços de terceiros (operadores), que tratam dados só para esse fim:</p>
           <ul className="list-disc pl-5">

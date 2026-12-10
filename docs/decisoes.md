@@ -139,3 +139,9 @@ Formato simples: **contexto**, **decisão**, **consequências**.
 - **Contexto**: na reunião de 08/12/2026 a ONG pediu para tirar o passo de aprovar a inscrição, em todos os programas.
 - **Decisão**: **Inscrever** cria a inscrição ativa (no SCFV, com o turno no mesmo passo) ou, marcando a opção, direto na lista de espera. O status **Pré-inscrita** deixou de existir, inclusive no enum do banco. O alerta de duplicidade passou para a hora de inscrever. Substitui o que as decisões anteriores dizem sobre turno e aviso "na aprovação".
 - **Consequências**: menos cliques; as pré-inscrições antigas viraram ativas, e as do SCFV ficaram sem turno até a equipe escolher (o painel avisa).
+
+## 18. Decolagem aberto a homens (#54)
+
+- **Contexto**: na reunião de 08/12/2026 a ONG explicou que na Gerando Falcões o Decolagem é só para mulheres, mas na Janela para o Futuro homens também podem participar.
+- **Decisão**: a inscrição não olha gênero (como já era). O resumo e a marcação da Gerando Falcões aparecem só para identidade de gênero **mulher cis** ou **mulher trans**; nos demais casos, inclusive sem resposta, aparece um aviso. A política de privacidade ganhou nova versão (2026-12-v5). Substitui o "Decolagem (mulheres)" da decisão sobre os programas.
+- **Consequências**: como a identidade de gênero é dado sensível, uma mulher que não consentiu em guardá-lo também não tem o resumo enquanto o campo não for preenchido.

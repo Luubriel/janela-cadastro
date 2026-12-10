@@ -159,6 +159,8 @@ const DECOLAGEM: Spec[] = [
   { nome: "Renata Barbosa Exemplo", programa: "DECOLAGEM", nascimento: data("1996-03-08"), status: "ATIVA", sens: "nao", convite: true, criadaHa: 3, aprovadaHa: 2 },
   { nome: "Luciana Duarte Exemplo", programa: "DECOLAGEM", nascimento: data("1988-08-21"), status: "LISTA_ESPERA", convite: true, criadaHa: 15 },
   { nome: "Tânia Mendes Exemplo", programa: "DECOLAGEM", nascimento: data("1983-12-05"), status: "DESLIGADA", imagem: "nao", criadaHa: 45, aprovadaHa: 42 },
+  // Homem no Decolagem (#54): participa na ONG, mas na ficha aparece o aviso de que não vai para a GF.
+  { homem: true, nome: "Rogério Alves Exemplo", programa: "DECOLAGEM", nascimento: data("1987-05-05"), status: "ATIVA", criadaHa: 12, aprovadaHa: 11 },
   // Mesmo nome e nascimento de Joana Pereira Exemplo, sem CPF e ainda sem inscrição: na ficha, o alerta de
   // possível duplicidade aparece junto do "Inscrever".
   { nome: "Joana Pereira Exemplo", programa: "DECOLAGEM", nascimento: data("1985-04-12"), semCpf: true, criadaHa: 2 },

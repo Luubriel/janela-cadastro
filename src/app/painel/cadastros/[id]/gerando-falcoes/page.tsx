@@ -7,7 +7,7 @@ import { exigirUsuario } from "@/lib/dal";
 import { formatarData } from "@/lib/formatar";
 import { camposParaGF } from "@/lib/gerando-falcoes";
 import { prisma } from "@/lib/prisma";
-import { CODIGO_DECOLAGEM } from "@/lib/programas";
+import { AVISO_SEM_GERANDO_FALCOES, CODIGO_DECOLAGEM, lancaNaGerandoFalcoes } from "@/lib/programas";
 import { marcarGerandoFalcoes } from "../actions";
 import { FormGerandoFalcoes } from "../controles";
 import { ListaCopiar } from "./copiar";
@@ -27,6 +27,21 @@ export default async function PaginaResumoGF({ params }: PageProps<"/painel/cada
     },
   });
   if (!pessoa || pessoa.inscricoes.length === 0) notFound();
+
+  // Endereço aberto direto (favorito, link antigo): sem resumo para quem não é lançada na GF (#54).
+  if (!lancaNaGerandoFalcoes(pessoa.identidadeGenero)) {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <Link href={`/painel/cadastros/${pessoa.id}`} className="text-sm text-marca-700 underline">
+          ← Voltar para a ficha
+        </Link>
+        <h1 className="text-2xl font-semibold">Resumo para a Gerando Falcões</h1>
+        <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {AVISO_SEM_GERANDO_FALCOES}
+        </p>
+      </div>
+    );
+  }
 
   await registrarLog(usuario.id, "VER_RESUMO_GF", "Pessoa", pessoa.id);
 

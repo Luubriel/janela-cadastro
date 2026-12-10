@@ -185,13 +185,15 @@ Observações **não podem ser editadas** depois de salvas. Cada vez que alguém
 
 ## 8. Lançar na Gerando Falcões (programa Decolagem)
 
-Enquanto a ONG ainda precisa registrar as mulheres no sistema da Gerando Falcões, o painel prepara um **resumo** para copiar.
+Na ONG, o Decolagem é aberto a mulheres e homens. Na Gerando Falcões ele é só para mulheres: **homens são cadastrados apenas no nosso sistema**. Enquanto a ONG ainda precisa registrar as mulheres no sistema da parceira, o painel prepara um **resumo** para copiar.
 
-1. Na ficha de uma mulher inscrita no Decolagem, abra o **Resumo para a Gerando Falcões**.
+1. Na ficha de uma mulher inscrita no Decolagem (identidade de gênero **Mulher cis** ou **Mulher trans**), abra o **Resumo para a Gerando Falcões**.
 2. Cada informação tem um botão **Copiar**, e o botão **Copiar tudo** copia o resumo inteiro. Cole no sistema da parceira.
 3. Depois de lançar, volte à ficha, confira a **Data do lançamento** (digite no formato dia/mês/ano, por exemplo 26/11/2026, ou use o botão **Hoje**) e clique em **Marcar como lançada**. Para desfazer, use **Desmarcar**.
 
 ![Resumo para a Gerando Falcões](imagens/20-resumo-gerando-falcoes.jpg)
+
+Nos outros casos, no lugar do botão aparece "Não é lançado na Gerando Falcões: o Decolagem da GF é só para mulheres". Isso vale também quando a identidade de gênero não está na ficha (não respondida, ou sem o consentimento para dados sensíveis). Se for uma mulher, registre o consentimento (seção 5), preencha o campo em **Editar ficha** e o botão aparece.
 
 ## 9. Exportar os dados e fazer backup (administrador)
 
@@ -234,7 +236,7 @@ Há só dois papéis:
 1. No menu, clique em **Configurações**.
 2. Para criar um programa, digite o nome em **Novo programa** e clique em **Criar programa**. Para renomear, edite o nome e clique em **Salvar nome** (não pode haver dois programas com o mesmo nome).
 3. **Desativar** tira o programa das novas inscrições; as inscrições antigas continuam iguais. **Reativar** devolve. Nada é apagado. Cada programa mostra quantas inscrições tem no histórico.
-4. Só o **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; resumo e marcação para a Gerando Falcões no Decolagem). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los. Os outros programas não têm regra específica.
+4. Só o **SCFV** e o **Decolagem** têm comportamentos fixos (turno e aviso de idade no SCFV; resumo e marcação para a Gerando Falcões no Decolagem, só para as participantes mulheres). Eles podem ser renomeados, e o sistema pede confirmação antes de desativá-los. Os outros programas não têm regra específica.
 
 ![Programas em Configurações](imagens/25-programas.jpg)
 
@@ -288,6 +290,6 @@ Todos os prints estão na pasta `docs/imagens/`, com dados fictícios. Desktop e
 | `24-listas.jpg` | Listas de CRAS e UBS |
 | `25-programas.jpg` | Programas em Configurações |
 | `26-minha-conta.jpg` | Minha conta e troca de senha |
-| `27-politica-privacidade.jpg` | Política de privacidade (versão 2026-12-v4) |
+| `27-politica-privacidade.jpg` | Política de privacidade (print da versão 2026-12-v4) |
 
 Ao trocar um print, use sempre dados **fictícios**; nunca mostre dados reais de atendidos.

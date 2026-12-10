@@ -5,7 +5,7 @@
 A **Associação Janela para o Futuro** é uma ONG de Taboão da Serra/SP. Ela atende vários públicos, chamados de programas no sistema. Os programas são abertos: o administrador cria, renomeia e desativa quantos quiser (decisão da ONG, dezembro de 2026). Os iniciais são:
 
 - **SCFV** (Serviço de Convivência e Fortalecimento de Vínculos): crianças de 6 a 11 anos e 11 meses, nos turnos da manhã e da tarde.
-- **Decolagem**: mulheres, em parceria com a **Gerando Falcões**.
+- **Decolagem**: em parceria com a **Gerando Falcões**. Na ONG participam mulheres e homens; na Gerando Falcões, só mulheres.
 - **Famílias**: cadastro geral, para quem fica sem programa se outro encerrar.
 - **Programa do Leite**.
 - **50+**: pessoas com 50 anos ou mais (desativado; só volta a ser divulgado em 2027).
