@@ -84,6 +84,7 @@ type Crianca = {
   turnoDesejado: Turno;
   motivo: string[]; // códigos de MOTIVOS_PROCURA_SCFV (lista provisória)
   motivoOutro?: string;
+  semNis?: boolean; // NIS ainda não trazido (aparece "NIS pendente", #48)
   status?: StatusInscricao; // sem status: ainda não inscrita no SCFV
   turno?: Turno; // turno confirmado na aprovação
   aprovadaHa?: number;
@@ -143,7 +144,7 @@ const SCFV: Spec[] = [
   // Família recém-cadastrada pelo link: as crianças ainda não foram inscritas ("Inscrever no SCFV" na ficha);
   // Kauã tem 12 anos (aviso de faixa etária).
   { nome: "Simone Martins Exemplo", nascimento: data("1989-02-27"), convite: true, criadaHa: 1, criancas: [
-    { nome: "Isabela Martins Exemplo", nascimento: nasc(8, 0), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
+    { nome: "Isabela Martins Exemplo", nascimento: nasc(8, 0), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"], semNis: true },
     { nome: "Kauã Martins Exemplo", nascimento: nasc(12, 1), periodo: "MANHA", turnoDesejado: "TARDE", motivo: ["ISOLAMENTO"] },
   ] },
 ];
@@ -393,7 +394,7 @@ async function main() {
           serie: `${Math.min(9, Math.max(1, anos - 5))}º ano`,
           periodoEscolar: c.periodo,
           turnoDesejado: c.turnoDesejado,
-          nis: nis(100 + seqCrianca),
+          nis: c.semNis ? null : nis(100 + seqCrianca),
           motivoProcura: c.motivo,
           motivoProcuraOutro: c.motivoOutro ?? null,
           origemCadastro: origem,

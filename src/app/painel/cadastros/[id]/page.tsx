@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hojeISO } from "@/lib/cadastro";
+import { AvisoNisPendente } from "@/components/aviso-nis";
+import { hojeISO, nisPendentes } from "@/lib/cadastro";
 import { registrarLog } from "@/lib/auditoria";
 import { exigirUsuario, podeVerObservacoes } from "@/lib/dal";
 import { MAX_OBSERVACAO } from "@/lib/observacoes";
@@ -167,6 +168,16 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
+  // NIS semi-obrigatório (#48): na ficha do responsável, o da família e o das crianças; na da criança, o dela.
+  const semNis = anonimizada
+    ? []
+    : nisPendentes(
+        ehCrianca ? null : pessoa,
+        (ehCrianca ? [pessoa] : pessoa.criancas.filter((c) => !c.anonimizadaEm)).map((c) => ({
+          nome: c.nomeCompleto,
+          nis: c.nis,
+        })),
+      );
   // Links "Editar ..." de cada seção (#52): a ficha editada é sempre a do responsável.
   const editar = (etapa: number, rotulo: string) =>
     anonimizada
@@ -232,6 +243,11 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
             {anonimizado ? "Cadastro anonimizado. " : ""}Os dados pessoais desta ficha foram apagados em{" "}
             {formatarData(pessoa.anonimizadaEm)}; restam só as inscrições e dados gerais para estatística.
           </p>
+        )}
+        {semNis.length > 0 && (
+          <div className="mt-3">
+            <AvisoNisPendente faltam={semNis} />
+          </div>
         )}
         {duplicados.length > 0 && (
           <div role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">

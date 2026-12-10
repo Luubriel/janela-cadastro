@@ -124,7 +124,6 @@ const MembroSchema = z
     if (!m.serie) falta("serie", "informe a série/ano.");
     if (!m.periodoEscolar) falta("periodoEscolar", "informe o turno/horário da escola.");
     if (!m.turnoDesejado) falta("turnoDesejado", "escolha o turno desejado na ONG (manhã ou tarde).");
-    if (!m.nis) falta("nis", "informe o NIS da criança.");
     if (m.motivoProcura.length === 0) falta("motivoProcura", "marque o motivo da procura.");
     else if (m.motivoProcura.includes("OUTROS") && !m.motivoProcuraOutro) {
       falta("motivoProcuraOutro", "descreva o outro motivo da procura.");

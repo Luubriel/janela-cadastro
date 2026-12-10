@@ -48,6 +48,8 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const turno = doEnum(Turno, primeiro(sp.turno));
   const paginaPedida = Math.max(1, Number.parseInt(primeiro(sp.pagina), 10) || 1);
 
+  const soNisPendente = primeiro(sp.nis) === "pendente";
+
   // Os filtros de programa, status e turno valem para a mesma inscrição do ano atual.
   const filtroInscricao: Prisma.InscricaoWhereInput = { ano, programaId: programa, status, turno };
   const filtrandoInscricao = Boolean(programa || status || turno);
@@ -55,6 +57,10 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
   const where: Prisma.PessoaWhereInput = {
     ...(busca ? { id: { in: await buscarIdsPorTermo(busca) } } : {}),
     ...(filtrandoInscricao ? { inscricoes: { some: filtroInscricao } } : {}),
+    // NIS pendente (#48): a mesma regra do aviso da ficha (o próprio ou o de uma criança participante).
+    ...(soNisPendente
+      ? { anonimizadaEm: null, OR: [{ nis: null }, { criancas: { some: { nis: null, anonimizadaEm: null } } }] }
+      : {}),
   };
 
   const total = await prisma.pessoa.count({ where });
@@ -73,6 +79,9 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
       dataNascimento: true,
       telefonePrincipal: true,
       criadoEm: true,
+      nis: true,
+      anonimizadaEm: true,
+      criancas: { where: { nis: null, anonimizadaEm: null }, select: { id: true }, take: 1 },
       // Criança participante: o contato e a autorização de imagem são os do responsável.
       responsavel: {
         select: {
@@ -100,13 +109,13 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
 
   function href(extra: Record<string, string | number | undefined>) {
     const p = new URLSearchParams();
-    const base = { q: busca ? "1" : undefined, programa, status, turno, ...extra };
+    const base = { q: busca ? "1" : undefined, programa, status, turno, nis: soNisPendente ? "pendente" : undefined, ...extra };
     for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== "") p.set(k, String(v));
     const qs = p.toString();
     return qs ? `/painel/cadastros?${qs}` : "/painel/cadastros";
   }
 
-  const temFiltro = Boolean(busca) || filtrandoInscricao;
+  const temFiltro = Boolean(busca) || filtrandoInscricao || soNisPendente;
 
   return (
     <div className="flex flex-col gap-6">
@@ -185,6 +194,16 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
           <button type="submit" className="botao-primario">
             Filtrar
           </button>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              name="nis"
+              value="pendente"
+              defaultChecked={soNisPendente}
+              className="size-5 accent-marca-600"
+            />
+            Só com NIS pendente
+          </label>
           {temFiltro && (
             <Link href="/painel/cadastros" className="text-sm text-marca-700 underline">
               Limpar filtros
@@ -226,6 +245,11 @@ export default async function PaginaCadastros({ searchParams }: PageProps<"/pain
                         {p.responsavel && (
                           <span className="mt-1 block w-fit rounded bg-marca-50 px-2 py-0.5 text-xs font-medium text-marca-800">
                             Criança de {p.responsavel.nomeSocial ?? p.responsavel.nomeCompleto}
+                          </span>
+                        )}
+                        {!p.anonimizadaEm && (!p.nis || p.criancas.length > 0) && (
+                          <span className="mt-1 block w-fit rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                            NIS pendente
                           </span>
                         )}
                         {semImagem && (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { AvisoNisPendente } from "@/components/aviso-nis";
 import { CampoData } from "@/components/campo-data";
 import { CampoMoeda } from "@/components/campo-moeda";
 import type { PeriodoEscolar, Turno } from "@/generated/prisma/enums";
@@ -13,6 +14,7 @@ import {
   MAX_MEMBROS,
   MEMBRO_VAZIO,
   type MembroForm,
+  nisPendentes,
   TITULO_ETAPA,
   TOTAL_ETAPAS,
   type TriEstado,
@@ -315,7 +317,7 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               className="campo"
             />
           </Campo>
-          <Campo rotulo={opcional(CAMPO.nis)}>
+          <Campo rotulo={CAMPO.nis}>
             <input
               inputMode="numeric"
               placeholder="000.00000.00-0"
@@ -323,7 +325,9 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
               onChange={(e) => set("nis", mascaraNis(e.target.value))}
               className="campo"
             />
-            <Dica>Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável.</Dica>
+            <Dica>
+              Número do CadÚnico (o mesmo do Bolsa Família) do(a) responsável. Se não tiver agora, pode trazer depois.
+            </Dica>
           </Campo>
           <Campo rotulo={opcional(CAMPO.rg)}>
             <input value={dados.rg} onChange={(e) => set("rg", e.target.value)} className="campo" />
@@ -781,7 +785,9 @@ function CamposCrianca({
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 rounded-lg bg-marca-50 p-3 sm:col-span-2 sm:grid-cols-2">
-      <p className="text-sm font-semibold text-marca-800 sm:col-span-2">Dados da criança (todos obrigatórios)</p>
+      <p className="text-sm font-semibold text-marca-800 sm:col-span-2">
+        Dados da criança (obrigatórios; o NIS pode ser trazido depois)
+      </p>
       {foraDaFaixaScfv(m.dataNascimento) && (
         <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">
           Atenção: o SCFV atende crianças de {TEXTO_FAIXA_SCFV}. Você pode continuar; a equipe vai conferir.
@@ -813,7 +819,7 @@ function CamposCrianca({
           onChange={(v) => setMembro(i, { turnoDesejado: v })}
         />
       </Grupo>
-      <Campo rotulo={obrigatorio(CAMPO.nisCrianca)}>
+      <Campo rotulo={CAMPO.nisCrianca}>
         <input
           inputMode="numeric"
           placeholder="000.00000.00-0"
@@ -821,6 +827,7 @@ function CamposCrianca({
           onChange={(e) => setMembro(i, { nis: mascaraNis(e.target.value) })}
           className="campo"
         />
+        <Dica>Se não tiver agora, pode trazer depois.</Dica>
       </Campo>
       <Grupo rotulo={`${CAMPO.motivoProcura} * (marque todos que se aplicam)`} className="sm:col-span-2">
         <p className="text-sm text-gray-600">Informação sigilosa: só a equipe da ONG vê, e só na ficha.</p>
@@ -931,6 +938,15 @@ function Resumo({ dados, irParaEtapa }: { dados: DadosCadastro; irParaEtapa: (n:
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600">Confira os dados. Para corrigir algo, toque em &quot;Editar&quot;.</p>
+
+      <AvisoNisPendente
+        faltam={nisPendentes(
+          dados,
+          membros.filter((m) => m.participa),
+        )}
+      >
+        Dá para continuar sem ele, mas o NIS precisa ser trazido à ONG (cartão do Bolsa Família ou do CadÚnico).
+      </AvisoNisPendente>
 
       <Secao titulo="Identificação" etapa={1} editar={irParaEtapa}>
         <Linha rotulo="Responsável" valor={dados.nomeCompleto} />

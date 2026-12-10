@@ -34,6 +34,8 @@ export async function filtrarCadastros(formData: FormData) {
   const programa = String(formData.get("programa") ?? "");
   if (/^[0-9a-f-]{1,64}$/i.test(programa)) params.set("programa", programa);
 
+  if (formData.get("nis") === "pendente") params.set("nis", "pendente");
+
   const jar = await cookies();
   if (termo) {
     jar.set(COOKIE_BUSCA, termo, {

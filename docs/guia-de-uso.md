@@ -103,8 +103,8 @@ Clique em **Preencher cadastro agora**. A ficha abre no **modo entrevista**, já
 
 Pelo link ou no modo entrevista, o formulário é o mesmo, em 6 etapas: **Você** (identificação), **Família** (composição familiar), **Casa e renda**, **Documentos**, **Saúde** e **Revisão** (com os termos). Os botões **Voltar** e **Próximo** ficam fixos no rodapé do celular, e o sistema só deixa avançar quando os campos obrigatórios da etapa estão certos.
 
-- **Você**: dados do(a) **responsável**: CPF obrigatório, NIS da família (opcional), telefone, CEP obrigatório (o endereço vem sozinho).
-- **Família**: todas as pessoas da casa, com nome, parentesco e data de nascimento. Para cada criança que vai participar das atividades, marque **"Criança que vai participar das atividades da ONG"** e preencha os **dados da criança** (todos obrigatórios): escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). O motivo da procura é sigiloso: só a equipe vê, e só na ficha.
+- **Você**: dados do(a) **responsável**: CPF obrigatório, NIS da família (pode ficar pendente), telefone, CEP obrigatório (o endereço vem sozinho).
+- **Família**: todas as pessoas da casa, com nome, parentesco e data de nascimento. Para cada criança que vai participar das atividades, marque **"Criança que vai participar das atividades da ONG"** e preencha os **dados da criança** (obrigatórios, menos o NIS, que pode ser trazido depois): escola, série/ano, turno/horário da escola, turno desejado na ONG (manhã ou tarde), NIS da criança e **motivo da procura** (situações prioritárias do SCFV, lista provisória, ou "Outro motivo"). O motivo da procura é sigiloso: só a equipe vê, e só na ficha.
 - **Casa e renda**: CRAS de referência (escolha da lista ou digite o nome), benefícios, renda e despesas (em reais, como em app de banco: os números entram pelos centavos, então digite `250000` para R$ 2.500,00), moradia e transporte.
 - **Saúde**: UBS de referência (obrigatória), lazer, saúde e deficiência.
 - **Revisão**: confira tudo (cada bloco tem **Editar**) e responda os termos: condicionalidades (obrigatório), dados sensíveis (aceito ou não aceito) e uso de imagem (sim ou não; vale para o responsável e para as crianças). Clique em **Enviar cadastro**.
@@ -121,6 +121,8 @@ O formulário **não inscreve em programa**: quando a ficha é salva, a família
 
 ![Lista de cadastros com busca e filtros](imagens/12-lista-cadastros.jpg)
 
+**NIS pendente.** O NIS da família (o do responsável) e o de cada criança participante não impedem o cadastro nem a inscrição, mas o sistema não deixa esquecer: a revisão do formulário avisa, a ficha mostra um aviso grande **NIS pendente** dizendo de quem falta, e a lista de cadastros mostra o selo **NIS pendente**. Para ver só quem precisa trazer o documento, marque **Só com NIS pendente** e clique em **Filtrar**. Quando o número for preenchido na edição, o aviso some sozinho.
+
 A **ficha do responsável** traz, de cima para baixo: os botões **Imprimir ficha** e **Editar ficha**; as **Inscrições** dele; as **Crianças participantes** (escola, turnos e inscrição de cada uma); identificação, composição familiar, situação socioeconômica, documentos, saúde e lazer; os **Consentimentos**; e as **observações técnicas**. A **ficha da criança** mostra os dados da criança, o responsável e, só ali, o motivo da procura (informação sigilosa: cada acesso fica registrado).
 
 ![Ficha do responsável com as crianças participantes](imagens/13-ficha-responsavel.jpg)
@@ -131,7 +133,7 @@ Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha** ou
 
 **Inscrever:**
 
-- **SCFV**: quem se inscreve é a **criança**. Na ficha do responsável, em **Crianças participantes**, escolha o ano e clique em **Inscrever no SCFV** ao lado de cada criança. A criança fica **Pré-inscrita**, com o link "Aprovar e escolher o turno na ficha da criança". Se faltar algum dado da criança (escola, série, turnos, NIS ou motivo da procura), o botão não aparece e a ficha diz o que falta; se a família não tiver criança participante, o sistema explica como marcar uma (Editar ficha, etapa Família).
+- **SCFV**: quem se inscreve é a **criança**. Na ficha do responsável, em **Crianças participantes**, escolha o ano e clique em **Inscrever no SCFV** ao lado de cada criança. A criança fica **Pré-inscrita**, com o link "Aprovar e escolher o turno na ficha da criança". Se faltar algum dado da criança (escola, série, turnos ou motivo da procura; o NIS não impede a inscrição), o botão não aparece e a ficha diz o que falta; se a família não tiver criança participante, o sistema explica como marcar uma (Editar ficha, etapa Família).
 - **Outros programas** (Decolagem, Famílias, Programa do Leite...): na ficha de quem vai participar (normalmente o responsável), em **Inscrever em outro programa ou ano**, escolha o programa e o ano e clique em **Criar inscrição**.
 
 ![Crianças participantes com o botão Inscrever no SCFV](imagens/14-inscrever-scfv.jpg)

@@ -4,7 +4,8 @@
 //
 // Tudo o que for regra do SCFV fica neste módulo. Hoje:
 //   * quem se inscreve no SCFV é uma CRIANÇA participante (Pessoa com `responsavelId`, criada a partir da
-//     composição familiar do responsável) com os dados completos; sem isso a inscrição é bloqueada (#44);
+//     composição familiar do responsável) com os dados completos; sem isso a inscrição é bloqueada (#44).
+//     O NIS não entra na regra: é semi-obrigatório e fica como pendência (#48);
 //   * turno na ONG (manhã ou tarde), escolhido na aprovação (a família informa o turno desejado);
 //   * aviso (só aviso, não bloqueia) se a idade da criança estiver fora de 6 anos a 11 anos e 11 meses;
 //   * motivo da procura: situações prioritárias do SCFV (lista PROVISÓRIA, abaixo).
@@ -81,7 +82,6 @@ export type CriancaScfv = {
   serie: string | null;
   periodoEscolar: string | null;
   turnoDesejado: string | null;
-  nis: string | null;
   motivoProcura: string[];
   motivoProcuraOutro: string | null;
 };
@@ -93,7 +93,6 @@ export function pendenciasCriancaScfv(c: CriancaScfv): string[] {
   if (!c.serie) faltam.push("série/ano");
   if (!c.periodoEscolar) faltam.push("turno/horário da escola");
   if (!c.turnoDesejado) faltam.push("turno desejado na ONG");
-  if (!c.nis) faltam.push("NIS da criança");
   if (c.motivoProcura.length === 0 || (c.motivoProcura.includes("OUTROS") && !c.motivoProcuraOutro)) {
     faltam.push("motivo da procura");
   }
@@ -105,7 +104,7 @@ export function bloqueioInscricaoScfv(pessoa: CriancaScfv, criancasDoResponsavel
   if (!pessoa.responsavelId) {
     return criancasDoResponsavel > 0
       ? "No SCFV quem se inscreve é a criança: use \"Inscrever no SCFV\" na lista de crianças desta ficha."
-      : "Para inscrever no SCFV, edite a ficha e marque, na composição familiar, a criança que vai participar das atividades (com escola, série, turno, NIS e motivo da procura).";
+      : "Para inscrever no SCFV, edite a ficha e marque, na composição familiar, a criança que vai participar das atividades (com escola, série, turno e motivo da procura).";
   }
   const faltam = pendenciasCriancaScfv(pessoa);
   return faltam.length > 0

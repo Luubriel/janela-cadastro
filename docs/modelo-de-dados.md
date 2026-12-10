@@ -172,7 +172,7 @@ erDiagram
 | Campo | Por quê | Proteção no sistema |
 |---|---|---|
 | `etnia`, `identidadeGenero`, `problemaSaude`, `problemaSaudeQual`, `deficiencia`, `deficienciaQual` | Dados pessoais **sensíveis** (LGPD, art. 5º, II e art. 11) | Só são gravados se o consentimento `DADOS_SENSIVEIS` **mais recente** estiver aceito e não revogado. Sem ele, os campos ficam vazios (`null`) no banco; ao revogar na ficha, são apagados. |
-| `cpf`, `rg`, `nis` | Identificadores | CPF único; CPF repetido é recusado. NIS com dígito verificador conferido |
+| `cpf`, `rg`, `nis` | Identificadores | CPF único; CPF repetido é recusado. NIS com dígito verificador conferido quando informado. O NIS é semi-obrigatório (#48): vazio não bloqueia, e a pendência é calculada na hora (não há coluna) |
 | `motivoProcura`, `motivoProcuraOutro` (criança) | Situações prioritárias do SCFV (violência, exploração sexual, trabalho infantil...): dado **muito sensível** de criança | Aparece só na ficha da criança (e na edição da ficha do responsável), para a equipe logada; cada acesso grava `VER_MOTIVO_PROCURA` no log. Fora do `cadastros.csv` e de qualquer CSV avulso: só no backup (ZIP), em `motivos-procura.csv`, com log próprio |
 | `rendaFamiliarTotal`, `beneficios`, `membrosFamilia` | Situação socioeconômica | Acesso só pelo painel autenticado |
 | `observacao_tecnica.texto` | Avaliação técnica de vulnerabilidade | Só a equipe logada; leitura é registrada no log; fora do `cadastros.csv` (só no `observacoes.csv`, exportação do ADMIN) |
