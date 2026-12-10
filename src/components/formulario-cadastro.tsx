@@ -52,6 +52,8 @@ type Props = {
   /** Modo edição: valores atuais da ficha e id da pessoa. No modo entrevista: dados vindos da triagem. */
   dadosIniciais?: DadosCadastro;
   pessoaId?: string;
+  /** Modo edição: etapa em que o formulário abre (links "Editar ..." da ficha). */
+  etapaInicial?: number;
   /** Opções ativas das listas configuráveis (só nomes), usadas como sugestões. O texto livre continua valendo. */
   sugestoes?: { cras: string[]; ubs: string[] };
   /** Token do convite, enviado junto com o formulário. */
@@ -65,11 +67,11 @@ const SIM_NAO: [string, string][] = [
   ["NAO", "Não"],
 ];
 
-export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais, pessoaId, sugestoes }: Props) {
+export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais, pessoaId, etapaInicial = 1, sugestoes }: Props) {
   const edicao = modo === "edicao";
   // Os dados ficam só na memória desta página até o envio (sem rascunho no navegador: são dados sensíveis).
   const [dados, setDados] = useState<DadosCadastro>(dadosIniciais ?? DADOS_INICIAIS);
-  const [etapa, setEtapa] = useState(1);
+  const [etapa, setEtapa] = useState(etapaInicial);
   const [erro, setErro] = useState<string | null>(null);
   const alertaErro = useRef<HTMLParagraphElement>(null);
   const [cepEstado, setCepEstado] = useState<"" | "buscando" | "erro" | "inexistente">("");
@@ -128,7 +130,8 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
   }
 
   function avancar() {
-    const problema = validarEtapa(etapa, dados);
+    // Na edição a navegação é livre: a ficha inteira é conferida ao salvar.
+    const problema = edicao ? null : validarEtapa(etapa, dados);
     if (problema) {
       mostrarErro(problema);
       return;
@@ -138,7 +141,13 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
 
   function submeter(e: React.FormEvent) {
     e.preventDefault();
+    // No primeiro preenchimento, só a última etapa envia. Na edição, "enviar" (Enter) só avança.
     if (etapa < TOTAL_ETAPAS) return avancar();
+    if (!edicao) salvar();
+  }
+
+  /** Confere a ficha inteira e grava; um erro em outra etapa leva até ela. */
+  function salvar() {
     for (let i = 1; i <= TOTAL_ETAPAS; i++) {
       if (edicao && i === TOTAL_ETAPAS) continue; // os termos não são alterados na edição
       const problema = validarEtapa(i, dados);
@@ -258,8 +267,10 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
   return (
     <form onSubmit={submeter} noValidate className="flex flex-col gap-6">
       <div ref={topo} className="scroll-mt-4">
-        <Progresso etapa={etapa} />
-        <h2 className="mt-4 text-xl font-semibold">{TITULO_ETAPA[etapa - 1]}</h2>
+        <Progresso etapa={etapa} irParaEtapa={edicao ? mudarEtapa : undefined} />
+        <h2 className="mt-4 text-xl font-semibold">
+          {edicao && etapa === TOTAL_ETAPAS ? "Revisão" : TITULO_ETAPA[etapa - 1]}
+        </h2>
       </div>
 
       {modo === "convite" && etapa === 1 && (
@@ -715,26 +726,34 @@ export function FormularioCadastro({ acao, modo, token, triagemId, dadosIniciais
       </p>
 
       {/* No celular os botões ficam fixos no rodapé (com o espaço do cartão por baixo, para não cobrir o último campo). */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-gray-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0">
         {etapa > 1 && (
           <button
             type="button"
             onClick={() => mudarEtapa(etapa - 1)}
             disabled={enviando}
-            className="botao-secundario py-3"
+            className="botao-secundario px-3 py-3 sm:px-4"
           >
             Voltar
           </button>
         )}
-        <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
-          {etapa < TOTAL_ETAPAS
-            ? "Próximo"
-            : enviando
-              ? "Enviando..."
-              : edicao
-                ? "Salvar alterações"
-                : "Enviar cadastro"}
-        </button>
+        {edicao ? (
+          <>
+            {etapa < TOTAL_ETAPAS && (
+              <button type="submit" disabled={enviando} className="botao-secundario px-3 py-3 sm:px-4">
+                Próximo
+              </button>
+            )}
+            {/* Na edição dá para salvar de qualquer etapa. */}
+            <button type="button" onClick={salvar} disabled={enviando} className="botao-primario min-w-0 flex-1 px-3 py-3">
+              {enviando ? "Salvando..." : "Salvar alterações"}
+            </button>
+          </>
+        ) : (
+          <button type="submit" disabled={enviando} className="botao-primario flex-1 py-3">
+            {etapa < TOTAL_ETAPAS ? "Próximo" : enviando ? "Enviando..." : "Enviar cadastro"}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -821,18 +840,19 @@ function CamposCrianca({
 }
 
 
-function Progresso({ etapa }: { etapa: number }) {
+/** Bolinhas das etapas. Com `irParaEtapa` (edição), cada uma é um botão. */
+function Progresso({ etapa, irParaEtapa }: { etapa: number; irParaEtapa?: (n: number) => void }) {
   return (
-    <nav aria-label="Progresso do cadastro">
+    <nav aria-label={irParaEtapa ? "Etapas da ficha" : "Progresso do cadastro"}>
       <ol className="flex items-start">
         {ROTULO_PROGRESSO.map((rotulo, i) => {
           const n = i + 1;
           const atual = n === etapa;
-          const concluida = n < etapa;
+          const concluida = !irParaEtapa && n < etapa;
           return (
             <li
               key={rotulo}
-              aria-current={atual ? "step" : undefined}
+              aria-current={atual && !irParaEtapa ? "step" : undefined}
               className="relative flex flex-1 flex-col items-center gap-1 text-center"
             >
               {i > 0 && (
@@ -859,10 +879,24 @@ function Progresso({ etapa }: { etapa: number }) {
               >
                 {rotulo}
               </span>
-              <span className="sr-only">
-                Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
-                {concluida ? " (concluída)" : atual ? " (etapa atual)" : ""}
-              </span>
+              {irParaEtapa ? (
+                // Botão invisível por cima da bolinha e do nome: a área de toque é o item inteiro.
+                <button
+                  type="button"
+                  onClick={() => irParaEtapa(n)}
+                  aria-current={atual ? "step" : undefined}
+                  className="absolute inset-0 z-20 cursor-pointer rounded-md hover:bg-marca-600/10"
+                >
+                  <span className="sr-only">
+                    Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
+                  </span>
+                </button>
+              ) : (
+                <span className="sr-only">
+                  Etapa {n} de {TOTAL_ETAPAS}: {rotulo}
+                  {concluida ? " (concluída)" : atual ? " (etapa atual)" : ""}
+                </span>
+              )}
             </li>
           );
         })}

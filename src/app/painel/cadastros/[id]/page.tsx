@@ -167,6 +167,11 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
   const anonimizada = pessoa.anonimizadaEm !== null;
   const hoje = hojeISO();
+  // Links "Editar ..." de cada seção (#52): a ficha editada é sempre a do responsável.
+  const editar = (etapa: number, rotulo: string) =>
+    anonimizada
+      ? undefined
+      : { href: `/painel/cadastros/${responsavel?.id ?? pessoa.id}/editar?etapa=${etapa}`, rotulo };
   const anoAtual = new Date().getFullYear();
   const imagemAtual = pessoa.consentimentos.find((c) => c.tipo === "USO_IMAGEM");
   const imagemVigente = imagemAutorizada(imagemAtual);
@@ -364,7 +369,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
       </Secao>
 
       {!ehCrianca && (pessoa.criancas.length > 0 || !anonimizada) && (
-        <Secao titulo="Crianças participantes">
+        <Secao titulo="Crianças participantes" editar={editar(2, "Editar composição familiar")}>
           {pessoa.criancas.length === 0 ? (
             <p className="text-sm text-gray-600">
               Nenhuma criança marcada para participar das atividades. Para inscrever no SCFV, edite a ficha e marque, na
@@ -441,7 +446,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
 
       {ehCrianca ? (
         <>
-          <Secao titulo="Dados da criança">
+          <Secao titulo="Dados da criança" editar={editar(2, "Editar dados da criança")}>
             <Dados>
               <Item rotulo="Data de nascimento">{formatarDataUtc(pessoa.dataNascimento)}</Item>
               <Item rotulo="NIS da criança">{pessoa.nis}</Item>
@@ -506,7 +511,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </>
       ) : (
         <>
-      <Secao titulo="Identificação">
+      <Secao titulo="Identificação" editar={editar(1, "Editar identificação")}>
         <Dados>
           <Item rotulo="Telefone">
             {pessoa.telefonePrincipal && (
@@ -538,7 +543,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Composição familiar">
+      <Secao titulo="Composição familiar" editar={editar(2, "Editar composição familiar")}>
         {pessoa.membrosFamilia.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -581,7 +586,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Situação socioeconômica">
+      <Secao titulo="Situação socioeconômica" editar={editar(3, "Editar situação socioeconômica")}>
         <Dados>
           <Item rotulo="CRAS de referência">{pessoa.crasReferencia}</Item>
           <Item rotulo="Recebe benefício">{simNao(pessoa.recebeBeneficio)}</Item>
@@ -599,7 +604,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Documentos">
+      <Secao titulo="Documentos" editar={editar(4, "Editar documentos")}>
         <Dados>
           {Object.entries(DOCUMENTOS).map(([campo, rotulo]) => {
             const v = (pessoa as unknown as Record<string, string | null>)[campo];
@@ -612,7 +617,7 @@ export default async function PaginaFicha({ params, searchParams }: PageProps<"/
         </Dados>
       </Secao>
 
-      <Secao titulo="Saúde e lazer">
+      <Secao titulo="Saúde e lazer" editar={editar(5, "Editar saúde e lazer")}>
         <Dados>
           <Item rotulo="UBS de referência">{pessoa.ubsReferencia}</Item>
           <Item rotulo="Lazer">{pessoa.lazer}</Item>
@@ -769,10 +774,26 @@ async function registrarAberturaDeObservacoes(usuarioId: string, pessoaId: strin
   if (!recente) await registrarLog(usuarioId, "VER_OBSERVACOES", "Pessoa", pessoaId);
 }
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+/** `editar`: link para a edição da ficha direto na etapa correspondente. */
+function Secao({
+  titulo,
+  editar,
+  children,
+}: {
+  titulo: string;
+  editar?: { href: string; rotulo: string };
+  children: React.ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">{titulo}</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">{titulo}</h2>
+        {editar && (
+          <Link href={editar.href} className="text-sm text-marca-700 underline">
+            {editar.rotulo}
+          </Link>
+        )}
+      </div>
       {children}
     </section>
   );

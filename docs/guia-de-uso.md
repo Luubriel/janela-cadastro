@@ -125,7 +125,7 @@ A **ficha do responsável** traz, de cima para baixo: os botões **Imprimir fich
 
 ![Ficha do responsável com as crianças participantes](imagens/13-ficha-responsavel.jpg)
 
-Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha**; os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão **Editar na ficha do responsável** leva para lá). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
+Para corrigir algo, abra a ficha do responsável e clique em **Editar ficha** ou, para ir direto ao ponto, no link **Editar** de cada seção (por exemplo, **Editar composição familiar**, para marcar uma criança que ficou de fora do SCFV). Na edição não é preciso passar pelas 6 etapas: toque no número da etapa para navegar e clique em **Salvar alterações** em qualquer uma delas. O sistema confere a ficha inteira ao salvar e, se faltar algo em outra etapa, leva você até lá. Os termos não são perguntados de novo. Os dados das crianças são corrigidos ali, na composição familiar (na ficha da criança, o botão **Editar na ficha do responsável** leva para lá). Desmarcar uma criança que já tem inscrição não é permitido: desligue a inscrição e peça ao administrador para excluir o cadastro dela.
 
 ## 5. Inscrever, aprovar e escolher o turno
 
